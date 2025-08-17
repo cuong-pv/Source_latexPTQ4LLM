@@ -1,0 +1,72 @@
+%\section{Preliminaries and Definitions} \label{motivation and pre}
+\vspace{-2mm}
+\section{Quantization Space Utilization Rate}\label{Sec 3} 
+\vspace{-2mm}
+\label{motivation and pre}
+    Although significant progress has been made PTQ using linear transformations to mitigate quantization loss~\citep{xiao2022smoothquant,ma2024affinequant,ashkboos2024quarot}, these methods are primarily heuristic and result-driven, lacking a quantitative metric to assess quantization difficulty or the effectiveness of different transformations. To address this gap, we introduce a novel metric, the Quantization Space Utilization Rate (QSUR), which quantifies how effectively weight or activation distributions utilize the available quantization space. QSUR provides critical insights into the strengths and limitations of existing methods and lays the groundwork for developing more efficient approaches, including our OSTQuant method described in Sec \ref{4.1}.
+
+    
+\input{texs/fig_gaussion} %
+
+\paragraph{Quantization Notations.}
+    In this section, we define the key notations used in quantization. Matrices are denoted by bold uppercase letters (e.g., $\bm{X}$), while vectors are denoted by bold lowercase letters (e.g., $\bm{x}$). The operator $\mathcal{Q}$ refers to the quantization function. For a comprehensive list of mathematical symbols and definitions, please refer to Appendix \ref{appendix a}, where additional details on quantization and dequantization are also provided.
+\begin{lemma}
+    \label{lemma 1}
+    \textcolor{black}{
+     By the central limit theorem, the distribution after Hadamard transformation follows an approximately ball-shaped Gaussian distribution, as demonstrated in QuIP\#~\citep{tseng2024quip}.
+     }
+\end{lemma}
+
+
+\vspace{-2mm}
+\paragraph{Definition 1.} 
+    Given a set of $d$-dimensional data $\bm{X} \in \R^{n\times d}$, let $V_{\bm{X}}$ denote the hypervolume occupied by $\bm{X}$, and $V_{S_{\bm{X}}}$ denote the hypervolume of the quantization space $S$ corresponding to $X$. The quantization space $S_{\bm{X}}$ is a hypercube whose edge lengths are defined by the maximum quantization range across all dimensions of $\bm{X}$. \textbf{The Quantization Space Utilization Rate} of $\bm{X}$ is then defined as:
+    \vspace{-4mm}
+    \begin{align}
+    % \vspace{-2mm}
+    \text{QSUR}_{\bm{X}} = \frac{V_{\bm{X}}}{V_{S_{\bm{X}}}}
+    % \text{QSUR}_\bm{X} = \cfrac{V_\bm{X}}{V_{S_\bm{X}}}\
+    \end{align}
+    \vspace{-5mm}
+    
+    Given $X\sim \mathcal{N}(\bm{\mu},\bm{\Sigma})$. $V_{\bm{X}}$ is calculated based on the ellipsoid formed by the covariance matrix $\bm{\Sigma}$ and mean vector $\bm{\mu}$. The covariance matrix can be diagonalized via eigenvalue decomposition: $\bm{\Sigma} = \bm{Q} \bm{\Lambda} \bm{Q}^\top$, where $\bm{Q}$ is a unit orthogonal matrix of eigenvectors, and $\bm{\Lambda} = \operatorname{diag}(\lambda_1, \lambda_2, \dots, \lambda_d)$ contains the eigenvalues in descending order. The hypervolume of this ellipsoid at confidence level $\alpha$ (e.g., $\alpha = 0.99$) is given by:
+    \vspace{-2mm}
+    \begin{align}
+        V_{\bm{X}}=\frac{\pi^{d/2}}{\Gamma(d/2+1)}\times\left(\chi_d^2(\alpha)\right)^{d/2}\times\sqrt{\det(\bm{\Sigma)}} \label{Eq VD}
+    \end{align}
+    where $\Gamma$ is the Gamma function and $\chi^2_d(\alpha)$ is the chi-squared quantile. Since $\bm{Q}$ is orthogonal, the determinant simplifies to $\det(\bm{\Sigma}) = \det(\bm{\Lambda})$. The volume of the quantization hypercube, $V_{S_X}$, is determined by the range of the distribution along each principal axis. The extremal points of the ellipsoid are closely correspond to the maximum and minimum along these axes. We denote the eigenvalues of the principal axes corresponding to the points with the maximum and minimum coordinate values as $\lambda_{\max}$ and $\lambda_{\min}$, respectively. After transforming these points back to the original space, the maximum and minimum coordinate values can be represented as:
+    \vspace{-2mm}
+    \begin{align}
+        \bm{v}_{\max}^{\text{org}}&= \sqrt{\chi_d^2(\alpha)\cdot \lambda_{\max}}\cdot \bm{q}_{\max} + \bm{\mu} \\
+        \bm{v}_{min}^{\text{org}}&= -\sqrt{\chi_d^2(\alpha)\cdot \lambda_{\min}}\cdot \bm{q}_{\min} + \bm{\mu} \\
+        V_{S_X}&=(\max(\bm{v}_{\max}^{\text{org}})-\min(\bm{v}_{\min}^{\text{org}}))^d
+    \end{align}
+    where $\bm{q}_{\max}$ and $\bm{q}_{\min}$ denote the eigenvectors corresponding to $\lambda_{\max}$ and $\lambda_{\min}$, respectively. Thus, the QSUR becomes: 
+    \vspace{-2mm}
+    \begin{align}\label{Eq qsur}
+        \text{QSUR}_X = \cfrac{V_{\bm{X}}}{V_{S_{\bm{X}}}}=\cfrac{\frac{\pi^{d/2}}{\Gamma(d/2+1)}\cdot \left(\chi_d^2(\alpha)\right)^{d/2}\cdot\sqrt{\det(\bm{\Lambda)}}}
+        {\left( \max(\sqrt{\chi_d^2(\alpha)\cdot \lambda_{\max}}\cdot |\bm{q}_{\max}| + \bm{\mu})- \min(\sqrt{\chi_d^2(\alpha)\cdot \lambda_{\min}}\cdot |\bm{q}_{\min}| + \bm{\mu})\right )^d}
+    \end{align}
+    Since the magnitude of the mean vector is often smaller than the largest eigenvalue. we neglect the mean vector \( \bm{\mu} \), so $\lambda_{\max}=\lambda_{\min}=\lambda_1$, resulting in:
+    \begin{align} \label{decomposed qsu}
+        \text{QSUR}_{\bm{X}} &=
+        \cfrac{\frac{\pi^{d/2}}{\Gamma(d/2+1)}\cdot \left(\chi_d^2(\alpha)\right)^{d/2}\cdot\sqrt{\det(\Lambda)}}
+        {2^d\left( \max(\sqrt{\chi_d^2(\alpha)\cdot \lambda_{1}}\cdot \bm{q}_{1}) \right )^d} 
+        = \cfrac{\frac{\pi^{d/2}}{\Gamma(d/2+1)} \cdot\sqrt{\prod_{i=1}^d \lambda_i}}
+        {2^d\left( \max(\sqrt{ \lambda_{1}}\cdot \bm{q}_{1}) \right )^d}
+    \end{align}
+    \vspace{-4mm}
+    
+    From Eq \ref{decomposed qsu}, we observe the following: 1) QSUR is proportional to the product of the ratios of each eigenvalue $\lambda_i$ to the largest eigenvalue $\lambda_1$; 2) The maximum component of the eigenvector $\bm{q}_{1}$ is inversely proportional to QSUR. As demonstrated in Appendix \ref{appendix extrenum value}, when the components of $\bm{q_1}$ take values of $\pm d^{-1/2}$, the denominator in Eq \ref{decomposed qsu} is minimized.
+
+\paragraph{Influence of linear transformation on QSUR.}\label{linear transform} 
+    Applying a linear transformation $\bm{T}$ to $\bm{X}\sim \mathcal{N}(\bm{\mu}, \bm{\Sigma})$ results in a transformed distribution $\hat{D} \sim \mathcal{N}(\hat{\bm{\mu}}, \hat{\bm{\Sigma}})$, where $\hat{\bm{\mu}} = \bm{T}\bm{\mu}$ and $\hat{\bm{\Sigma}} = \bm{T}\bm{Q}\bm{\Lambda}\bm{Q}^\top\bm{T}^\top$. Smoothing-based approaches~\citep{xiao2022smoothquant, 2023omniquant} treat $\bm{T}$ as a diagonal matrix that scales variances across different channel axes, indirectly reducing the disparities among the eigenvalues $\lambda_i$. However, 
+    these methods are particularly sensitive to outliers and uneven mean values, especially when the mean vector $\bm{\mu}$ contains signiﬁcant variations like Fig \ref{Fig1 b}. Moreover, when quantizing both weights and activations simultaneously, these methods often fail to strike a balance.
+    Rotation-based methods, such as those proposed in~\citep{ashkboos2024quarot, liu2024spinquant}, reduce outliers in both weights and activations through rotation, thereby decreasing the hypercube volume to increase QSUR. As proven in Appendix \ref{appendix best rotation}, this ability to reduce outliers stems from the capacity to modify the matrix $\bm{Q}$, which improves with increasing dimensionality. When the orthogonal matrix is $\bm{T} = d^{-\frac{1}{2}}\bm{H}\bm{Q^\top}$, where $d$ is the dimensionality, and $\bm{H}$ is a matrix composed of $\pm 1$ entries, the best outlier reduction capability can be achieved.
+
+    In combination with Eq\ref{decomposed qsu}, the maximum QSUR is achieved when:
+    \begin{align}
+    \bm{T} = c \cdot \bm{\Lambda}^{-\frac{1}{2}}\bm{Q}^\top
+    \label{Eq best transformation}
+    \end{align}
+    where $c$ is an arbitrary scalar. At this point, the maximum utilization rate is given by $\text{QSUR}'' = \frac{\frac{\pi^{d/2}}{\Gamma(d/2+1)}}{2^d}$. Further details can be found in Appendix \ref{appendix best transform}.

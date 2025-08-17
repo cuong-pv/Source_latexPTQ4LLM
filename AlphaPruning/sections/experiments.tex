@@ -1,0 +1,369 @@
+\section{Empirical results}
+In this section, we evaluate the performance, generalizability, and interpretability of \ourmethod.
+Section~\ref{sxn:empirical_setup} outlines our experimental setup. In Section~\ref{sec:main-compare-baseline}, we evaluate \ourmethod's performance by comparing it to the SOTA method OWL and five other baseline methods, and we analyze the efficiency of LLMs pruned by \ourmethod using practical metrics such as FLOPs and latency.
+Section~\ref{sec:main-corro} evaluates the generalizability of \ourmethod by integrating it with various LLM compression techniques including post-pruning fine-tuning, semi-structured pruning, structured pruning, and mixed-precision quantization. Additionally, we extend its application to CV tasks.
+Section~\ref{sec:main-analysis} provides an analysis of the layer-wise sparsities and the \ALPHAHILL distribution to further elucidate the effectiveness and implications of \ourmethod.
+
+\subsection{Experimental setup}
+\label{sxn:empirical_setup}
+
+{\bf Models and Evaluation.} 
+We evaluate \ourmethod on the three most widely adopted LLM model families: LLaMA 7B/13B/30B/65B~\cite{touvron2023llama}, LLaMA-2 7B/13B/70B~\cite{touvron2023llama2}, OPT 125M/350M/2.7B/6.7B, and other advanced LLMs: LLaMA-3-8B, Vicuna-7B, Mistral-7B.
+Our evaluation protocol aligns with established methodologies for LLM pruning~\cite{xiao2023smoothquant}, including assessments of language modeling proficiency and zero-shot capabilities.
+Specifically, we evaluate the perplexity on the held-out WikiText~\cite{merity2016pointer} validation set, and use seven tasks, including BoolQ~\cite{clark2019boolq}, RTE~\cite{wang2018glue}, HellaSwag~\cite{zellers2019hellaswag}, WinoGrande~\cite{sakaguchi2021winogrande}, ARC Easy and Challenge~\cite{clark2018think} and OpenbookQA~\cite{mihaylov2018can} for downstream zero-shot evaluation~\cite{eval-harness}.
+
+\paragraph{Baselines.} 
+We apply the layer-wise sparsities determined by \ourmethod to three LLM pruning methods, including Magnitude~\cite{han2015learning}, SparseGPT~\cite{frantar2023sparsegpt} and Wanda~\cite{sun2023simple}.   
+Magnitude-based pruning is a simple and strong baseline in which weights are discarded based on their magnitudes. Wanda and SparseGPT are two strong LLM pruning baselines due to their capability to sustain reasonable performance even at relatively high sparsity levels (around 50\%). 
+All these methods originally use uniform layerwise sparsity. 
+We incorporate \ourmethod directly into these baselines, and we demonstrate that this results in improved performance. 
+Besides, we also compare \ourmethod with OWL~\cite{yin2023outlier}, a recently proposed non-uniform LLM pruning method and six layer-wise pruning methods, including global thresholding~\cite{frankle2018lottery}, ER~\cite{mocanu2018scalable}, ER-Plus~\cite{liu2022unreasonable}, LAMP~\cite{lee2020layer}, rank selection~\cite{kuzmin2019taxonomy, el2022data}, and layer-wise error thresholding~\cite{ye2020good, zhuang2018discrimination}.
+
+
+\subsection{Main results}
+\label{sec:main-compare-baseline}
+{\bf Language Modeling.}
+In Table~\ref{tb:lm-main-results}, we report the perplexity of the pruned LLaMA and LLaMA-2 models at 70\% sparsity. We provide results for more sparsity levels in Figure~\ref{fig:perplexity-comp} and Appendix~\ref{sec:supp-baselines}.
+\ourmethod, as a general layerwise sparsity method, consistently demonstrates performance improvements when used in conjunction with various pruning methods. 
+For example, in the case of LLaMA-7B with a sparsity of 70\%, \ourmethod produces sparse networks with a perplexity of 231.01, significantly outperforming the Magnitude-based pruning baseline of 48419.13.
+Notably, when applied to Wanda and SparseGPT, two robust LLM pruning methods, \ourmethod still achieves substantial perplexity reductions, evidenced by a decrease of 61.91 for Wanda and 7.76 for SparseGPT, in the case of LLaMA-7B with a sparsity of~70\%. 
+
+
+\begin{table*}[!thb]
+    \centering
+    \resizebox{0.9\textwidth}{!}{
+    \begin{tabular}{c|c|cccc|ccc}
+        \toprule
+         & & \multicolumn{4}{c|}{LLaMA}  & \multicolumn{3}{c}{LLaMA-2} \\
+        \multirow{-2}{*}{Method} & \multirow{-2}{*}{Layerwise sparsity} & 7B & 13B & 30B & 65B & 7B & 13B & 70B \\
+        \midrule 
+        Dense model & - & 5.68 & 5.09 & 4.77 & 3.56 & 5.12 & 4.57 & 3.12  \\ 
+        \midrule
+        & Uniform & 48419.13 & 84527.45 & 977.76 & 46.91 & 49911.45 & 214.04 & 1481.95   \\
+        & OWL & 19527.58 & 11464.69 & 242.57 & \bf{15.16} & 59176.42 & 57.55 & 17.18 \\
+        \rowcolor{LightBlue} \cellcolor{white} \multirow{-3}{*}{Magnitude} &  Ours & \bf{231.01} & \bf{2029.20} & \bf{62.39} & 16.01  & \bf{8900.32} & \bf{31.89} & \bf{15.27} \\
+        \midrule 
+        & Uniform & 85.77 & 54.03 & 17.35  & 15.17  & 74.26 & 45.36 & 10.56  \\
+        & OWL & 24.57 & 17.17 & 10.75 & 8.61 & 30.38 & 20.70 & 8.52  \\
+        \rowcolor{LightBlue} \cellcolor{white} \multirow{-3}{*}{Wanda} & Ours & \bf{23.86} & \bf{14.21} & \bf{9.68} & \bf{7.86} & \bf{28.87} & \bf{14.16} & \bf{7.83} \\
+        \midrule 
+        & Uniform & 26.30 & 18.85 & 12.95 & 10.14  & 27.65 & 19.77 & 9.28 \\
+        & OWL & 19.49 & 14.55 & 10.28 & 8.28 & 20.40 & 15.27 & 7.65 \\
+        \rowcolor{LightBlue}
+        \cellcolor{white} \multirow{-3}{*}{SparseGPT} &  Ours  & \bf{18.54}  & \bf{12.81} & \bf{9.77} & \bf{7.83}  & \bf{19.34} & \bf{12.20} & \bf{7.57}  \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{WikiText validation perplexity for pruned LLaMA and LLaMA-2 models at 70\% sparsity. Our method (\ourmethod) is compared to uniform layerwise sparsity and OWL, each paired with magnitude-based pruning, Wanda, and SparseGPT. Lower perplexity indicates improved model performance.}
+    \label{tb:lm-main-results}
+\end{table*}
+
+\paragraph{Zero-shot tasks.}
+We conducted empirical evaluations to determine the zero-shot ability of pruned LLMs on diverse zero-shot downstream tasks with prompting. 
+The results are shown in Table~\ref{tb:zeroshot-main-results}, where we show the mean zero-shot accuracy on 7 zero-shot tasks of pruned LLaMA and LLaMA-2 models at sparsity of 70\%. 
+\ourmethod consistently improves accuracy across all settings. 
+For example, \ourmethod achieves an average accuracy gain of 8.79, 6.05, and 2.61 over 7 tasks and 7 models compared to Magnitude, Wanda and SparseGPT alone, respectively. 
+These results highlight the promise of \ourmethod for more challenging zero-shot downstream tasks.
+
+\begin{table*}[!thb]
+    \centering
+    \resizebox{0.8\textwidth}{!}{
+    \begin{tabular}{c|c|cccc|ccc}
+        \toprule
+         & & \multicolumn{4}{c|}{LLaMA}  & \multicolumn{3}{c}{LLaMA-2} \\
+        \multirow{-2}{*}{Method}  & \multirow{-2}{*}{Layerwise sparsity} & 7B & 13B & 30B & 65B & 7B & 13B & 70B \\
+        \midrule 
+        Dense model & - & 60.08 & 62.59 & 65.47 & 67.05 & 59.71 & 63.05 & 67.06  \\ 
+        \midrule
+        & Uniform & 32.30 & 34.95 & 32.39 & 45.04 & 33.38 & 33.56 & 43.65   \\
+        & OWL & 33.57 & 36.86 & 33.88 & 53.42 & 34.17 & 36.98 & 50.49 \\
+        \rowcolor{LightBlue} \cellcolor{white} \multirow{-3}{*}{Magnitude} &  Ours & \bf{35.67} & \bf{38.23} & \bf{42.56} & \bf{55.22} & \bf{37.86} & \bf{44.53} & \bf{50.72}  \\
+        \midrule 
+        & Uniform & 36.73 & 38.90 & 51.07 & 54.90 & 34.66 & 37.16 & 56.72  \\
+        & OWL & 43.41 & 45.91 & 52.38 & 57.34 & 40.46 & 45.04 & 57.19 \\
+        \rowcolor{LightBlue}  \multirow{-3}{*}{Wanda} &  Ours & \bf{44.42} & \bf{47.48} & \bf{54.48} & \bf{58.93} & \bf{41.98} & \bf{47.21} & \bf{57.63} \\
+        \midrule 
+        & Uniform & 41.52 & 45.67 & 52.75 & 57.81 & 41.84 & 45.17 & 59.68  \\
+        & OWL & 44.65 & 47.61 & 53.16 & 58.25 & \bf{44.96} & 47.94 & 59.20 \\
+        \rowcolor{LightBlue} \cellcolor{white} \multirow{-3}{*}{SparseGPT} &  Ours  & \bf{45.48} & \bf{48.41} & \bf{54.07} & \bf{59.72} & 44.68 & \bf{49.26} & \bf{60.23} \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{Comparison of mean zero-shot accuracies (\%) for pruned LLaMA and LLaMA-2 models at 70\% sparsity. We evaluate our method (\ourmethod) against uniform layerwise sparsity and OWL, each integrated with magnitude-based pruning, Wanda, and SparseGPT. Higher accuracy values indicate better zero-shot ability.} \label{tb:zeroshot-main-results} 
+\end{table*}
+
+
+\paragraph{More baseline comparison.} For allocating layerwise sparsity ratios, we compare \ourmethod with other allocation methods.
+The experiments involve pruning the LLaMA-7B model and LLaMA-13B to various sparsities.
+We use Wanda as the basic pruning method, with results presented in Figure~\ref{fig:perplexity-comp} and Figure~\ref{fig:accuracy-comp}.
+Results indicate that \ourmethod significantly outperforms all baseline methods in relatively high-sparsity regimes. For LLaMA-7B and LLaMA-13B pruned to 80\% sparsity, \ourmethod reduces perplexity by 304.31 and 200.54 compared to OWL, respectively.
+Achieving high levels of sparsity is crucial for unstructured sparsity to yield significant speedups on GPUs by leveraging existing sparse kernels. Sparse kernels such as Flash-LLM~\cite{xia2023flash} and Sputnik~\cite{gale2020sparse} have shown that unstructured sparsity outperforms dense computation in terms of performance, but only when sparsity levels reach 60\% and 71\%, respectively.
+The importance of achieving high sparsity is further substantiated in the following section, which demonstrates that high sparsity levels facilitate significant end-to-end inference speedup. 
+Additional comparisons with rank selection and layer-wise error thresholding, as well as results using SparseGPT as the pruning method and low sparsity results, can be found in Appendices~\ref{sec:supp-baselines}.
+
+\begin{minipage}{\textwidth}
+\begin{minipage}[t]{\textwidth}
+\makeatletter\def\@captype{figure}
+\centering
+\includegraphics[width=0.75\linewidth]{figs/comp_legend.pdf}
+\end{minipage}
+\begin{minipage}[t]{0.63\textwidth}
+\makeatletter\def\@captype{figure}
+\centering
+    \includegraphics[width=0.49\linewidth]{figs/LLaMA-V1-7B.pdf}
+    \includegraphics[width=0.49\linewidth]{figs/LLaMA-V1-13B.pdf}
+    \caption{The WikiText validation perplexity for LLaMA-7B (left) and LLaMA-13B (right) pruned with different sparsities using Wanda.}\label{fig:perplexity-comp}
+\end{minipage}
+\hspace{0.02\textwidth}
+\begin{minipage}[t]{0.3\textwidth}
+\makeatletter\def\@captype{figure}
+\centering
+    \includegraphics[width=\linewidth]{figs/LLaMA-7B-accuracy.pdf} 
+    \caption{Mean accuracy of 7 zero-shot tasks for LLaMA-7B pruned with different sparsities using Wanda.
+    }\label{fig:accuracy-comp}
+\end{minipage}
+\end{minipage}
+
+
+
+\paragraph{Efficiency measure.} 
+To verify the sparse LLM pruned by our method can indeed achieve speedups when deployed on the CPU, we provide new results in Table~\ref{tb:speedup}.
+We apply our method to Llama2-7B-Chat-hf, prune it to different sparsities, and then test its end-to-end decode latency using DeepSparse~\cite{kurtic2023sparse} inference engine on an Intel Xeon Gold 6126 CPU with 24 cores. 
+The results indicate that when the global sparsity reaches 80\%, the speedup reaches 3.06$\times$.
+
+\begin{table*}[!thb]
+    \centering
+    \resizebox{1.0\textwidth}{!}{
+    \begin{tabular}{ccccccccccc}
+        \toprule
+        Sparsity & Dense & 10\% & 20\% & 30\% & 40\% & 50\% & 60\% & 70\% & 80\% & 90\% \\
+        \midrule 
+        Latency (ms) & 307.46 &	306.27 & 304.87 & 293.26 & 264.41 &	177.55 & 148.16 & 133.76 & 100.35 & 81.40 \\
+        Throughput (tokens/sec) & 3.25 & 3.26 &	3.28 & 3.41 & 3.78 & 5.63 &	6.74 & 7.47 & 9.96 & 12.28 \\
+        Speedup & 1.00x & 1.00x & 1.01x & 1.05x & 1.16x & 1.73x & 2.07x & 2.30x & 3.06x & 3.78x \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{ End-to-end decode latency and speedup of \ourmethod measured on the DeepSparse inference engine.
+    }\label{tb:speedup}
+\end{table*}
+
+In Appendix~\ref{sec:app-other-eff}, we evaluate the pruned LLM by efficiency metrics other than sparsity, such as FLOPs, Compared with uniform sparsity ratios, our approach is able to achieve better performance-FLOPs trade-off. 
+In Appendix~\ref{sec:app-mini-spar}, we show that \ourmethod can control the minimum layer sparsity without losing the performance advantage to meet the hardware requirements of a memory-limited device.
+In Appendix~\ref{sup:comp-complexity}, we report the runtime of \ourmethod to show that the computational overhead is reasonable. The computational complexity is not large because the most computation-intensive aspect of our method involves performing SVD decomposition on weight matrices.
+
+\subsection{Corroborating results}
+\label{sec:main-corro}
+To demonstrate the generalizability of \ourmethod, we first evaluate if the performance of the model pruned by \ourmethod can be well recovered by fine-tuning. 
+Then we apply \ourmethod to other LLM compression techniques (semi-structured, structured pruning, and quantization), and CV models.\looseness-1
+
+
+\paragraph{Fine-tuning.}
+We show the performance of LLMs pruned by \ourmethod can be well recovered by fine-tuning.
+We investigate the parameter-efficient strategies for fine-tuning LLMs: LoRA fine-tuning~\cite{hu2021lora}. Fine-tuning is conducted on the C4 training set~\cite{raffel2020exploring} with the pre-training auto-regressive loss. 
+The pruned mask is fixed during fine-tuning. The low-rank ($r$ = 8) adapter is applied to the query and value projection matrices in the attention layers. 
+We fine-tune LLaMA-7B pruned by SparseGPT at various sparsities. 
+Table~\ref{tb:corro-lora} summarizes the results for perplexity and mean zero-shot accuracy after fine-tuning pruned LLaMA-7B models. We can see the performance of pruned LLMs can be notably improved with very light LoRA fine-tuning. 
+In Appendix~\ref{sec:app-fine-tuning}, we further compare \ourmethod with baselines. The results show that the advantages of \ourmethod don’t diminish after fine-tuning.
+
+\vspace{2mm}
+\begin{minipage}{\textwidth}
+\begin{minipage}[t]{0.45\textwidth}
+\makeatletter\def\@captype{table}
+    \resizebox{1.0\textwidth}{!}{
+    \begin{tabular}{cccccc}
+        \toprule
+        Method & Model & 60\% & 70\% & 80\% \\
+        \midrule 
+        Uniform & LLaMA-V3-7B & 23.35 & 126.57 & 880.57  \\
+        \rowcolor{LightBlue}
+        Ours & LLaMA-V3-7B & \bf{18.91} & \bf{101.73} & \bf{560.22} \\
+        \midrule 
+        Uniform & Vicuna-7B & 12.64 & 110.05 & 6667.68 \\
+        \rowcolor{LightBlue}
+        Ours & Vicuna-7B & \bf{11.14} & \bf{35.87} & \bf{1081.76} \\
+        \midrule 
+        Uniform & Mistral-7B & 11.47 & 60.08 & 353.62 \\
+        \rowcolor{LightBlue}
+        Ours & Mistral-7B & \bf{10.49} & \bf{39.39} & \bf{201.62} \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{WikiText validation perplexity ($\downarrow$) of more LLMs pruned by uniform sparsity and our method combined with Wanda.
+    }~\label{tb:advanced-llm}
+\end{minipage}
+\hspace{0.01\textwidth}
+\begin{minipage}[t]{0.52\textwidth}
+\makeatletter\def\@captype{table}
+\resizebox{1.0\textwidth}{!}{
+    \begin{tabular}{cccccc}
+        \toprule
+        Method & Sparsity & Samples & Perplexity ($\downarrow$) & Accuracy ($\uparrow$) \\
+        \midrule
+        -- & Dense & -- & 5.68 & 60.08 \\
+        \midrule
+        Uniform & 50\% & 20K & 6.86 & 54.85 \\
+        \rowcolor{LightBlue}
+        Ours & 50\% & 20K & \bf{6.79} & \bf{55.58} \\
+        \midrule
+        Uniform & 60\% & 20K & 8.32 & 51.81 \\
+        \rowcolor{LightBlue}
+        Ours & 60\% & 20K & \bf{8.23} & \bf{53.39} \\
+        \midrule
+        Uniform & 70\% & 30K & 11.21 & 49.00 \\
+        \rowcolor{LightBlue}
+        Ours & 70\% & 30K & \bf{10.95} & \bf{49.51} \\
+        \midrule
+        Uniform & 80\% & 100K & 20.11 & 39.32 \\
+        \rowcolor{LightBlue}
+        Ours & 80\% & 100K & \bf{18.53} & \bf{40.02} \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{WikiText validation perplexity and zero-shot tasks accuracy of SparseGPT pruned LLaMA-7B at various sparsities after LoRA fine-tuning on C4 dataset samples.
+    }\label{tb:corro-lora}
+\end{minipage}
+\end{minipage}
+
+\begin{wrapfigure}[18]{r}{0.4\textwidth}
+\centering
+\includegraphics[width=1.0\linewidth,keepaspectratio]{figs/convnext.pdf} 
+\caption{ImageNet-1K accuracy ($\uparrow$) of the sparse ConvNext model pruned to various sparsity levels by AlphaPruning and other baseline methods, without fine-tuning.
+}
+\label{fig:convnext}
+\end{wrapfigure}
+
+\paragraph{More LLM architectures.}
+To demonstrate that the effectiveness of \ourmethod is robust across various more advanced LLMs, we also apply \ourmethod to LLaMA-3-7B, Vicuna-7B~\cite{zheng2024judging}, and Mistral-7B~\cite{jiang2023mistral}. 
+The results in Table~\ref{tb:advanced-llm} show that, as a general method, \ourmethod can consistently achieve performance improvement across different architectures. Results for OPT families can be found in Appendix~\ref{other-llm-family}.
+
+
+\paragraph{Integration with other compression techniques.} 
+To demonstrate the generalizability of our non-uniform layerwise sparsity, we integrated \ourmethod with three prominent LLM compression methods: N:M sparsity, structured pruning, and quantization. 
+In Appendix~\ref{sec:supp-structured}, we examine a mixed N:8 sparsity setup using DominoSearch~\cite{sun2021dominosearch} as well as combine \ourmethod with structured pruning methods LLM-Pruner~\cite{ma2023llm} and OSSCAR~\cite{meng2024osscar}. 
+In Appendix~\ref{sec:app-quantization}, we merge our method with mixed-precision quantization as ~\cite{tang2022mixed}. 
+Across these configurations, \ourmethod consistently enhances the performance of baseline methods.
+
+
+
+\paragraph{Vision models.} 
+To illustrate \ourmethod in a broader context, we study how it performs against other methods for determining layerwise sparsity on CV tasks, where non-uniform layerwise sparsity has been widely used. We consider two modern CV architectures: ViT~\cite{dosovitskiy2020image} and ConvNext~\cite{liu2022convnet}. 
+We adopt Wanda as the pruning approach and compare \ourmethod with uniform layerwise sparsity and OWL.
+We present the results on ConvNext in Figure~\ref{fig:convnext} and provide more results on DeiT and ViT models in Appendix~\ref{sec:app-cv-results}. These results affirm that \ourmethod effectively allocates layerwise sparsities in CV tasks as well, where OWL significantly underperforms \ourmethod due to the lack of outlier features. This indicates HT metrics are more general than outlier metrics.
+
+
+\subsection{Analyzing LLM pruning via HT-SR perspective}\label{sec:main-analysis}
+
+First, we investigate the distribution of layerwise sparsities allocated by the heavy-tailed metric \ALPHAHILL.
+Then, we study how the \ALPHAHILL metric as a measure of model quality (based on HT-SR theory) changes before and after pruning.
+In particular, we show that the proposed method, \ourmethod, effectively controls the damage of pruning to model quality, resulting in a more favorable distribution (lower mean) of \ALPHAHILL among the model layers compared to the baseline pruning method. Our primary focus is on LLaMA, with additional analyses on other LLMs provided in Appendix~\ref{more-analysis}.
+
+\paragraph{{\bf Analyzing the layerwise sparsity distribution.}}
+We elaborate on the layerwise sparsities assigned by \ourmethod and heavy-tailed metric \ALPHAHILL.
+The metric and sparsities results of LLaMA-7B are presented in Figure~\ref{fig:distribution}.
+We can observe that, the blue bar histograms demonstrate that different layers of one model show diverse \ALPHAHILL values, this indicates that these layers are not equally well-trained.
+This conclusion is based on prior research on heavy-tails in weight matrices~\cite{martin2020predicting_NatComm, martin2019traditional}, this metric measures the heavy-tailed structure within the correlation matrix. 
+This measurement indicates the amount of correlation among the weight matrix elements, with strong correlations leading to a more heavy-tailed empirical spectral density. 
+Such a structure is often seen as a result~\cite{wang2024spectral} of extracting various useful correlations (or features) from data during optimization.
+
+
+
+Consequently, smaller \ALPHAHILL layers (more heavy-tailed) contain a greater number of learned correlations. 
+The larger \ALPHAHILL layers (less heavy-tailed) tend to retain fewer learned correlations, remaining closer to the random initialization state.
+Figure~\ref{fig:distribution} shows that \ourmethod suggests that large \ALPHAHILL layers with fewer learned correlations should be allocated with larger sparsity, or being pruned more, while those small \ALPHAHILL layers should be allocated with lower sparsity.
+
+
+\begin{wrapfigure}{r}{0.4\textwidth}
+\centering
+\includegraphics[width=1.0\linewidth,keepaspectratio]{figs/analysis/alphaprune_version_1.pdf}
+\caption{{Comparing layerwise sparsities of \ourmethod and uniform sparsities, at 80\% global sparsity on LLaMA-7B.} The curves represent the layerwise sparsities, which are determined by \ALPHAHILL values shown by the histograms.
+}
+\vspace{-4mm}
+\label{fig:distribution}
+\end{wrapfigure}
+\paragraph{{\bf Analyzing \ALPHAHILL affected by pruning.}} 
+We investigate how \ALPHAHILL values change before and after pruning.
+According to HT-SR Theory~\cite{yang2023test, martin2020predicting_NatComm}, models or layers of higher quality typically exhibit lower \ALPHAHILL values. 
+As observed in Figure~\ref{fig:ht-analysis-model}, dense LLaMA models (depicted in gray) consistently show a lower mean \ALPHAHILL, with larger models demonstrating an even lower mean. Furthermore, we can see both pruning methods lead to increments of the metric value, as pruning is often seen as damaging the quality of the model, the changes are well correlated with the perplexity.
+More interestingly, \ourmethod not only outperforms the Uniform pruning in perplexity, but it also leads to a smaller mean of \ALPHAHILL. 
+Figure~\ref{fig:ht-analysis-layer} delves deeper into this phenomenon by visualizing the metric value in a layer-wise manner.
+It is noticeable that \ourmethod leads to lower \ALPHAHILL than the uniform pruning among the first several blocks.
+This is due to the mechanism (Figure \ref{fig:distribution}) by which our method prunes the model based on the layer-wise \ALPHAHILL, and prunes less on these more heavy-tailed layers.
+
+Based on these results, we can conclude that: 
+(1) pruning a model to a larger sparsity generally hurts the model's task performance (e.g., perplexity), and this coincides with decreased model quality, as measured by \ALPHAHILL; and
+(2) a better pruning method such as \ourmethod can obtain a sparse model with a smaller mean of layer-wise \ALPHAHILL, and this is achieved by pruning less aggressively in the dense layers with lower \ALPHAHILL layers.
+
+\begin{figure}[!h]
+    \centering
+    \begin{subfigure}{0.6\linewidth}
+    \includegraphics[width=\linewidth]{figs/analysis/method_legend.pdf}
+    \end{subfigure} \\
+    \begin{subfigure}{0.45\linewidth}
+    \includegraphics[width=\linewidth]{figs/analysis/model_wise_barplot.pdf}
+    \caption{Model-wise heavy-tail analysis} \label{fig:ht-analysis-model}
+    \end{subfigure}
+    \begin{subfigure}{0.50\linewidth}
+    \includegraphics[width=\linewidth]{figs/analysis/layerwise_analysis.pdf}
+    \caption{Layer-wise heavy-tail analysis}\label{fig:ht-analysis-layer}
+    \end{subfigure}
+    \caption{Analyzing the heavy-tail metric \ALPHAHILL (lower the better by HT-SR theory) and performance metric WikiText validation perplexity (lower the better) before and after pruning by baseline uniform pruning and \ourmethod. 
+    (a) The metric value is reported by averaging over all layers within each model. The dashed lines represent the perplexity and the histograms represent the \ALPHAHILL value.
+    (b) The metric is reported by averaging all the matrices within each LLM layer. \looseness-1
+    }  \label{fig:ht-analysis}
+\end{figure}
+
+\paragraph{Connections with Low-rank Approximation.} 
+A commonly used compression technique that also involves analyzing the eigenspectrum of the weights is Low-Rank Approximation (LRA)~\cite{zhang2015accelerating,wen2017coordinating,xu2019trained,barsbey2021heavy}. 
+We examine the apparent connection between our method, \ourmethod, and LRA from two perspectives. 
+First, we study the relationship between the ESD used in our method and the low-rank properties often used in LRA, where we use \ALPHAHILL to measure HT and \STABLERANK to measure low-rank properties.
+Second, we study the differing layer-wise assignment strategies adopted by the two methods.
+Finally, we discuss how our findings relate to those of \citet{barsbey2021heavy}, a paper closely related to ours, showing that the results from both studies complement each other, offering different yet compatible insights.\looseness-1
+
+
+
+For the first point, we find a strong positive correlation between the HTed properties and the low-rank properties used in LRA: as the ESD becomes more HTed, it also becomes more low-ranked. To demonstrate this, we sampled eigenvalues from an IID Pareto distribution with varying tail indices to form ESDs and then measured \STABLERANK on these ESDs. A lower \ALPHAHILL indicates a more HTed distribution, while a lower \STABLERANK indicates a more low-ranked structure. Figure~\ref{fig:LRA_results-pare} shows that \STABLERANK and \ALPHAHILL are positively correlated across different matrix sizes, suggesting a relationship between HTed and low-ranked properties. In Figure~\ref{fig:LRA_results-model}, we further verify this by measuring \ALPHAHILL and \STABLERANK across different layers of the pre-trained LLaMA-7B model. The results reveal that both metrics follow a similar trend: shallow layers show lower values, while deeper layers exhibit higher values, indicating consistent behavior across layers.
+Therefore, we can see that the key metrics used in \ourmethod and LRA are highly correlated.
+
+For the second point, we clarify that the strategies for assigning higher or lower compression to HTed or low-ranked layers differ between \ourmethod and LRA. \ourmethod assigns lower compression ratios (less sparsity) to HTed layers.
+In contrast, LRA assigns higher compression to low-ranked layers~\cite{zhang2015accelerating,wen2017coordinating,xu2019trained}, which, as established earlier, tend to be HTed. Therefore, the two methods seemingly use different procedures in assigning layerwise compression ratios.
+In Figure~\ref{fig:LRA_results-method}, we empirically verify that, for LRA, assigning higher compression to HTed layers is indeed more beneficial than its opposite for LLMs, as shown by the results of applying both to LLaMA-7B models. This finding is opposite to the assignment method used in \ourmethod.
+We hypothesize that these differences arise from the distinct mechanisms and principles of each method. 
+In more detail, \ourmethod, which is pruning-based, removes elements from the weight matrices, affecting the entire eigenspectrum. LRA, however, removes only the smallest eigenvalues, leaving the larger eigenvalues intact.
+The guiding principle of \ourmethod is also different from LRA. It aims to make the model more deterministic and less random by preserving weights corresponding to well-trained layers. It does this by preserving HTed layers that contain more signals and removing light-tailed layers that, according to HT-SR theory, resemble randomly initialized weight matrices.
+In some sense, it is similar to how decision trees choose branches to reduce entropy.
+LRA, on the other hand, focuses on applying more compression on low-rank matrices where the largest eigenvalues dominate. This allows for minimal impact on reconstruction loss when removing small eigenvalues. 
+
+\begin{figure}[!th]
+    \centering
+    \begin{subfigure}[t]{0.30\linewidth}
+    \includegraphics[width=\linewidth,keepaspectratio]{figs/connection_with_LRA/pareto_dist.pdf}
+    \caption{\STABLERANK of ESD sampled from Pareto distribution}\label{fig:LRA_results-pare}
+    \end{subfigure} 
+    \centering
+    \begin{subfigure}[t]{0.33\linewidth}
+    \includegraphics[width=\linewidth,keepaspectratio]{figs/connection_with_LRA/a.pdf}
+    \caption{Layerwise metric values of LLaMA-7B}\label{fig:LRA_results-model}
+    \end{subfigure}
+    \centering
+    \begin{subfigure}[t]{0.31\linewidth}
+   \includegraphics[width=\linewidth,keepaspectratio]{figs/connection_with_LRA/HT_LRA_results.pdf}
+   \caption{Comparing layer-wise assignment strategies for LRA}\label{fig:LRA_results-method}
+   \end{subfigure} 
+\caption{\textbf{Analyzing ESD properties and assignment strategies for LRA.} (a) \STABLERANK and \ALPHAHILL show a similar pattern (the more heavy-tailed, the more low-ranked) across different ESDs sampled from Pareto distribution. (b) The layer-wise \ALPHAHILL and \STABLERANK of the LLaMA-7B model exhibit a similar trend. (c) Comparing two assignment strategies for LRA, and ``Compress more on HTed layers'' is better. This finding is opposite to pruning-based methods, which find that ``Compress less on HTed layers'' is better.
+}~\label{fig:LRA_results}
+\end{figure}
+
+
+Lastly, \citet{barsbey2021heavy} concluded that models with lower HT measures are generally more compressible than other models, focusing on cross-model comparisons.
+In contrast, our work examines compressibility within a single model and suggests that, within a model, layers with lower HT values are less compressible than other layers.
+Our insight supports layer-wise pruning strategies, such as \ourmethod, which applies less compression to more HTed layers. 
+We empirically confirm that both conclusions are complementary.
+Following the setup of \citet{barsbey2021heavy}, detailed in Appendix~\ref{app:barsbey}, we reproduced their findings in Figure~\ref{fig:prunable-vary-modelalpha} and demonstrated compatibility with \ourmethod's assignment strategies.
+We generated four trained models with varying model-wise HT measures and pruned them using different layer-wise strategies. 
+The results verified that models with lower HT metrics are more compressible. 
+In Figure~\ref{fig:prunable-vary-layeralpha}, we further validated our findings using the same models.
+Among four models with varying model-wise HT values, we confirmed that HTed layers are less compressible and that pruning HTed layers less (which \ourmethod does) is more effective.
+
+
+

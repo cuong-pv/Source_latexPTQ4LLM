@@ -1,0 +1,290 @@
+\section{Proposed method}
+
+
+
+\subsection{Instance-aware grouping across timesteps.}
+
+Given the calibration set $S = \{x_1, x_2, \ldots, x_N\}$, $x_i = \{x_{i,t}\}_{t=1}^{T}$, we aim 
+to dynamically split the various time steps into multiple groups for each input instance during the denoising process. The timesteps within the same group share the same activation quantizer parameters. 
+
+We divide the time steps into G groups, each associated with a candidate activation quantizer from the set $\mathbf{\theta^A} = \{\theta^{A}_{1}, \theta^{A}_{2}, \ldots, \theta^{A}_{G}\}$. For an activation $A_t^{q} \in \mathbb{R}^{C \times H \times W}$ at time step t in the quantized model $\theta_{\mathrm{Q}}$, 
+our objective is to find the optimal group for $A_t^{q}$.
+
+
+For each activation $A_{i, t}^{(l)}$ at time step $t$, $l^{th}$ layer of an input instance $x_i$, the quantization can be written as:
+
+
+
+\begin{equation}
+    \label{eq:grouping1}
+          \begin{aligned}[b]
+            {A}_{i,t}^{q, (l)} =  \sum_{g=1}^G s_{i, t}^{g, (l)} \theta^A_{g}(A_{i,t}^{(l)})
+          \end{aligned}
+    \end{equation}
+where $s_{i, t}^{g, (l)}$ denotes the contribution of the $g^{th}$ group for the $i^{th}$ sample in the $l^{th}$ layer. 
+
+However, Eq~\ref{eq:grouping1} cannot be directly optimized since the selection indicators $s_{i, t}^{g, (l)}$ are not fixed and vary with the input instance $x_i$. The test dataset cannot be obtained in advance, and for the training dataset, the storage requirement for the selection indicators $s_{i, t}^{g, (l)}$ is prohibitively high. Therefore, we propose to apply an MLP network to predict and generate the instance-aware indicators $s_{i, t}^{g, (l)}$. The MLP network will output a vector consisting of $G$ elements, which are the selection indicators $s_{i, t}^{g, (l)}$ for the $i^{th}$ sample in the $l^{th}$ layer.
+
+\begin{equation}
+    s_{i, t}^{g, (l)} = f_\theta(\mathbf{h_{i,t}^{(l)}})
+\end{equation}
+
+where $\mathbf{h_{i,t}^{(l)}}$ denotes the represented features of the $i^{th}$ sample in the $l^{th}$ layer at time step $t$.
+The MLP network $f_\theta(\mathbf{h_{i,t}^{(l)}})$ is trained to minimize the quantization loss over the calibration set $S$. We note that $\mathbf{h_{i,t}^{(l)}}$ is determined by instance-input $x_{i,t}$. Thus, instance adaptive inference can be fulfilled by merging $f_\theta$ into model. During training process, we enforce the importance score $s_{i, t}^{g, (l)}$ to approach zero or one. Addtionally, as the nature of diffusion model, we can add the constraint that the time step assignment for each group is close. The objective function is defined as the reconstruction loss between the full-precision and quantized model.
+
+
+\begin{equation}
+    \label{eq:quantization1}
+          \begin{aligned}[b]
+                \arg \min_{\mathbf{\theta^A}, f_\theta} \sum_{\substack{x_i \in S \\ x_i = \{x_{i,t}\}_{t=1}^{T} }}  \sum_{t=1}^{T} \mathcal{L}_{Q}(f_\theta,\mathbf{\theta^A};x_{i,t})
+          \end{aligned}
+    \end{equation}
+
+    \begin{equation}
+        \label{eq:constrain1}
+              \begin{aligned}[b]
+                \text{s.t: } \sum_{g=1}^{G} s_{i, t}^{g} = 1
+              \end{aligned}
+        \end{equation}
+
+
+        \begin{equation}
+            \label{eq:constrain2}
+                  \begin{aligned}[b]
+                    \text{s.t: } \sum_{g=1}^{G}\sum_{t=1}^{T-1} (s_{i, t}^g - s_{i, t+1}^g)^2 \leq C
+                  \end{aligned}
+            \end{equation}
+
+
+where $\mathcal{L}_{Q}(\theta^W, \theta^A,x_{i,t}) = ||f_{\theta_{FP}}(x_{i,t}) - f_{\theta_Q}(x_{i,t})||^2$ is the reconstruction loss between the full-precision and quantized model. We jointly optimize the activation quantizer $\theta^A$, the weight quantizer $\theta^W$, and the MLP network $f_\theta$ (which produces the selection indicators $s_{i, t}^{g}$) by minimizing the quantization loss over the calibration set $S$. Note that we may need to experiment with different objective functions, such as various forms of reconstruction loss, to find the most effective one.
+
+\subsection{Generalization across time steps}
+% \paragraph{Generalization across time steps with meta reweight.}
+% While $G$ groups with different calibration sets are used to calibrate the activation quantizer, all groups share the same weight quantization parameters. As different groups are likely to have different data distributions, their gradients for weight quantization parameters can conflict with each other. Therefore, our optimization objective is to learn a set of weights $\{w_i\}_{i=1}^{N}$ for all calibration samples, such that a quantization process over these samples will make the calibrated model more generalized to all timesteps and groups. The bi-level objective function is defined as:
+
+% \begin{equation}
+%     \label{eq:update_w}
+%     \begin{aligned}[b]
+%     \{w_i\}_{i=1}^{N} = \arg \min_{ \{w_i\}_{i=1}^{N}} \sum_{0 \leq i \leq N} \mathcal{L}^v(x_i, \widehat{\theta}_Q(w)) \\
+%     \end{aligned}
+% \end{equation}
+
+% \begin{equation}
+%     \label{eq:opt_theta_Q}
+%           \begin{aligned}[b]
+%             \text{s.t: } \widehat{\theta}_{Q} = \arg \min_{\theta_{Q}}\sum_{i=1}^{N}w_i \mathcal{L}_Q(x_i, \theta_{Q}) 
+%           \end{aligned}
+%     \end{equation}
+
+% The objective function in Eq. \ref{eq:update_w} represents a bi-level optimization problem, typically solved in two stages. The first stage presented in Eq. \ref{eq:opt_theta_Q} involves optimizing $\theta^{W}$ using the data $\{x_i| i=1,2,..,N\}$. This stage can be addressed using gradient-based optimization methods, such as SGD or Adam.
+% The second stage involves updating $w_i$ based on the model $\widehat{\theta}^{W}$. This update corresponds to the upper-level optimization. 
+
+\paragraph{Generalization across time steps with Reweight method.}
+Because the generated samples at each denoising step have distinct roles for quantizing weight and activation of noise estimation networks, considering generated data from different time steps equally could be suboptimal. Ideally, for a time step that significantly contributes to the final generated image, the weight of the generated data for that step should be increased, while the contribution from less important steps should be reduced. Therefore, our optimization objective is to learn a set of weights $\{w_i\}_{i=1}^{N}$ for all calibration samples, such that a quantization process over these samples will make the calibrated model more generalized to all time steps and groups. 
+
+
+ \begin{equation}
+    \label{eq:meta_reweightingv1}
+    \{w_i\}_{i=1}^{T} = \arg \min_{ \{w_i\}_{i=1}^{N}}  L_{Q}(\widehat{\theta}_{Q},x_i)
+ \end{equation}
+
+
+ \begin{equation}
+    \label{eq:opt_theta_Q_reweight}
+          \begin{aligned}[b]
+            \text{s.t: } \widehat{\theta}_{Q} = \arg \min_{\theta_{Q}}\sum_{i=1}^{N}w_i \mathcal{L}_Q(x_i, \theta_{Q}) 
+          \end{aligned}
+    \end{equation}
+
+The objective function in Eq. \ref{eq:meta_reweightingv1} represents a bi-level optimization problem, typically solved in two stages. The first stage presented in Eq. \ref{eq:opt_theta_Q_reweight} involves optimizing $\theta_{Q}$ using the data $\{x_i| i=1,2,..,N\}$ with their corresponding weights $\{w_i\}_{i=1}^{N}$. This stage can be addressed using gradient-based optimization methods, such as SGD or Adam.
+The second stage involves updating $\{w_i\}_{i=1}^{N}$ based on the model $\widehat{\theta}_{Q}$. This update corresponds to the upper-level optimization. 
+
+
+\paragraph{Generalization across time steps with domain Generalization.}
+While $G$ groups with different calibration sets are used to calibrate the activation quantizer, all groups share the same weight quantization parameters. The optimization of model weight parameters therefore should be generalize across different groups. Therefore, our optimization objective of timestep weights for group generalization is:
+\begin{equation}
+    \label{eq:meta_reweighting}
+          \begin{aligned}[b]
+           &\{w_i\}_{i=1}^{T} = \arg \min_{ \{w_i\}_{i=1}^{N}} \mathcal{L}_{DG} \\
+           % & \qquad \quad= \arg \min_{ \{w_i\}_{i=1}^{N}}  - \frac{2}{G(G-1)} \sum_{\substack{k \neq l \\ 1 \leq k,l \leq G }} (\frac{d L_{Q}(\widehat{\theta}^{W}_{0},\widehat{\theta}^{A}_{k},x^{k}_i)}{d\widehat{\theta}^{W}_{0}})^{T} \frac{d L_{Q}(\widehat{\theta}^{W}_{0},\theta^{A}_{l},x^{l}_i)}{d\widehat{\theta}_{0}^{W}} \\  %\sum_{0 \leq i,j \leq G} \frac{d L_Q(\mathbf{G}_i)}{d \theta_Q}^T \frac{d L_Q(\mathbf{G}_j)}{d \theta_Q} \\
+           % \text{s.t: }  & \widehat{\theta}^{W}_{0}(w_i) = \theta^{W} - \alpha \sum_{i=1}^{N}w_i \frac{d L_{Q}(\theta^{W},\theta^{A}_{g},x_i)}{d\theta^{W}} \\
+          \end{aligned}
+    \end{equation}
+
+\begin{equation}
+    \text{s.t: }  & \widehat{\theta}^{W}_{0}(w_i) = \theta^{W} - \alpha \sum_{i=1}^{N}w_i \frac{d L_{Q}(\theta^{W},\theta^{A}_{g},x_i)}{d\theta^{W}} \\
+\end{equation}
+Where $\{x^{k}_i\},\{x^{l}_i\}$ are the corresponding evaluation set for quantizers of group $k,l$. $\mathcal{L}_{DG}$ denotes the domain generalization loss.
+Suppose that $\{w_i\}_{i=1}^{N}$ is a group of learnable parameters. Using back-propagation, the gradient of optimized weight $\{w_i\}_{i=1}^{T}$ can be estimated as:
+\begin{equation}
+    \label{eq:meta_reweighting}
+          \begin{aligned}[b]
+             \partial w_i &=  (\frac{d \widehat{\theta}_{0}^{W}}{d w_i})^T \frac{d L_{DG}}{d\widehat{\theta}^{W}_{0}} \\
+             &= -(\frac{d L_{Q}(\theta^{W},\theta^{A}_{g},x_i)}{d\theta^{W}} )^T \frac{d L_{DG}}{d\widehat{\theta}^{W}_{0}} \\
+          \end{aligned}
+    \end{equation}
+With $\widehat{\theta}^{W}_{g}$ is the weight of the model after updated $G$ times with data from $G$ groups.
+Following the algorithm in \cite{Shi2021GradientMF}, we can approximate the way to update $w_i$ as follow:
+
+\begin{equation}
+    \label{eq:meta_reweighting_domain}
+          \begin{aligned}[b]
+             \partial w_i &=  (\frac{d \widehat{\theta}_{0}^{W}}{d w_i})^T \frac{d L_{DG}}{d\widehat{\theta}^{W}_{0}} \\
+             &\approx -(\frac{d L_{Q}(\theta^{W},\theta^{A}_{g},x_i)}{d\theta^{W}} )^T (\widehat{\theta}^{W}_{g} -  \widehat{\theta}^{W}_{0}) \\
+             
+
+          \end{aligned}
+    \end{equation}
+The full algorithm to optimize $\{w_i\}_{i=1}^{N}$ is demonstrated in Algorithm \ref{alg:gm}. With the optimized weights $\{w_i\}_{i=1}^{N}$, the quantized model can be more generalized to all timesteps and groups.
+% \paragraph{Generalization across time steps with Reweight method}
+%  As different timesteps may contribute differently to the final generated images, it is intuitive to give more attention to data generated from more important timesteps. Therefore, our optimization objective is to learn a set of weights $\{w_i\}_{i=1}^{N}$ for all calibration samples, such that a quantization process over these samples will make the calibrated model more generalized to all timesteps and groups. 
+
+
+% \begin{equation}
+%     \label{eq:meta_reweighting}
+%           \begin{aligned}[b]
+%            &\{w_i\}_{i=1}^{T} = \arg \min_{ \{w_i\}_{i=1}^{N}}  L_{Q}(\widehat{\theta}^{W},\widehat{\theta}^{A}_{g},x_i) \\  %\sum_{0 \leq i,j \leq G} \frac{d L_Q(\mathbf{G}_i)}{d \theta_Q}^T \frac{d L_Q(\mathbf{G}_j)}{d \theta_Q} \\
+%           \text{s.t: }  & \widehat{\theta}^{W} = \theta^{W} - \alpha \sum_{i=1}^{N}w_i \frac{d L_{Q}(\theta^{W},\theta^{A}_{g},x_i)}{d\theta^{W}} \\
+%           &  \widehat{\theta}^{A}_{g} = \theta^{A}_{g} - \alpha \sum_{i=1}^{N}w_i \frac{d L_{Q}(\theta^{W},\theta^{A}_{g},x_i)}{d\theta^{A}_{g}} \\
+%           \end{aligned}
+%     \end{equation}
+
+% Where $\frac{d L_{Q}(\theta^{W},\theta^{A}_{g},x_i)}{d\theta^{A}_{g}}$ and
+% $\frac{d L_{Q}(\theta^{W},\theta^{A}_{g},x_i)}{d\theta^{W}_{g}}$ denotes the Jacobian vector
+% of samples in the $i^{th}$ group w.r.t. the model weight and the corresponding
+% group activation quantizer parameters.
+
+
+
+
+\begin{algorithm}[t]
+%\small
+\caption{Weight optimization for calibration samples.}
+    \label{alg:gm}
+    \begin{algorithmic}[1]      
+    \State \textbf{WeightOptimization}{($T_{GM}$,$N$,$G$,$T$)}.
+    \LComment {\(T_{GM}\): Number of iteration to optimize samples weight.} \\
+    \LComment{$N$: Number of samples per group} \\
+    \LComment {\(G\): Number of groups.} \\
+    \LComment {\(T\): Number of time steps.} \\
+
+    \State Initialize $\{w_i\}_{i=1}^{T}$ equal to each other.
+    \For {$j = 1$ to $T_{GM}$}
+    \State Initialize $\{w^{*}_i\}_{i=1}^{T} = \{w_i\}_{i=1}^{T}$ \\
+    \State Estimate $\widehat{\theta}^{W}_{0} =\theta^{W} - \alpha \sum_{i=1}^{N}w_i \frac{d L_{Q}(\theta^{W},\theta^{A}_{g},x_i)}{d\theta^{W}_{g}}$ \\
+    \State Estimate $\widehat{\theta}^{A}_{g,0} = \theta^{A}_{g} - \alpha \sum_{i=1}^{N}w_i \frac{d L_{Q}(\theta^{W},\theta^{A}_{g},x_i)}{d\theta^{A}_{g}} \\$
+    \For {$g = 1$ to $G$}
+        %\For {$i = 1$ to $N$}
+            \State $\widehat{\theta}^{W}_{g} = \widehat{\theta}^{W}_{g-1} - \alpha \sum_{i=1}^{N}w_i \frac{d L_{Q}(\widehat{\theta}^{W}_{g-1},\widehat{\theta}^{A}_{g-1},x_i)}{d\theta^{W}_{g-1}}$
+        %\EndFor
+    \EndFor
+    \For {$t = 1$ to $T$}
+        \State $w_t = w_t + \alpha  \frac{d ||\widehat{\theta}^{W}_{G} - \widehat{\theta}^{W}_{0}||}{d w_t}$ 
+    \EndFor
+\EndFor
+    
+\State \textbf{return}  $\{w_i\}_{i=1}^{N}$.
+\end{algorithmic} 
+\end{algorithm}
+
+
+\subsection{Joinly optimize condition-aware grouping across time steps and reweight calibration data}
+The grouping process and the reweighting process are inherently interconnected. The grouping process dynamically divides time steps into multiple groups for each input instance, ensuring that time steps within the same group share identical activation quantizer parameters. Concurrently, the reweighting process learns a set of weights for all calibration samples, aiming to generalize the calibrated model across all time steps and groups. To that end, we propose to jointly optimize both processes. Leveraging the learned contribution of each calibration sample from the reweighting process, we can update the grouping parameters accordingly. To this end, we integrate the sample weights $w_i$ into Eq. \ref{eq:quantization1} to update the activation quantizer $\theta^A$ by the objective function below:
+
+
+\begin{equation}
+    \label{eq:joint_optimization}
+          \begin{aligned}[b]
+            \theta^{W},\theta^{A}, f_\theta = \arg \min_{\theta^{W},\theta^{A}, f_\theta} \sum_{\substack{x_i \in S \\ x_i = \{x_{i,t}\}_{t=1}^{T} }}  \sum_{t=1}^{T} w_{i,t} \mathcal{L}_{Q}(\theta^{MLP},\theta^A_{g};x_{i,t})
+          \end{aligned}
+    \end{equation}
+
+
+%     \begin{equation}
+%         \label{eq:quantization1}
+%               \begin{aligned}[b]
+%                     \arg \min_{\theta_{A}, f_\theta} \sum_{\substack{x_i \in C \\ x_i = \{x_{i,t}\}_{t=1}^{T} }}  \sum_{t=1}^{T} \mathcal{L}_{Q}(\theta^{MLP},\theta^A_{g};x_{i,t})
+%               \end{aligned}
+%         \end{equation}
+
+% \begin{equation}
+%     \label{eq:joint_optimization}
+%           \begin{aligned}[b]
+%           \theta^{W},\theta^{A}, f_\theta = \arg \min_{\theta^{W},\theta^{A}, f_\theta} \sum_{\substack{x_i \in C \\ x_i = \{x_{i,t}\}_{t=1}^{T} }}   \sum_{t=1}^{T} \sum_{g=1}^{G}  w_i\mathcal{L}_{Q} (\theta^{W},\theta^{A}_g, x_i) \\
+%           \end{aligned}
+% \end{equation}
+
+The overall algorithm of our proposed method is presented in .
+% \begin{algorithm}[t!]
+%     \caption{Instance-aware grouping and weight generalization for post-training quantization on Diffusion Model.}
+%     \label{alg:meta_ptq_real}
+%     \begin{algorithmic}[1]
+%         \Procedure{Train}{$\theta_{\mathrm{FP}}$,$S$}
+%             %\LComment{$\theta_{\mathrm{Q}}$: weight of quantized model.}
+
+%             \LComment{$\theta_{\mathrm{FP}}$: weight of the full-precision model.}
+
+%             \LComment{$L$: Number of blocks in the full-precision model.}
+
+%             \LComment{$S$: Calibration data.}
+
+%             \LComment{$N_{T}$: Number of iterations to update $T$.}
+%             \LComment{$N_Q$: Number of iterations to quantize model.}
+
+%             \LComment{$T$: Transformation network to modify calibration dataset $S$.}
+%             \State Warm up the linear network $MLP$.
+%             \For{$l = 1$ to $L$}
+%             \For{$m = 1$ to $N_{T}$}
+%             \State Sample a mini-batch: $\mathbb{B}=\left\{ x_{i,t} : x_{i,t} \sim \cal{S} \right\}$
+%                 \State{Forward pass to assign timestep activation quantizers into different groups dynamically according to MLP network.}
+
+%                     \State
+%                     \State{Learn the set of weights $\{w_i\}_{i=1}^N$ using the Algorithm~\ref{alg:gm}.}
+%             \EndFor
+%             \Statex
+%             \LComment{Quantize $l^{th}$ block of $\theta_Q$, and update $f_\theta$ with the learned weighting parameter $w_i$}
+%             \For{$t = 1$ to $N_Q$}
+%                 \State Update the weight quantizer $\theta^W$ by minimizing the quantization loss over the calibration set $S$.
+
+
+%                 \State Update the activation quantizer $\theta^A$ and the selection indicators $s_{i, j, t}^g$ by minimizing the quantization loss over the calibration set $S$.
+%             \EndFor
+%             \Statex
+%             \EndFor
+%             \State \Return quantized model $\theta_{\mathrm{Q}}$ and $f_\theta$.
+%         \EndProcedure
+%     \end{algorithmic}
+% \end{algorithm}
+
+\begin{algorithm}[t!]
+    \caption{Instance-aware grouping and weight generalization for post-training quantization of Diffusion Models}
+    \label{alg:meta_ptq_realv3}
+    \begin{algorithmic}[1]
+        \Procedure{Train}{$\theta_{\mathrm{FP}}$, $S$}
+            \LComment{$\theta_{\mathrm{FP}}$: weights of the full-precision model}
+            \LComment{$L$: number of blocks in the full-precision model}
+            \LComment{$S$: calibration dataset}
+            \LComment{$N_{QW}$: number of iterations for weight quantization}
+            \LComment{$N_{QA}$: number of iterations for activation quantization}
+            
+            \State Initialize and warm up the MLP network
+            \For{$l = 1$ to $L$}
+                \LComment{Quantize weights of the $l^{th}$ block}
+                \For{$m = 1$ to $N_{QW}$}
+                    \State Learn weights $\{w_i\}_{i=1}^N$ using Algorithm \ref{alg:gm}
+                    \State Update weight quantizer $\theta^W$ by minimizing quantization loss over $S$ with $\{w_i\}_{i=1}^N$
+                \EndFor
+                
+                \LComment{Quantize activations of the $l^{th}$ block}
+                \For{$t = 1$ to $N_{QA}$}              
+                    \State Sample mini-batch $\mathbb{B} = \{x_{i,t} : x_{i,t} \sim S\}$
+                    \State Assign activation quantizers to groups using MLP network
+                    \State Learn weights $\{w_i\}_{i=1}^N$ using Algorithm \ref{alg:gm}
+                    \State Update activation quantizer $\theta^A$ by minimizing quantization loss over $S$ with $\{w_i\}_{i=1}^N$
+                    \State Update controller network $\theta^{MLP}$ by minimizing quantization loss over $S$
+                \EndFor
+            \EndFor
+            \State \Return quantized model $\theta_{\mathrm{Q}}$ and controller network $f_\theta$
+        \EndProcedure
+    \end{algorithmic}
+\end{algorithm}

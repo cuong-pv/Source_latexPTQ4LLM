@@ -1,0 +1,753 @@
+% \clearpage
+\appendix
+\section{Appendix}
+\subsection{Limitations}\label{subsec_limitations}
+Recently, Mamba models demonstrates superior accuracy across various vision and language tasks, indicating its strong capabilities in feature extraction and pattern recognition. 
+However, its deployment with the quantization methodology still remains largely under explored. 
+We thus propose MambaQuant, an accurate and efficient post training quantization framework especially desined for the Mamba family. 
+
+While this approach can effectively quantize the weights and activations of Mamba models into 8-bit with less than a 1\% drop in accuracy, it struggles to maintain such a high level of accuracy when quantizing weights to 4-bit. 
+In addition, we note that the proposed Karhunen-Loève Transformation (KLT) enhanced rotation is efficiently constrained if applied to the online Hadamard rotation. 
+This is primarily due to the additional computation steps introduced by the eigenvalue decomposition (as stated in Equation~\ref{eq_x_cov_eighen_decompose}) and the application to the Hadamard matrix (as stated in Equation~\ref{eq_klt_applied_to_H}). 
+Despite the constrains, we hope that our work could inspire the research interest on Mamba quantization within the community. 
+We are also committed to extending the KLT-Enhanced rotation method to online transformation in order to achieve better performance in low-bit quantization. 
+\subsection{Derived the Inability of Hadamard Rotation to Ensure Consistency of Column Variance.  }\label{appendix: proof of hadamard}
+\paragraph{Hadamard properties.} An orthogonal matrix $Q$ is a square matrix such that $QQ^T=I$. In this work, we consider only real orthogonal matrices. A rotation matrix is an orthogonal matrix with $|Q|=1$. A Hadamard matrix is an orthogonal matrix with each element is either $\frac{1}{\sqrt{m}}$ or $-\frac{1}{\sqrt{m}}$. A 2x2 Hadamard matrix is defined as follows:
+\begin{equation}\label{appendix: hadamard 2x2}
+    H = \frac{1}{\sqrt{2}} \begin{pmatrix}
+    1 & 1 \\
+    1 & -1
+    \end{pmatrix}
+\end{equation}
+\paragraph{Covariance Calculation.} Given a matrix X with dimensions $(n,m)$ with zero mean across each column. Alculate the covariance matrix $C_X$ of X:
+\begin{equation}\label{appendix: covariance matrix}
+    \bm{C}_{X}
+    =\frac{1}{n-1}\bm{X}^T\bm{X}
+    =\frac{1}{n-1}\bm{K\Lambda}\bm{K}^T, 
+\end{equation}
+where $\bm{K}$ is the eigenvectors matrix, $\bm{\Lambda}$ is the diagonal eigenvalues matrix, $n$ denotes the number of rows. 
+We provide a proof based on the above properties of Hadamard that Hadamard cannot achieve column variance consistency. In detail, given a Hadamard transformation matrix $\bm{H}$ with dimensions $(m,m)$.the covariance matrix $\bm{C}_{XH}$ of the transformed matrix $\bm{XH}$ can be expressed as:
+\begin{equation}\label{appendix: hadamard rotated cov}
+    \bm{C}_{XH}
+    =\frac{1}{n-1}\bm{(XH)}^T\bm{XH}
+    =\frac{1}{n-1}\bm{H}^T\bm{X}^T\bm{XH},
+\end{equation}
+Subsituate Equation~\ref{appendix: covariance matrix} into Equation~\ref{appendix: hadamard rotated cov}:
+\begin{equation}\label{appendix: hadamard rotated cov 2}
+\bm{C}_{XH}
+    =\frac{1}{n-1}\bm{H}^T\bm{X}^T\bm{XH}
+    =\frac{1}{n-1}\bm{H}^T\bm{K\Lambda}\bm{K}^T\bm{H},
+\end{equation}
+Hadamard matrix expansion:
+\begin{equation}\label{appendix: hadamard matrix}
+    \bm{H}= \begin{pmatrix} H_{11} & H_{12} & \cdots & H_{1m} \\ H_{21} & H_{22} & \cdots & H_{2m} \\ \vdots & \vdots & \ddots & \vdots \\ H_{m1} & H_{m2} & \cdots & H_{mm} \end{pmatrix},
+\end{equation}
+KLT matrix expansion:
+\begin{equation}\label{appendix: KLT matrix}
+    \bm{K}= \begin{pmatrix} K_{11} & K_{12} & \cdots & K_{1m} \\ K_{21} & K_{22} & \cdots & K_{2m} \\ \vdots & \vdots & \ddots & \vdots \\ K_{m1} & K_{m2} & \cdots & K_{mm} \end{pmatrix},
+\end{equation}
+We define the matrix $P=H^TK$:
+\begin{equation}\label{appendix: P matrix}
+    \bm{P}=H^TK= \begin{pmatrix} \sum_{i=1}^{m} H_{i1}K_{i1} & \sum_{i=1}^{m} H_{i1}K_{i2} & \cdots & \sum_{i=1}^{m} H_{i1}K_{im} \\ \sum_{i=1}^{m} H_{i2}K_{i1} & \sum_{i=1}^{m} H_{i2}K_{i2} & \cdots & \sum_{i=1}^{m} H_{i2}K_{im} \\ \vdots & \vdots & \ddots & \vdots \\ \sum_{i=1}^{m} H_{im}K_{i1} & \sum_{i=1}^{m}H_{im}K_{i2} & \cdots & \sum_{i=1}^{m}H_{im}K_{im} \end{pmatrix},
+\end{equation}
+Substitute Equation~\ref{appendix: P matrix} into Equation~\ref{appendix: hadamard rotated cov 2}:
+\begin{align}\label{appendix: p matrix 2}
+\bm{C}_{XH}
+    &=\frac{1}{n-1}\bm{P}\bm{\Lambda}\bm{P}^T \notag \\
+    &=\frac{1}{n-1}
+    \begin{pmatrix} 
+        \sum_{i=1}^{m} P_{1i}^2 \lambda_i & \cdots & \cdots & \cdots \\
+        \cdots & \sum_{i=1}^{m} P_{2i}^2 \lambda_i & \cdots & \cdots \\
+        \vdots & \vdots & \ddots & \vdots \\
+        \cdots & \cdots & \cdots & \sum_{i=1}^{m} P_{mi}^2 \lambda_i
+   \end{pmatrix} \notag \\
+   &=\frac{1}{n-1}
+        \begin{pmatrix} 
+        \sum_{j=1}^{m}(\sum_{i=1}^{m}  H_{i1}K_{ij})^2 \lambda_j & \cdots & \cdots \\
+        \vdots & \ddots & \vdots \\
+        \cdots & \cdots &\sum_{j=1}^{m}(\sum_{i=1}^{m}  H_{im}K_{ij})^2 \lambda_j
+    \end{pmatrix}. \notag \\
+\end{align}
+\begin{equation}\label{appendix: eq_diag_expand}
+\begin{aligned}
+        (\bm{C}_{XH})_{ll}
+        =\frac{1}{n-1}\sum_{j=1}^{m}(\bm{H}^T\bm{K})^2_{lj}\lambda_j
+        =\frac{1}{n-1}\sum_{j=1}^{m}(\sum_{i=1}^{m}\bm{H}_{il}\bm{K}_{ij})^2\lambda_j, 
+\end{aligned}
+\end{equation}
+Since the values of $P_{ij}$ are not equal, the variance for each column of matrix $XH$ (which is the value on the diagonal of $C_{XH}$) is also not equal. Because the Hadamard transform is a fixed orthogonal transformation, a fixed orthogonal transformation cannot uniformly adjust the variance in all directions, resulting in the variance after transformation still being uneven.
+\subsection{The variance after Hadamard rotation is still inconsistent}\label{appendix: proof of hadamard inconsistent}
+ We provide an example of a simple random 4x4 matrix after it has undergone the Hadamard transform.
+Example of a simple random 4x4 matrix R and a 4x4 Hadamard matrix H::
+\begin{equation}\label{appendix: 4x4 R matrix}
+    \bm{R} = \begin{pmatrix}
+    3 & -1 & 0 & -4 \\
+    -2 & 3 & -3 & 1 \\
+    1 & -3 & 4 & -3 \\
+    -2 & 1 & -1 & 6
+    \end{pmatrix}
+\end{equation}
+\begin{equation}\label{appendix: 4x4 hadamard matrix}
+    \bm{H} =\frac{1}{2}\begin{pmatrix}
+    1 & 1 & 1 & 1 \\
+    1 & -1 & 1 & -1 \\
+    1 & 1 & -1 & -1 \\
+    1 & -1 & -1 & 1
+    \end{pmatrix}
+\end{equation}
+Calculate the covariance matrix $C_{RH}$ of the matrix RH after the Hadamard transform:
+\begin{equation}\label{appendix: 4x4 cov var matrix}
+    \bm{C_{RH}} = \begin{pmatrix}
+    \bm{1.83} & -4.83 & -2.83 & 2.00 \\
+    -4.83 &  \bm{30.50} & 2.17 & -5.67 \\
+    -2.83 &  2.17 & \bm{8.75} & -1.50 \\  
+    2.00 & -5.67 & -1.50 & \bm{2.17}
+    \end{pmatrix}
+\end{equation}
+In the random example we provided, it can be seen that after the Hadamard rotation, there is a significant imbalance in the variance across the columns (which are the diagonal values of the covariance matrix $C_{RH}$). 
+
+We observe the distribution within the actual Mamba network. In the Vim-T network, we compare the variances before and after the Hadamard rotation for the output projection inputs of the 1st, 10th, and 20th blocks, as shown in Fig. \ref{fig: vim-t-out_proj-input}. Additionally, Hadamard rotation is applied to the gate projection inputs of the 1st, 10th, and 20th blocks in Fig. \ref{fig: mamba-790m-gate_proj-input}, as well as to the gate projection weights of the 1st, 10th, and 20th blocks in Fig. \ref{fig: mamba-790m-gate_proj-weight}.
+\newpage
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\linewidth]{vim-t-out_proj-input.png}
+    \vspace{-5mm}
+    \caption{Variances of input of output projection layer blocks in Vim-T: unequal across channels pre- and post-Hadamard rotation}
+    \vspace{-2mm}
+    \label{fig: vim-t-out_proj-input}
+\end{figure}
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\linewidth]{Mamba-790m-gate_proj-input.png}
+    \vspace{-5mm}
+    \caption{Variances of input of gate projection layer blocks in Mamba-790m: unequal across channels pre- and post-Hadamard rotation}
+    \vspace{-2mm}
+    \label{fig: mamba-790m-gate_proj-input}
+\end{figure}
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\linewidth]{Mamba-790m-gate_proj-weight.png}
+    \vspace{-5mm}
+    \caption{Variances of weight of gate projection layer blocks in Mamba-790m: unequal across channels pre- and post-Hadamard rotation}
+    \vspace{-2mm}
+    \label{fig: mamba-790m-gate_proj-weight}
+\end{figure}
+% \newpage
+\subsection{KLT-Enhanced rotation to ensure column variance balance }\label{appendix: klt hadamard math}
+\paragraph{KLT rotation before Hadamard rotation.} 
+We perform the KLT transformation on $X$ to obtain a new matrix $X'$, which is multiplying X by the matrix K on the right:
+\begin{equation}\label{appendix: klt rotate}
+    \bm{X'} =\bm{XK}, 
+\end{equation}
+Equation~\ref{appendix: klt rotate} is the KLT transform. 
+We calculate the covariance matrix of the data $X'$ as $C_{X'}$:
+\begin{equation}\label{appendix: X' covariance matrix}
+    \bm{C}_{X'}
+    =\frac{1}{n-1}\bm{X'}^T\bm{X'}, 
+\end{equation}
+We substitute Equation~\ref{appendix: klt rotate} into Eq \ref{appendix: X' covariance matrix}:
+\begin{equation}\label{appendix: X' covariance matrix detail}
+    \bm{C}_{X'} = \frac{1}{n-1}\bm{(XK)}^T\bm{(XK)} = \frac{1}{n-1}\bm{K^T}\bm{X^T}\bm{X}\bm{K},
+\end{equation}
+In Eq \ref{appendix: hadamard rotated cov}, we have $\bm{X}^T\bm{X}=\bm{K\Lambda}\bm{K}^T$ which can be substituted into Equation~\ref{appendix: X' covariance matrix detail}.
+\begin{equation}\label{appendix: X' covariance matrix detail 2}
+    \bm{C}_{X'} = \frac{1}{n-1}\bm{K^T}\bm{K}\bm{\Lambda}\bm{K^T}\bm{K} = \frac{1}{n-1}\bm{\Lambda},
+\end{equation}
+We use the Hadamard matrix H to transform on $X'$ to obtain $X''$:
+\begin{equation}\label{appendix: X' hadamard rotate got X''}
+    \bm{X''}
+    =\bm{X'H}, 
+\end{equation}
+Calculate the covariance matrix $C_{X''}$ of $X''$:
+\begin{align}\label{appendix: X'' covariance matrix detail}
+    \bm{C}_{X''} &= \frac{1}{n-1}\bm{(X'')^T}\bm{X''} \notag \\
+                  &= \frac{1}{n-1}\bm{(X'H)^T}\bm{X'H} \notag \\
+                  &= \frac{1}{n-1}\bm{H^T{X'}^T}\bm{X'H} \notag \\
+                  &= \frac{1}{n-1}\bm{H^TC_{X'}H} \notag \\
+                  &= \frac{1}{n-1}\bm{H^T}\bm{\Lambda}\bm{H}.
+\end{align}
+Every element $h_{ij}$ of the Hadamard matrix is $1/\sqrt{m}$ or $-1/\sqrt{m}$:
+The composition of $\Lambda$ is $(\lambda_1,\lambda_2,...,\lambda_n)$. Substitute Equation~\ref{appendix: hadamard matrix} into Equation~\ref{appendix: X'' covariance matrix detail}.
+\begin{equation}\label{appendix: X'' covariance matrix decomposition}
+    \bm{C_{X''}} = \frac{1}{n-1}
+    \begin{pmatrix} 
+        \sum_{i=1}^{m} H_{i1}^2 \lambda_i & \cdots & \cdots & \cdots \\
+        \cdots & \sum_{i=1}^{m} H_{i2}^2 \lambda_i & \cdots & \cdots \\
+        \vdots & \vdots & \ddots & \vdots \\
+        \cdots & \cdots & \cdots & \sum_{i=1}^{m} H_{im}^2 \lambda_i
+    \end{pmatrix}
+\end{equation}
+Substitute the actual value of $H^2_{ij} ={1}/{m}$, into Equation~ \ref{appendix: X'' covariance matrix decomposition}.Further calculate $C_{X''}$, and the result is:
+\begin{equation}\label{appendix: X'' covariance matrix final result}
+    \bm{C_{X''}} = \frac{1}{(n-1)m}
+    \begin{pmatrix} 
+        \sum_{i=1}^{m}\lambda_i & \cdots & \cdots & \cdots \\
+        \cdots & \sum_{i=1}^{m}\lambda_i & \cdots & \cdots \\
+        \vdots & \vdots & \ddots & \vdots \\
+        \cdots & \cdots & \cdots & \sum_{i=1}^{m}\lambda_i
+    \end{pmatrix}
+\end{equation}
+
+The main diagonal elements of Equation~\ref{appendix: X'' covariance matrix final result} represent the variance of each column of the matrix $X''$, which has been transformed first by KLT rotation and subsequently by Hadamard rotation. As evident from the equation, these variances are observed to be perfectly uniform across all columns.
+\subsection{The calculation process of increasing parameters and adding computational load}\label{appendix:paramers_compute increase}
+In this section, we take the Mamba-2.8b model as an example to illustrate the increase in parameter count and computational load. The Mamba-2.8b model comprises 64 blocks, and we assume a token quantity of 1024 for our calculations. We detail the computational overhead introduced by our smoothing process. The original parameter count of the Mamba-2.8b model is 2.8 billion. In our Method \ref{subsec_fused_smoothing}, we integrated a smoothing process by replacing the SiLU activation function with the S-SiLU activation function, which added 5,120 smoothing scale parameters. Additionally, we modified the mul operation to an addcmul operation, contributing an additional 16 parameters. Consequently, the percentage increase in parameter count is calculated as: .
+\begin{equation}\label{cal parameters}
+    \frac{((5120 + 16) \times 64)}{2.8\times10^{9}} \approx 0.01\%.
+\end{equation}
+We estimate the original computational load of the Mamba-2.8b model to be 2.8 TFlops. In Method \ref{subsec_ehanced_rorarion_matrix}, we employed the online Hadamard technique, which has a complexity of $O(nlog_2(n))$. The complexity of the online Hadamard transformation is provided in Equation (1) of the paper by~\citep{fino1976unified}. Within the Mamba block, we inserted an online Hadamard transformation of size [16,16] for the matmul smoothing and similarly used a [5120,5120] Hadamard transformation for the output projection smoothing. Thus, the percentage increase in computational load is calculated as:
+\begin{equation}\label{cal computation}
+    \frac{(1024\times5120\times16\times\log_2(16) + 1024\times5120\times\log_2(5120))\times64}{2.8\times10^{12}} \approx 0.91\%
+\end{equation}
+This analysis demonstrates that our proposed enhancements introduce minimal increases in both parameter count and computational load, making them practical for efficiency-critical applications.
+
+\subsection{Additional results}\label{all experiments}
+Table \ref{tab:all vision task}  shows the performance of increasing the KLT based rotate method and the smooth based rotate method on a variety of visual tasks.
+
+Table \ref{tab:all llm task}  shows the performance of increasing the KLT based rotate method and the smooth based rotate method on a variety of language tasks.
+\begin{table}[ht]
+\centering
+\vspace{-3mm}
+\caption{Add our methods sequentially on vision tasks}
+\vspace{-3mm}
+\label{tab:all vision task}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lc|ccccc|ccc@{}}
+\toprule
+\multicolumn{2}{c|}{\cellcolor[HTML]{FFFFFF}\textbf{Vision tasks}} &
+  \multicolumn{5}{c|}{\cellcolor[HTML]{FFFFFF}Vim} &
+  \multicolumn{3}{c}{\cellcolor[HTML]{FFFFFF}Mamba-ND} \\ \midrule
+\multicolumn{2}{c|}{\cellcolor[HTML]{FFFFFF}Models} &
+  \cellcolor[HTML]{FFFFFF}\textbf{Vim-T} &
+  \cellcolor[HTML]{FFFFFF}Vim-T$^{\dagger}$ &
+  \cellcolor[HTML]{FFFFFF}Vim-S &
+  \cellcolor[HTML]{FFFFFF}Vim-S$^{\dagger}$ &
+  \cellcolor[HTML]{FFFFFF}Vim-B &
+  \cellcolor[HTML]{FFFFFF}Mamba-2d S &
+  Mamba-2d B &
+  Mamba-3d \\ \midrule
+\multicolumn{1}{c|}{\cellcolor[HTML]{FFFFFF}} &
+  \cellcolor[HTML]{FFFFFF}FP &
+  \cellcolor[HTML]{FFFFFF}76.1 &
+  \cellcolor[HTML]{FFFFFF}78.3 &
+  \cellcolor[HTML]{FFFFFF}80.5 &
+  \cellcolor[HTML]{FFFFFF}81.6 &
+  \cellcolor[HTML]{FFFFFF}80.3 &
+  \cellcolor[HTML]{FFFFFF}81.7 &
+  83.0 &
+  89.6 \\ \midrule
+\multicolumn{1}{l|}{\cellcolor[HTML]{FFFFFF}} &
+  \cellcolor[HTML]{FFFFFF}RTN &
+  \cellcolor[HTML]{FFFFFF}37.4 &
+  \cellcolor[HTML]{FFFFFF}32.4 &
+  \cellcolor[HTML]{FFFFFF}68.8 &
+  \cellcolor[HTML]{FFFFFF}72.8 &
+  \cellcolor[HTML]{FFFFFF}52.2 &
+  \cellcolor[HTML]{FFFFFF}79.9 &
+  82.2 &
+  88.9 \\
+\multicolumn{1}{l|}{\cellcolor[HTML]{FFFFFF}} &
+  \cellcolor[HTML]{FFFFFF}+KLT-Enhanced Rotation &
+  \cellcolor[HTML]{FFFFFF}48.4 &
+  \cellcolor[HTML]{FFFFFF}47.7 &
+  \cellcolor[HTML]{FFFFFF}73.4 &
+  \cellcolor[HTML]{FFFFFF}77.2 &
+  \cellcolor[HTML]{FFFFFF}72.9 &
+  \cellcolor[HTML]{FFFFFF}80.5 &
+  82.2 &
+  89.2 \\
+\multicolumn{1}{l|}{\multirow{-3}{*}{\cellcolor[HTML]{FFFFFF}W8A8}} &
+  +Smooth-Fused Rotation &
+  75.6 &
+  77.8 &
+  80.3 &
+  81.4 &
+  80.1 &
+  81.5 &
+  82.8 &
+  89.2 \\ \midrule
+\multicolumn{1}{l|}{} &
+  RTN &
+  26.3 &
+  25.0 &
+  66.1 &
+  70.0 &
+  46.2 &
+  40.6 &
+  78.8 &
+  87.1 \\
+\multicolumn{1}{l|}{} &
+  +KLT-Enhanced Rotation &
+  41.7 &
+  38.9 &
+  71.3 &
+  75.7 &
+  71.2 &
+  79.2 &
+  81.7 &
+  88.0 \\
+\multicolumn{1}{l|}{\multirow{-3}{*}{W4A8}} &
+  +Smooth-Fused Rotation &
+  72.1 &
+  73.7 &
+  79.4 &
+  80.4 &
+  79.6 &
+  80.4 &
+  82.5 &
+  88.4 \\ \bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\vspace{-5mm}
+\caption{Add our methods sequentially on language tasks}
+\vspace{-3mm}
+\label{tab:all llm task}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{
+>{\columncolor[HTML]{FFFFFF}}c |
+>{\columncolor[HTML]{FFFFFF}}c |
+>{\columncolor[HTML]{FFFFFF}}c |
+>{\columncolor[HTML]{FFFFFF}}c 
+>{\columncolor[HTML]{FFFFFF}}c 
+>{\columncolor[HTML]{FFFFFF}}c 
+>{\columncolor[HTML]{FFFFFF}}c 
+>{\columncolor[HTML]{FFFFFF}}c 
+>{\columncolor[HTML]{FFFFFF}}c }
+\hline
+Models &
+  Bit Width &
+  Mehods &
+  Avg ACC &
+  Arc-E &
+  Arc-C &
+  PIQA &
+  WinoGrande &
+  HellaSwag \\ \hline
+\cellcolor[HTML]{FFFFFF} &
+  FP16 &
+  - &
+  44.7 &
+  48.0 &
+  24.3 &
+  64.5 &
+  51.9 &
+  35.3 \\ \cline{2-9} 
+\cellcolor[HTML]{FFFFFF} &
+  \cellcolor[HTML]{FFFFFF} &
+  RTN &
+  41.5 &
+  41.0 &
+  25.4 &
+  56.3 &
+  51.7 &
+  32.9 \\
+\cellcolor[HTML]{FFFFFF} &
+  \cellcolor[HTML]{FFFFFF} &
+  +KLT-Enhanced Rotation &
+  42.2 &
+  42.3 &
+  25.1 &
+  59.4 &
+  50.4 &
+  33.9 \\
+\cellcolor[HTML]{FFFFFF} &
+  \multirow{-3}{*}{\cellcolor[HTML]{FFFFFF}W8A8} &
+  +Smooth-Fused Rotation &
+  43.9 &
+  45.9 &
+  24.2 &
+  62.5 &
+  52.3 &
+  34.7 \\ \cline{2-9} 
+\cellcolor[HTML]{FFFFFF} &
+  \cellcolor[HTML]{FFFFFF} &
+  RTN &
+  35.2 &
+  27.6 &
+  22.4 &
+  49.8 &
+  51.0 &
+  25.1 \\
+\cellcolor[HTML]{FFFFFF} &
+  \cellcolor[HTML]{FFFFFF} &
+  +KLT-Enhanced Rotation &
+  39.0 &
+  33.5 &
+  23.9 &
+  55.8 &
+  51.7 &
+  30.1 \\
+\multirow{-7}{*}{\cellcolor[HTML]{FFFFFF}Mamba-130m} &
+  \multirow{-3}{*}{\cellcolor[HTML]{FFFFFF}W4A8} &
+  +Smooth-Fused Rotation &
+  39.8 &
+  36.2 &
+  24.6 &
+  56.9 &
+  50.9 &
+  30.5 \\ \hline
+\cellcolor[HTML]{FFFFFF} &
+  FP16 &
+  - &
+  50.9 &
+  55.1 &
+  28.0 &
+  69.5 &
+  55.3 &
+  46.5 \\ \cline{2-9} 
+\cellcolor[HTML]{FFFFFF} &
+  \cellcolor[HTML]{FFFFFF} &
+  RTN &
+  45.7 &
+  43.8 &
+  27.5 &
+  59.6 &
+  53.5 &
+  44.0 \\
+\cellcolor[HTML]{FFFFFF} &
+  \cellcolor[HTML]{FFFFFF} &
+  +KLT-Enhanced Rotation &
+  49.0 &
+  50.8 &
+  28.9 &
+  66.1 &
+  53.7 &
+  45.6 \\
+\cellcolor[HTML]{FFFFFF} &
+  \multirow{-3}{*}{\cellcolor[HTML]{FFFFFF}W8A8} &
+  +Smooth-Fused Rotation &
+  50.0 &
+  54.1 &
+  28.2 &
+  67.3 &
+  53.8 &
+  46.5 \\ \cline{2-9} 
+\cellcolor[HTML]{FFFFFF} &
+  \cellcolor[HTML]{FFFFFF} &
+  RTN &
+  36.3 &
+  27.2 &
+  25.7 &
+  50.6 &
+  50.7 &
+  27.4 \\
+\cellcolor[HTML]{FFFFFF} &
+  \cellcolor[HTML]{FFFFFF} &
+  +KLT-Enhanced Rotation &
+  43.1 &
+  37.0 &
+  27.0 &
+  60.1 &
+  51.6 &
+  39.7 \\
+\multirow{-7}{*}{\cellcolor[HTML]{FFFFFF}Mamba-370m} &
+  \multirow{-3}{*}{\cellcolor[HTML]{FFFFFF}W4A8} &
+  +Smooth-Fused Rotation &
+  44.1 &
+  38.7 &
+  27.3 &
+  61.5 &
+  53.9 &
+  39.0 \\ \hline
+\cellcolor[HTML]{FFFFFF} &
+  Fp16 &
+  - &
+  54.8 &
+  61.2 &
+  29.5 &
+  72.1 &
+  56.0 &
+  55.1 \\ \cline{2-9} 
+\cellcolor[HTML]{FFFFFF} &
+  \cellcolor[HTML]{FFFFFF} &
+  RTN &
+  44.2 &
+  43.7 &
+  26.1 &
+  60.7 &
+  52.7 &
+  37.8 \\
+\cellcolor[HTML]{FFFFFF} &
+  \cellcolor[HTML]{FFFFFF} &
+  +KLT-Enhanced Rotation &
+  51.3 &
+  52.4 &
+  32.3 &
+  65.1 &
+  55.0 &
+  51.9 \\
+\cellcolor[HTML]{FFFFFF} &
+  \multirow{-3}{*}{\cellcolor[HTML]{FFFFFF}W8A8} &
+  +Smooth-Fused Rotation &
+  53.8 &
+  59.5 &
+  30.6 &
+  68.9 &
+  55.8 &
+  54.6 \\ \cline{2-9} 
+\cellcolor[HTML]{FFFFFF} &
+  \cellcolor[HTML]{FFFFFF} &
+  RTN &
+  35.4 &
+  28.0 &
+  25.0 &
+  50.7 &
+  49.6 &
+  23.5 \\
+\cellcolor[HTML]{FFFFFF} &
+  \cellcolor[HTML]{FFFFFF} &
+  +KLT-Enhanced Rotation &
+  42.3 &
+  33.6 &
+  27.1 &
+  58.0 &
+  53.5 &
+  39.2 \\
+\multirow{-7}{*}{\cellcolor[HTML]{FFFFFF}Mamba-790m} &
+  \multirow{-3}{*}{\cellcolor[HTML]{FFFFFF}W4A8} &
+  +Smooth-Fused Rotation &
+  45.8 &
+  39.8 &
+  30.2 &
+  62.5 &
+  52.3 &
+  44.3 \\ \hline
+\cellcolor[HTML]{FFFFFF} &
+  FP16 &
+  - &
+  58.6 &
+  65.5 &
+  32.8 &
+  74.2 &
+  61.4 &
+  59.1 \\ \cline{2-9} 
+\cellcolor[HTML]{FFFFFF} &
+  \cellcolor[HTML]{FFFFFF} &
+  RTN &
+  53.9 &
+  54.9 &
+  31.4 &
+  69.4 &
+  56.8 &
+  57.0 \\
+\cellcolor[HTML]{FFFFFF} &
+  \cellcolor[HTML]{FFFFFF} &
+  +KLT-Enhanced Rotation &
+  56.1 &
+  60.8 &
+  32.7 &
+  71.3 &
+  57.9 &
+  57.9 \\
+\cellcolor[HTML]{FFFFFF} &
+  \multirow{-3}{*}{\cellcolor[HTML]{FFFFFF}W8A8} &
+  +Smooth-Fused Rotation &
+  58.3 &
+  64.9 &
+  32.8 &
+  73.8 &
+  60.9 &
+  59.1 \\ \cline{2-9} 
+\cellcolor[HTML]{FFFFFF} &
+  \cellcolor[HTML]{FFFFFF} &
+  RTN &
+  51.6 &
+  51.7 &
+  30.9 &
+  64.9 &
+  57.4 &
+  53.0 \\
+\cellcolor[HTML]{FFFFFF} &
+  \cellcolor[HTML]{FFFFFF} &
+  +KLT-Enhanced Rotation &
+  54.3 &
+  57.8 &
+  30.6 &
+  70.4 &
+  57.0 &
+  55.9 \\
+\multirow{-7}{*}{\cellcolor[HTML]{FFFFFF}Mamba-1.4b} &
+  \multirow{-3}{*}{\cellcolor[HTML]{FFFFFF}W4A8} &
+  +Smooth-Fused Rotation &
+  54.3 &
+  57.7 &
+  31.3 &
+  70.3 &
+  56.7 &
+  55.3 \\ \hline
+\cellcolor[HTML]{FFFFFF} &
+  FP16 &
+  - &
+  62.2 &
+  69.7 &
+  36.3 &
+  75.2 &
+  63.5 &
+  66.1 \\ \cline{2-9} 
+\cellcolor[HTML]{FFFFFF} &
+  \cellcolor[HTML]{FFFFFF} &
+  RTN &
+  57.5 &
+  60.4 &
+  33.8 &
+  71.0 &
+  58.5 &
+  63.9 \\
+\cellcolor[HTML]{FFFFFF} &
+  \cellcolor[HTML]{FFFFFF} &
+  +KLT-Enhanced Rotation &
+  60.5 &
+  68.3 &
+  35.3 &
+  73.9 &
+  60.2 &
+  64.7 \\
+\cellcolor[HTML]{FFFFFF} &
+  \multirow{-3}{*}{\cellcolor[HTML]{FFFFFF}W8A8} &
+  +Smooth-Fused Rotation &
+  62.1 &
+  69.8 &
+  36.3 &
+  75.5 &
+  62.9 &
+  66.0 \\ \cline{2-9} 
+\cellcolor[HTML]{FFFFFF} &
+  \cellcolor[HTML]{FFFFFF} &
+  RTN &
+  53.7 &
+  54.5 &
+  32.6 &
+  66.2 &
+  56.7 &
+  58.6 \\
+\cellcolor[HTML]{FFFFFF} &
+  \cellcolor[HTML]{FFFFFF} &
+  +KLT-Enhanced Rotation &
+  58.0 &
+  60.7 &
+  35.8 &
+  71.6 &
+  60.7 &
+  61.1 \\
+\multirow{-7}{*}{\cellcolor[HTML]{FFFFFF}Mamba-2.8b} &
+  \multirow{-3}{*}{\cellcolor[HTML]{FFFFFF}W4A8} &
+  +Smooth-Fused Rotation &
+  58.5 &
+  62.2 &
+  35.5 &
+  72.0 &
+  60.9 &
+  62.1 \\ \hline
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Generalization evalutation of the KLT-enhanced roation}\label{klt get and generalization}
+To generate $K$ without introducing online computational overhead, we use the calibration method, which is a common practice of PTQ works~\citep{lin2023awq, xiao2022smoothquant, 2023omniquant}. 
+In most cases, this method can effectively characterize the whole data distribution by a small subset to achieve rapid quantization optimization. 
+
+For instance, the experiments shown in Table~\ref{tab: language_mamba_models_quantization} are calibrated from the HellaSwag dataset. Zero-shot evaluation results, especially on other datasets like ARC-E, ARC-C, PIQA, and Winogrande can effectively demonstrate the generalization ability. 
+
+Furthermore, for various inputs, we visualize the activations distribution of the in\_projection layer of the first block in the Vim-T model. 
+Then we respectively performs the classic Hadamard rotation and our KLT-enhanced rotation. 
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\linewidth]{klt-calibration-vertify.png}
+    \vspace{-5mm}
+    \caption{Analysis of Activation Values in the in\_projection of the block 0 of the Vim-T model.(a) Display using 384 images from ImageNet for calibration. (b), (c) and (d) Display of other data outside the calibration set. }
+    % \vspace{-5mm}
+    \label{fig:klt-calibration-vertify}
+\end{figure}
+
+Figure~\ref{fig:klt-calibration-vertify}(a) shows the calibration data and its distribution after KLT-enhanced rotation, while Figure~\ref{fig:klt-calibration-vertify}(b), (c), and (d) display the situation for non-calibration data. 
+Figure~\ref{fig:klt-calibration-vertify}(b) and (c) clearly demonstrate that the KLT-enhanced rotation can also effectively maintain the uniformity of the maximum values and variances of data with similar distribution to calibration. Its effect is significantly better than using only Hadamard rotation. 
+In most cases, the calibration of PTQ can sufficiently characterize various data distributions. For extreme circumstances where the distribution of the inputs are dissimilar to that of the calibration (as shown in Figure~\ref{fig:klt-calibration-vertify}(d)), the effect of the KLT-enhanced matrix is still not worse than that of Hadamard rotation.
+
+\subsection{Comparison of numerical distributions between Vit and Vim models}\label{vit vim compare}
+The distributions of Transformers and Mamba are significantly different. 
+For instance, we randomly sample 96 images from ImageNet, then feed them into the classic Vit~\citep{alexey2020vit} model and Vim~\citep{2024visual_mamba} model. 
+Next, we calculate the top-3 channel maximums and top-3 channel variances of the input activations of all quantized modules in the last block. 
+It can be clearly seen that Vim has more uneven distribution and more outliers than Vit, leading to great challenges for quantization. 
+
+\begin{table}[ht]
+\centering
+\caption{Statistics of the top 3 maximum values and maximum variances among activation channels. We choose the modules to be quantized of the last block of Vim and Vit. Data are randomly sampled from the ImageNet dataset.}
+\label{tab:vit_vim_compare}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{c|c|cc}
+\hline
+\rowcolor[HTML]{FFFFFF} 
+Model                    & Module                 & Top3 Channel Maximums       & Top3 Channel Variances       \\ \hline
+\rowcolor[HTML]{FFFFFF} 
+\cellcolor[HTML]{FFFFFF} & attention.qkv\_proj    & 4.7 / 3.8 / 3.7             & 0.4 / 0.4 / 0.4              \\
+\rowcolor[HTML]{FFFFFF} 
+\cellcolor[HTML]{FFFFFF} & attention.qk\_matmul.q & 7.1 / 7.1 / 7.1             & 2.1 / 1.6 / 1.6              \\
+\rowcolor[HTML]{FFFFFF} 
+\cellcolor[HTML]{FFFFFF}                                       & attention.qk\_matmul.k & 10.8 / 10.6 / 10.5& 4.5 / 4.4 / 4.3\\
+\cellcolor[HTML]{FFFFFF} & attention.o\_proj      & 11.6 /  8.8 /  8.6          & 4.1 / 3.4 / 3.3              \\
+\cellcolor[HTML]{FFFFFF} & attention.pv\_matmul.p & 4.8 / 4.7 / 4.2             & 0.1 / 0.1 / 0.1              \\
+\cellcolor[HTML]{FFFFFF} & attention.pv\_matmul.v & 14.9 / 12.5 / 12.5          & 6.5 / 5.4 / 4.5              \\
+\cellcolor[HTML]{FFFFFF} & mlp.fc1                & 11.4 / 8.2 /  7.8           & 2.3 / 2.0 / 1.6              \\
+\multirow{-8}{*}{\cellcolor[HTML]{FFFFFF}vit-base-patch16-224} & mlp.fc2                & 17.26 / 13.15 / 13.01            & 12.10 / 9.84 / 7.35               \\ \hline
+                         & in\_proj               & \textbf{49.3 /48.8 / 38.9}  & \textbf{230.8 / 95.5 / 62.8} \\
+                         & conv1d                 & \textbf{48.2 / 36.2 / 36.2} & \textbf{41.3 / 27.8 / 27.7}  \\
+                         & x\_proj                & 15.1 / 12.0 / 11.1          & 8.6 / 4.5 / 3.9              \\
+                         & dt\_proj               & 14.9 / 13.6 / 4.1           & 11.0 / 10.9 / 10.6           \\
+                         & matmul\_in1            & \textbf{75.2 / 59.0 / 58.2} & \textbf{20.8 / 19.84 / 18.4} \\
+                         & matmul\_in2            & 8.5 / 6.7 / 5.4             & 1.8 /1.6 / 1.6               \\
+\multirow{-7}{*}{vim-base-patch16-224}                         & out\_proj              & \textbf{1371.6 / 1064.3 / 930.3} & \textbf{8854.9 / 2513.8 / 1377.8} \\ \hline
+\end{tabular}%
+}
+\end{table}
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=\linewidth]{pscan_compare.png}
+    % \vspace{-5mm}
+    \caption{The amplification phenomenon of activations by the Pscan operator in different blocks of the Vim-T model.}
+    % \vspace{-2mm}
+    \label{fig:pscan_compare}
+\end{figure}
+
+\subsection{Visualized amplification effect of the Pscan operator}\label{pscan compare}
+In Section~\ref{sec_intro}, it is stated that the Parallel Scan (PScan) further amplifies the outliers of activations. 
+Despite the corresponding explanation, we here provide the visualized data to further support this viewpoint. 
+Specifically, we focus on the activation statistics of the Vim-T network on the ImageNet dataset and visually present the distribution differences between the inputs and outputs of Pscan in different blocks. 
+
+Figure~\ref{fig:pscan_compare}(a) presents the distribution of activation values input of Pscan, which corresponds to $\bm{\overline{B}}\bm{x}(t)$ in Equation~\ref{eq_pscan}. Meanwhile, Figure~\ref{fig:pscan_compare}(b) illustrates the distribution of activation values subsequent to the application of the Pscan operator.
+It has been observed that following the application of the pscan operator, the distribution differences of activation values in the hidden dimension become more pronounced. This phenomenon can be attributed to the multiple consecutive multiplications involved in the internal implementation of the pscan operator.
+
+% \subsection{\textcolor{blue}{Applying the KLT-enhanced Rotation to Transformers}}\label{klt generalization}
+% Our methods also can be well generalized to other families such as the mainstream Transformer-based Large Language Models (T-LLMs). 
+% The inconsistent variance problem of the Hadamard rotation arises from the algorithm itself and does not depend on any specific model structure. 
+% Despite the imperceptible effect on T-LLMs, this limitation is particularly significant when quantizing the Mamba models. 
+
+% Experimental results on the CMMLU~\citep{li2023cmmlu} dataset of the Qwen~\citep{bai2023qwen} series models are shown in Table~\ref{tab: klt-enhanced on qwen models}. 
+% We initially apply Quarot~\citep{ashkboos2024quarot} along with GPTQ~\citep{frantar2022gptq} to the models. 
+% On this basis, we replace the classic Hadamard roation in Quarot with our KLT-enhanced rotation. 
+% It can be clearly concluded that the KLT-enhanced rotation also outperforms the SOTA baseline. 
+
+% \begin{table}[!h]
+% \centering
+% % \vspace{-3mm}
+% \caption{Test the effectiveness of the Klt-enhanced rotation method on Qwen series models based on the CMMLU dataset.}
+% \vspace{-3mm}
+% \label{tab: klt-enhanced on qwen models}
+% \resizebox{\textwidth}{!}{%
+% \begin{tabular}{
+% >{\columncolor[HTML]{FFFFFF}}c |
+% >{\columncolor[HTML]{FFFFFF}}c |
+% >{\columncolor[HTML]{FFFFFF}}c 
+% >{\columncolor[HTML]{FFFFFF}}c 
+% >{\columncolor[HTML]{FFFFFF}}c }
+% \hline
+% Method            & Setting & Qwen2-7B      & Qwen2-7B-Instruct & Qwen2-1.5B-Instruct \\ \hline
+% -                 & FP16    & 83.9          & 80.2              & 65.2                \\
+% GPTQ+Quarot       & W4      & 81.4          & 78.4              & 57.6                \\
+% GPTQ+KLT-Enhanced & W4      & \textbf{82.9} & \textbf{79.5}     & \textbf{62.6}       \\ \hline
+% \end{tabular}%
+% }
+% \end{table}

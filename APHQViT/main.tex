@@ -1,0 +1,96 @@
+% CVPR 2025 Paper Template; see https://github.com/cvpr-org/author-kit
+
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+%%%%%%%%% PAPER TYPE  - PLEASE UPDATE FOR FINAL VERSION
+\usepackage{cvpr}              % To produce the CAMERA-READY version
+% \usepackage[review]{cvpr}      % To produce the REVIEW version
+% \usepackage[pagenumbers]{cvpr} % To force page numbers, e.g. for an arXiv version
+
+% Import additional packages in the preamble file, before hyperref
+\input{preamble}
+
+% It is strongly recommended to use hyperref, especially for the review version.
+% hyperref with option pagebackref eases the reviewers' job.
+% Please disable hyperref *only* if you encounter grave issues, 
+% e.g. with the file validation for the camera-ready version.
+%
+% If you comment hyperref and then uncomment it, you should delete *.aux before re-running LaTeX.
+% (Or just hit 'q' on the first LaTeX run, let it finish, and you should be clear).
+\definecolor{cvprblue}{rgb}{0.21,0.49,0.74}
+\usepackage[pagebackref,breaklinks,colorlinks,allcolors=cvprblue]{hyperref}
+
+%%%%%%%%% PAPER ID  - PLEASE UPDATE
+\def\paperID{3494} % *** Enter the Paper ID here
+\def\confName{CVPR}
+\def\confYear{2025}
+
+%%%%%%%%% TITLE - PLEASE UPDATE
+\title{APHQ-ViT: Post-Training Quantization with Average Perturbation Hessian Based Reconstruction for Vision Transformers}
+
+%%%%%%%%% AUTHORS - PLEASE UPDATE
+\author{
+    Zhuguanyu Wu$^{1,2}$, 
+    Jiayi Zhang$^{1,2}$,  
+    Jiaxin Chen$^{1,2}$\textsuperscript{\Letter}, 
+    Jinyang Guo$^{3}$, 
+    Di Huang$^{2}$, 
+    Yunhong Wang$^{1,2}$\textsuperscript{\Letter} \\
+    $^1$State Key Laboratory of Virtual Reality Technology and Systems, Beihang University, China \\
+    $^2$School of Computer Science and Engineering, Beihang University, Beijing, China \\
+    $^3$School of Artificial Intelligence, Beihang University, Beijing, China \\
+    {\tt\small \{goatwu, zhangjyi, jiaxinchen, jinyangguo, dhuang, yhwang\}@buaa.edu.cn}
+}
+
+\usepackage{bm}
+\usepackage{amsthm}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{marvosym}
+\usepackage{graphicx}	
+\usepackage{amsmath}	
+\usepackage{amssymb}	
+\usepackage{booktabs}
+\usepackage{times}
+\usepackage{microtype}
+\usepackage{epsfig}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{color, colortbl}
+\usepackage{stfloats}
+\usepackage{enumitem}
+\usepackage{tabularx}
+\usepackage{xstring}
+\usepackage{multirow}
+\usepackage{xspace}
+\usepackage{url}
+\usepackage{subcaption}
+\usepackage[hang,flushmargin]{footmisc}
+
+\newtheorem{theory}{Theorem}[section]
+
+
+\begin{document}
+\maketitle
+\input{sec/0_abstract}
+\renewcommand{\thefootnote}{}
+\footnote{\textsuperscript{\Letter} Corresponding Authors}
+\renewcommand{\thefootnote}{\arabic{footnote}}
+\addtocounter{footnote}{-1}
+\input{sec/1_intro}
+\input{sec/2_related}
+\input{sec/3_method}
+\input{sec/4_experiment}
+\input{sec/5_conclusion}
+
+{
+    \small
+    \bibliographystyle{ieeenat_fullname}
+    \bibliography{main}
+}
+
+% WARNING: do not forget to delete the supplementary pages from your submission 
+\appendix \input{sec/X_suppl}
+
+\end{document}

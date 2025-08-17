@@ -1,0 +1,17 @@
+\begin{table*}[htbp]
+  \centering
+  \begin{tabular}{c|ccc|c}
+    \toprule
+    \textbf{Sequence Length} & \textbf{FP16 (GB)} &\textbf{INT4 (GB)} & \textbf{FlatQuant (GB)}  & \textbf{Saving Factor}   \\
+    \midrule
+     256  &  0.393  &  0.110   &   0.110   &   3.58$\times$  \\
+     512  &  0.399  &  0.112   &   0.112   &   3.56$\times$  \\
+    1024  &  0.411  &  0.118   &   0.118   &   3.48$\times$  \\
+    2048  &  0.434  &  0.130   &   0.130   &   3.35$\times$  \\
+    \bottomrule
+  \end{tabular}
+  \caption{\label{apdx-tab:memory}
+    Peak memory usage for decoding a single token on one Transformation layer of LLaMA-2-7B model with KV caches of different lengths and batch size 1.
+  }
+\end{table*}
+

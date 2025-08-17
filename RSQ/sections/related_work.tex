@@ -1,0 +1,15 @@
+\section{Related Work} \label{sec:related work}
+
+Post-training quantization (PTQ) has gained significant attention for its ability to quantize pre-trained models without requiring expensive retraining.
+Methods such as ZeroQuant~\cite{Yao2022ZeroQuantEA} and QLoRA~\cite{Dettmers2023QLoRAEF} apply round-to-nearest techniques to the weights, even without utilizing calibration datasets. While these approaches are extremely efficient, they often yield suboptimal performance due to their lack of information about the data distribution.
+To address this limitation, several PTQ methods leverage calibration datasets for improved quantization. These data-dependent PTQ methods are also often referred to as layer-wise quantization methods, as they typically quantize models one layer at a time for efficiency.
+Specifically, GPTQ~\cite{Frantar2022GPTQ} and OBC~\cite{frantar2022obc} quantize weights and adjust the remaining weights with data-derived Hessian matrices (second-order statistics) accordingly. 
+AWQ~\cite{Lin2023AWQAW} minimizes quantization error by rescaling weights based on the activation distribution.
+QuIP\#~\cite{tseng2024quip_sharp} and AQLM~\cite{Egiazarian2024aqlm} represent groups of quantized weights with vectors instead of scalar values. 
+
+One challenge in weight quantization is the presence of outliers in the weights, as LLMs often contain a subset of weights with exceptionally large magnitudes~\cite{dettmers2024spqr,Kim2023SqueezeLLMDQ,Yu2024super_weight}. During quantization, these outliers increase the range of the quantized weights. As a result, most weights are forced into a narrow range to fit the outliers within the quantized representation, which ultimately leads to suboptimal performance. 
+One way to address this challenge is through mixed-precision quantization~\cite{dettmers2024spqr,Dettmers2022LLMint88M,Kim2023SqueezeLLMDQ}; however, current hardware lacks efficient support for inference using this technique. 
+Recent studies, such as QuIP~\cite{Chee2023QuIP} and QuaRot~\cite{ashkboos2024quarot}, have empirically shown that outliers in weights can be effectively mitigated by applying orthogonal transformations (rotations)~\cite{ashkboos2024slicegpt}, which reduce their impact and minimize the need for mixed-precision quantization. 
+
+Different from previous advancements in layer-wise quantization, \MethodName{} focuses on improving the learning objective of layer-wise quantization methods (detailed in \Cref{ssec:rsq}) by prioritizing important tokens. 
+Our approach also builds on QuaRot by applying rotations to mitigate weight outliers and leveraging GPTQ for quantization. This integration makes \MethodName{} a comprehensive and holistic quantization strategy.

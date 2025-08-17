@@ -1,0 +1,41 @@
+\vspace{-1mm}
+\section{Introduction} 
+\vspace{-1mm}
+\label{Introduction}
+    Large language models (LLMs)~\citep{dettmers2022gpt3, touvron2023llama,touvron2023llama2} have demonstrated exceptional performance across a variety of tasks, increasingly integrating into daily life and playing critical roles in various areas~\citep{achiam2023gpt, chen2024driving}.
+    Nevertheless, the substantial memory and computational demands pose significant deployment challenges, limiting their practical applicability not only on edge devices with constrained resources but also on cloud servers equipped with powerful GPU devices.
+    
+    Post-training quantization (PTQ) has emerged as a widely adopted technique for compressing and accelerating LLMs.
+    During quantization, uneven and heteroscedastic data, as shown in \ref{Fig1 a}, pose significant challenges, as they expand the quantization range and reduce available bit precision for the majority of values. Recently researches~\citep{xiao2022smoothquant,2023omniquant,ma2024affinequant,ashkboos2024quarot} have employed linear transformations to tackle these challenges, showing effectiveness in improving data distribution in specific regions of the quantization space. For instance, smooth-based transformations like SmoothQuant~\citep{xiao2022smoothquant} alleviate activation quantization difficulty by redistributing it to weights, reducing inter-channel variance. Similarly, rotation-based methods such as Quarot use rotation techniques to suppress outliers. However, these approaches remain heuristic and do not optimize the distribution across the entire quantization space. 
+
+    \input{texs/fig_abcd}
+    
+    
+    In this paper, we introduce the concept of Quantization Space Utilization Rate (QSUR) as a more effective metric for evaluating the quantizability of transformed data. 
+    We define QSUR as the ratio of the volume occupied by a set of data $X$ to the volume of the quantization space corresponding to $X$.
+    Given that weights and activations typically exist in multiple dimensions, this quantization space is modeled as a hypercube where the edge lengths are determined by the maximum quantization range across all dimensions of the data.
+    Experiments demonstrate a positive correlation between QSUR and quantization accuracy (as shown in Fig \ref{Fig qsur score}), suggesting that higher QSUR values contribute to improved quantization precision.
+    In addition, we complement QSUR with mathematical derivations (refer to Sec \ref{motivation and pre} for more details), which examine the effects and limitations of linear transformations and establishes a theoretical foundation for developing more effective transformation.
+   As shown in Fig \ref{Fig abcd}, as QSUR increases, the data distribution becomes flatter, allowing more quantization levels to be utilized. Smooth-based and rotation-based transformations improve QSUR from different perspectives: smooth-based transformations excel at reducing variations among eigenvalues, whereas rotation-based transformations adeptly balance feature orientations and harmonize mean values across dimensions. However, these approaches encounter a critical limitation: their effectiveness is restricted to specific regions within the quantization space, leading to low utilization rates.
+
+   To this end, we propose Orthogonal and Scaling Transformation-based Quantization (OSTQuant).
+    OSTQuant assigns a learnable equivalent transformation pair—comprising an orthogonal transformation and a scaling transformation—to each fully connected (FC) layer in LLMs. 
+    During optimization, these transformation pairs aim to optimize the distributions of weights and activations across the entire quantization space.
+The transformation pairs and their inverses are then fused into their respective FC layers, preserving the original computational graph.
+Besides, unlike block-wise reconstruction methods~\citep{2023omniquant, ma2024affinequant}, our equivalent transformation pairs do not alter network's final output, ensuring generalization and avoiding overfitting to the calibration set.
+
+ Another challenge is that, unlike the original floating-point models trained on large datasets, PTQ is typically conducted on a small calibration set (e.g., 1000 or fewer). In this context, persisting with the original cross-entropy loss may result in a decline in model performance. To mitigate this problem, we introduce KL-Top loss function, which leverages the top $k$ highest-probability logits from the full-precision model, rather than concentrating solely on the logit probability corresponding to the correct label. Our KL-Top loss improves the capture of more nuanced semantic information while mitigating noise from the long-tail distribution in the full KL divergence. As for optimizer, we employ RiemannAdam~\citep{james1976topology}, a proficient technique tailored for learning Stiefel Manifolds using first-order information.
+    
+    
+\input{texs/fig_act_dist__qsur_score}
+    
+    OSTQuant is an effective and efficient PTQ method for LLMs, outperforming existing approaches across various models and benchmarks.
+    In the W4-only setting, it retains above 99.5\% of the floating-point accuracy. In the more challenging W4A4KV4 configuration, OSTQuant reduces the performance gap by 32\% on LLaMA-3-8B compared to state-of-the-art (SOTA) methods.
+    In terms of speed, it can complete the quantization of LLaMA-3-8B on an A800 GPU in just 20 minutes.
+    Our contributions are summarized as follows:
+    \begin{itemize}
+        \item We introduce the concept of Quantization Space Utilization Rate (QSUR) as an effective metric to evaluate quantizability.
+         We also complement QSUR with mathematical derivations that examine the effects and limitations of various transformations, guiding the next steps in optimization and method design.
+        \item We propose OSTQuant, a fast and effective PTQ method. It improves QSUR and quantization performance by globally optimizing multiple equivalent transformation pairs in LLMs, each consisting of a scaling transformation and an orthogonal transformation. To address the challenge of limited datasets imposed by PTQ during optimization, we introduce the KL-Top loss, which captures richer semantic information from the model while mitigating the impact of label noise.
+        \item Building on these advancements, our method demonstrates robust performance in both weight-only, weight-activation and weight-activation-kvcache quantization modes. In the W4A16 configuration, it retains over 99.5\% of the full precision accuracy, while in the more aggressive W4A4KV4 setting, it maintains at least 96\% of the model’s original performance.  
+    \end{itemize}

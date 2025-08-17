@@ -1,0 +1,365 @@
+\begin{table}[t]
+\caption{
+Result of \bertbase on the development set of GLUE benchmark (except WNLI). 
+\cite{shen2020q}$^+$ uses 128 groups for weight matrix which is hard to get GPU acceleration.
+\cite{bondarenko2021understanding}$^*$ uses mixed INT8 and FP16 activation, and it directly reports the average metric of MNLI/MRPC/QQP/STS-B, which is basically the average of the two metrics we used for our runs.
+}\centering
+\label{tab:bert_base_main_result}
+\begin{adjustbox}{width=0.99\linewidth}
+\centering
+\begin{tabular}{lcccccccccccccc }
+\toprule
+Precision (Method)   & CoLA  & MNLI-m & MNLI-mm & MRPC & QNLI & QQP & RTE & SST-2 & STS-B    & Ave. & Ave. Time (s)\\
+\midrule
+W16A16 (Baseline)   & 59.72 & 84.94 & 85.06 & 86.27/90.57 & 92.15 & 91.51/88.56 & 72.20 & 93.23 & 90.06/89.59 & 83.95 & N/A \\
+\midrule
+W8A8~\cite{shen2020q} (\qat)$^+$ & --- & 83.91 & 83.83 & --- & --- & --- & --- & 92.83 & --- & --- & --- \\
+W8A8~\cite{zafrir2019q8bert} (\qat) & 58.48 & --- & --- & ---/89.56 & 90.62 & ---/87.96 & 68.78 & 92.24 & 89.04/--- & --- & ---\\
+W8A8 (\qat)  & 61.21 & 84.80 & 84.64 & 83.82/88.85 & 91.29 & 91.29/88.28 & 71.12 & 92.89 & 88.39/88.18 & 83.37 & 2900 \\
+W8A8 (\ptq)         & 56.06 & 79.99 & 81.06 & 75.49/79.67 & 87.35 & 89.92/86.82 & 48.38 & 91.40 & 86.58/86.44 & 77.41 & 6 \\
+W8A8/16~\cite{bondarenko2021understanding} (\ptq)$^*$ & 58.63 & 82.67 & 82.67 & 88.74 & 90.41 & 89.40 & 68.95 & 92.66 & 88.00 & 82.46 & Unknown \\
+W8A8 (\OURS)       & 59.59 & 84.83 & 85.13 & 86.03/90.39 & 91.98 & 91.45/88.46 & 71.12 & 93.12 & 90.09/89.62 & 83.75 & 0 \\
+\midrule
+W4/8A16 (\ptq)      & 0.00 & 16.74 & 16.95 & 31.62/0.00 & 50.74 & 63.18/0.00 & 47.29 & 70.64 & 16.48/15.91 & 33.11 & 6 \\
+W4/8A16 (\OURS)    & 57.29 & 82.69 & 83.27 & 84.56/88.40 & 90.04 & 86.52/79.49 & 70.76 & 92.78 & 88.46/88.61 & 81.65 & 0 \\
+W4/8A16 (\OURSlwd)     & 58.50 & 83.16 & 83.69 & 84.80/89.31 & 90.83 & 88.94/84.12 & 70.04 & 92.78 & 88.49/88.67 & 82.35 & 31 \\
+\midrule
+W4/8A8 (\OURS)     & 56.69 & 82.46 & 83.06 & 84.07/88.03 & 90.13 & 87.04/80.50 & 70.76 & 92.78 & 88.07/88.44 & 81.55 & 0\\
+W4/8A8 (\OURSlwd)      & 58.80 & 83.09 & 83.65 & 85.78/89.90 & 90.76 & 89.16/84.85 & 71.84 & 93.00 & 88.16/88.55 & 82.71 & 31 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\section{Results}
+\label{sec:results}
+
+\noindent
+\textbf{Experimental Details}
+To evaluate the proposed \OURS, we test it on both BERT and \gpt models. 
+For BERT, we tested both \bertbase and \bertlarge on GLUE benchmark; 
+and for \gpt-style models, we tested the \gpttf (i.e., \gpt-style model with 350M parameters) and \gptot (i.e., \gpt-style model with 1.3B parameters) on 20 zero-shot evaluation tasks, including 19 accuracy-based tasks and 1 language modeling generation task. 
+To illustrate the scalability of the proposed \OURS, we also directly apply it to two of the largest open-sourced \gpt-style models, i.e., \gptj~\cite{gpt-j} and \gptneox~\cite{gpt-neox}. 
+%
+We use a fixed set of hyperparameters for all the \lwd-related experiments even though tuning them may benefit our results. 
+Please see~\appref{sec:main_result_training_details} for more training details and see~\appref{sec:accuracy_reported_for_bert_on_glue} for the reported metrics for \bert.
+To provide a comprehensive study, we also include a tuning result in~\appref{sec:tuning_results_on_bert} on BERT and an ablation study for different proposed components in~\sref{sec:ablation_study_of_different_components}.
+
+\noindent
+\textbf{Notation Explanation}
+We use WxAy to represent using x-bit for weight quantization and y-bit for activation quantization.
+Unless specific explanation, for W4/8, we quantize the \mhsa's weight to INT8 and \ffc's weight to INT4; 
+for A8/16, we use FP16 activation for self-attention calculation (i.e., the GeMM related to $\mW_{q/k/v}$) and use INT8 for the rest calculation. 
+We use \OURS to represent the method with only fine-grained quantization schemes and use \OURSlwd to represent the method with both fine-grained quantization schemes and \lwd. 
+
+\subsection{Main Results of BERT}
+
+\noindent
+\textbf{\bertbase}
+We report the results of \bertbase in~\tref{tab:bert_base_main_result}. 
+For W8A8, the average accuracy of \ptq degrades more than 10 points. 
+However, \OURS can achieve 83.75 scores, which is only 0.2 lower than baseline. 
+Particularly, as \OURS has no activation range calibration phase, the cost of \OURS is $0$ which is even cheaper than standard \ptq. 
+As compared to~\cite{bondarenko2021understanding}, our method achieves a better average score (1.29 higher). 
+Meanwhile, as compared to INT8 activation used in \OURS, \cite{bondarenko2021understanding} uses mixed INT8 and FP16 activation. 
+
+We also compare our method with our internal trained \qat and other \qat works~\cite{shen2020q,zafrir2019q8bert}. 
+As can be seen, with comparable accuracy results as those \qat methods, \OURS can save the retraining cost from 2900s to 0s for INT8 quantization.  
+
+
+For the more aggressive weight quantization with minimal (or no) training quantization, i.e., W4/8A16, \ptq fully loses all accuracy (pure random prediction). 
+However, \OURS can still achieve an 81.65 average score. 
+On top of \OURS, if we add our \lwd, the accuracy can be further boosted to 82.35 with a cost of 31s per task using only a single GPU, which is 93.5x cheaper than INT8 \qat quantization.
+%
+We also test \OURS and \OURSlwd under the W4/8A8 quantization scheme and both of them achieve similar accuracy performance as W4/8A16. 
+If hyper-parameter tuning is applied to \lwd, \OURSlwd can achieve an 83.22 average score under W4/8A8, which is similar to \qat's W8A8 result. 
+Please see~\appref{sec:tuning_results_on_bert} for more details.
+
+
+\noindent
+\textbf{\bertlarge}
+We test our methods on \bertlarge as well and the results are shown in~\tref{tab:bert_large_main_result}. 
+Similar to \bertbase, \OURS achieves much better accuracy than \ptq methods. 
+As compared to \qat methods, \OURS has comparable results on larger datasets (like MNLI/QQP) and has better performance on small tasks (e.e., CoLA/MRPC/RTE). 
+We actually tune \qat for multiple learning rates but cannot get even better performance for those small tasks (see~\appref{sec:qat_for_bearlarge} for more details). 
+
+For more aggressive quantization schemes, like W4/8A16 and W4/8A8, \OURS and \OURSlwd still achieve good accuracy except for RTE but the model size is about 3x smaller than FP16 counterpart. 
+This is aligned with the INT8 \qat results, which lose significantly more accuracy on RTE. 
+Thanks to the lightweight cost of \lwd, it only takes about 550s to finish each task even on \bertlarge, which is 13x cheaper than \qat. 
+
+
+
+\begin{table}[t]
+\caption{
+Result of \bertlarge on the development set of GLUE benchmark (except WNLI). 
+$^+$We extensively tuned the learning rate for \qat (see~\appref{sec:qat_for_bearlarge} for more details).
+}
+\centering
+\label{tab:bert_large_main_result}
+\begin{adjustbox}{width=0.99\linewidth}
+\centering
+\begin{tabular}{lcccccccccccccc }
+\toprule
+Precision (Method)   & CoLA  & MNLI-m & MNLI-mm & MRPC & QNLI & QQP & RTE & SST-2 & STS-B    & Ave. & Ave. Time (s)\\
+\midrule
+W16A16 (Baseline)   & 63.35 & 86.65 & 85.91 & 87.99/91.62 & 92.24 & 91.08/88.08 & 74.01 & 93.46 & 90.34/90.11 & 85.03 & N/A \\
+\midrule
+W8A8~\cite{zafrir2019q8bert} (\qat) & --- & --- & --- & ---/90.9 & 91.74 & & & & 90.12/--- & --- & ---\\
+W8A8 (\qat)$^+$ & 59.85 & 86.65 & 86.35 & 85.29/89.43 & 92.55 & 91.60/88.60	& 61.37 & 93.23 & 87.55/87.65 & 82.78 & 7181 \\
+W8A8 (\ptq)         & 60.57 & 75.69 & 76.94 & 81.13/84.93 & 88.49 & 84.04/74.35 & 46.93 & 91.74 & 62.75/55.77 & 73.54 & 31 \\
+W8A8 (\OURS)       & 63.38 & 86.52 & 85.64 & 87.75/91.50 & 92.31 & 91.09/88.05 & 72.56 & 93.35 & 90.45/90.19 & 84.81 & 0 \\
+\midrule
+W4/8A16 (\ptq)      & 0.00 & 16.85 & 33.24 & 68.38/80.89 & 51.25 & 63.18/0.00 & 52.71 & 52.41 & -5.74/-8.51 & 35.73 & 31 \\
+W4/8A16 (\OURS)    & 62.99 & 84.77 & 84.42 & 87.50/91.16 & 91.63 & 90.03/86.41 & 48.01 & 92.16 & 89.49/89.28 & 81.23 & 0 \\
+W4/8A16 (\OURSlwd)     & 63.72 & 84.90 & 84.81 & 87.99/91.39 & 91.45 & 90.34/86.92 & 51.62 & 92.43 & 89.46/89.29 & 81.85 & 550 \\
+\midrule
+W4/8A8 (\OURS)     & 62.34 & 84.62 & 84.25 & 87.75/91.38 & 91.87 & 89.86/86.09 & 47.65 & 91.97 & 89.39/89.17 & 81.06 & 0 \\
+W4/8A8 (\OURSlwd)      & 63.51 & 84.70 & 84.71 & 88.73/91.99 & 91.73 & 90.25/86.74 & 49.82 & 92.09 & 89.34/89.08 & 81.62 & 550 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[t]
+\caption{
+Post training quantization result of \gpttf on 20 zero-shot evaluation datasets. 
+Please see~\tref{tab:gpt3_350_full_table} for the results of all 20 tasks.
+}\centering
+\label{tab:gpt3_350_main_result}
+\begin{adjustbox}{width=0.99\linewidth}
+\centering
+\begin{tabular}{lcccccccccccccc }
+\toprule
+Precision (Method)     & Lambada ($\uparrow$)    & PIQA ($\uparrow$) & OpenBookQA ($\uparrow$) & RTE ($\uparrow$) & ReCoRd ($\uparrow$) & Ave. 19 Tasks ($\uparrow$) & \wikitext ($\downarrow$) & Time Cost\\
+\midrule
+W16A16     & 49.3 & 66.3 & 29.4 & 53.8 & 75.1 & 38.9 & 21.5  & N/A \\
+\midrule
+W8A8 (\ptq)       & 42.6 & 64.1 & 28.0 & 53.1 & 67.5 & 37.8 & 26.2 & 7 mins \\
+W8A8 (\OURS)    & 51.0 & 66.5 & 29.2 & 53.4 & 74.9 & 38.7 & 21.7 & 0 \\
+\midrule 
+W4/8A16 (\ptq)       & 0.00 & 51.4 & 30.2 & 52.7 & 16.1 & 28.9 & 1.76e5 & 7 mins \\
+W4/8A16 (\OURS)    & 10.1 & 58.5 & 27.2 & 52.0 & 56.5 & 33.5 & 88.6   & 0 \\
+W4/8A16 (\OURSlwd)     & 39.8 & 63.8 & 29.4 & 53.1 & 70.1 & 37.0 & 30.6   & 1.1 hours \\ 
+\midrule 
+W4/8A8 (\OURS)     & 10.5 & 57.7 & 28.0 & 52.7 & 55.3 & 33.4 & 92.1  & 0 \\
+W4/8A8 (\OURSlwd)      & 37.4 & 61.8 & 28.2 & 53.1 & 68.5 & 36.6 & 31.1 & 1.1 hours \\  
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+
+\subsection{Main Results of \gpt-style Models}
+
+\noindent
+\textbf{\gpttf}
+We first test \OURS and \OURSlwd on \gpttf and report the result in~\tref{tab:gpt3_350_main_result}. 
+The first interesting finding of zero-shot evaluation on \gpt-stype models is that the accuracy performance of accuracy-based tasks is more tolerant to quantization than generation tasks. 
+For instance, W8A8 \ptq has a 1.1\% average accuracy drop on 19 accuracy-based tasks as compared to 4.7 points loss on \wikitext. 
+Comparing \OURS with \ptq using W8A8, we can reduce the accuracy gap from 1.1\% to 0.2\% and the perplexity (PPL) gap from 4.7 to 0.2 with no activation range calibration cost. 
+
+For W4/8A16 quantization scheme, \ptq can hardly predict reasonable answers for the majority of tasks and its generation performance on \wikitext is fully crashed. 
+As a comparison, \OURS still achieves non-trivial performance on some tasks but its generation performance significantly degrades on \wikitext. 
+\lwd brings a significant performance boost for this W4/8A16 setting. 
+Note that \OURSlwd increases the accuracy from 33.5 to 37.0 and decreases the PPL from 88.6 to 30.6 compared to \OURS, 
+and the entire cost of this is just 3.1 hours on a single A100 GPU. 
+Note that this is about 0.027\% GPU hours of the full pretraining cost (128 A100 GPUs for 32 hours).
+Similar to W4/8A16, \OURSlwd achieves much better performance than \OURS on W4/8A8 by using the lightweight \lwd. 
+
+
+
+
+
+
+\begin{table}[t]
+\caption{
+Post training quantization result of \gptot on 20 zero-shot evaluation datasets.
+Please see~\tref{tab:gpt3_13_full_table} for the results of all 20 tasks.
+}\centering
+\label{tab:gpt3_13_main_result}
+\begin{adjustbox}{width=0.99\linewidth}
+\centering
+\begin{tabular}{lcccccccccccccc }
+\toprule
+Precision (Method)     & Lambada ($\uparrow$)    & PIQA ($\uparrow$) & OpenBookQA ($\uparrow$) & RTE ($\uparrow$) & ReCoRd ($\uparrow$) & Ave. 19 Tasks ($\uparrow$) & \wikitext ($\downarrow$) & Time Cost\\
+\midrule
+W16A16     & 61.3 & 71.4 & 33.6 & 53.1 & 82.6 & 42.4 & 15.3  & N/A \\
+\midrule
+W8A8 (\ptq)       & 54.8 & 67.7 & 16.6 & 54.5 & 75.7 & 40.5 & 18.9 & 13 mins \\
+W8A8 (\OURS)     & 62.6 & 70.7 & 33.4 & 52.7 & 80.9 & 42.3 & 15.7   & 0 \\
+\midrule 
+W4/8A16 (\ptq)      & 0.00 & 50.4 & 27.0 & 50.9 & 15.8 & 29.0  & 1.35e5 &  13 mins\\
+W4/8A16 (\OURS)    & 43.9 & 66.5 & 30.0 & 52.7 & 77.3 & 39.38 & 21.9   & 0 \\
+W4/8A16 (\OURSlwd)     & 59.4 & 69.5 & 31.6 & 52.7 & 79.7 & 41.5  & 17.6   &  3 hours \\ 
+\midrule 
+W4/8A8 (\OURS)     & 46.8 & 66.4 & 28.8 & 52.7 & 76.2 & 39.24 & 24.1 & 0 \\
+W4/8A8 (\OURSlwd)      & 48.7 & 68.1 & 29.0 & 52.0 & 77.4 & 39.90 & 18.2 & 3 hours \\  
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[t]
+\caption{
+The speedup of our W8A8 as compared to W16A16. 
+We measure the end-to-end average latency for the entire \bert model, and the time reported is in milliseconds.
+}\centering
+\label{tab:bert_speedup}
+\begin{adjustbox}{width=0.99\linewidth}
+\centering
+\begin{tabular}{lcccccccccccccccccccccccccccccccccccc}
+\toprule
+Seq Len & \multirow{2}{*}{Precision} & \multicolumn{8}{c}{128} & & \multicolumn{8}{c}{256}    \\
+\cline{3-10} \cline{12-19}
+BS      &  & 1 & 2 & 4 & 8 & 16 & 16 & 64 & 128 & & 1 & 2 & 4 & 8 & 16 & 16 & 64 & 128 \\
+\midrule
+\multirow{3}{*}{\bertbase} & W16A16  & 2.45  & 3.22  & 3.85  & 5.51  & 9.96  & 17.93 & 34.25 & 67.08 & & 3.13  & 4.05  & 5.70  & 10.55 & 19.27 & 36.69 & 71.75 & 140.0 \\
+                           & W8A8    & 1.08  & 1.16  & 1.42  & 1.76  & 2.58  & 3.90  & 6.74  & 12.92 & & 1.22  & 1.44  & 2.08  & 2.88  & 4.10  & 7.80  & 14.66 & 28.13 \\
+                           & Speedup & 2.27  & 2.78  & 2.71  & 3.13  & 3.86  & 4.60  & 5.08  & 5.19  & & 2.57  & 2.81  & 2.74  & 3.66  & 4.70  & 4.70  & 4.89  & 4.98 \\
+\midrule
+\multirow{3}{*}{\bertlarge} & W16A16  & 5.45  & 6.38  & 8.73  & 13.88 & 26.34 & 48.59 & 92.49 & 183.4 & & 6.39  & 8.94  & 14.66 & 27.99 & 51.94 & 98.78 & 195.9 & 384.5 \\
+                            & W8A8    & 2.08  & 2.58  & 2.84  & 3.79  & 6.21  & 10.28 & 18.86 & 36.62 & & 2.55  & 3.36  & 4.16  & 6.88  & 11.61 & 21.20 & 41.24 & 79.90 \\
+                            & Speedup & 2.62  & 2.47  & 3.07  & 3.66  & 4.24  & 4.73  & 4.90  & 5.01  & & 2.51  & 2.66  & 3.52  & 4.07  & 4.47  & 4.66  & 4.75  & 4.81  \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+
+
+
+\noindent
+\textbf{\gptot}
+The results of \gptot are shown in~\tref{tab:gpt3_13_main_result}. 
+Similar to \gpttf, for W8A8, \OURS has much better performance than \ptq with less no activation calibration cost, particularly for the generation task \wikitext (3.2 points lower). 
+Also, for W4/8 quantization, \lwd can bring non-trivial performance gain for \OURS. 
+The cost of \lwd is about 0.02\% of the full pre-training cost (128 A100 GPUs for 120 hours)
+
+
+\subsection{Latency Reduction of BERT and \gpt-style Models}
+We compare the inference speed of BERT between FP16 and our INT8 versions in~\tref{tab:bert_speedup} on a single 40G-A100 GPU.
+Using our efficient quantization kernel implementation and operator fusion, the INT8 model can achieve 2.27--5.19x speedup on \bertbase and 2.47--5.01x on \bertlarge. 
+
+
+We also include the latency comparison of \gpt-style models between FP16 and our INT8 version. 
+Particularly, we use the model to generate the first 50 tokens based on a given text and measure the average latency. 
+Our INT8 model leads to 4.16x/4.06x speedup for \gpttf/\gptot as compared to the FP16 counterpart. 
+
+
+\subsection{A Showcase of \gptj and \gptneox}
+To demonstrate the scalability of \OURS, we applied it to two of the largest open-sourced models, i.e., \gptj and \gptneox, which have 6B and 20B parameters separately. 
+
+We report the results of \gptj in~\tref{tab:gptj_huggingface} on three generation datasets, i.e., PTB~\cite{marcinkiewicz1994building}, \wikitext, and \wikitextone~\cite{merity2016pointer}. 
+As can be seen, as compared to FP16 precision, \OURS achieves similar PPL on all three different tasks. 
+To compare the latency, we again use the average latency number to generate the first 50 tokens.
+Our W8A8 can get up to 3.67x speedup compared to the FP16 version.
+
+
+\begin{table}[t]
+\begin{minipage}[t]{.495\linewidth}
+    \caption{
+Post training quantization result of \gptj on three zero-shot generation tasks
+}\centering
+\setlength\tabcolsep{1.5pt}
+\label{tab:gptj_huggingface}
+\begin{adjustbox}{width=0.99\linewidth}
+\centering
+\begin{tabular}{lcccccccccccccc }
+\toprule
+Precision & PTB & \wikitext & \wikitextone & Latency\\
+\midrule
+W16A16 & 20.47 & 10.35 & 10.35 & 29.13ms (1x)\\
+W8A8   & 20.97 & 10.51 & 10.52 & 7.94ms (3.67x)\\
+\bottomrule  
+\end{tabular}
+\end{adjustbox}
+\end{minipage}\hfill
+\begin{minipage}[t]{.495\linewidth}
+\caption{
+Post training quantization result of \gptneox on 19 zero-shot evaluation datasets.
+Please see~\tref{tab:gptneox_full_table} for the results of all 19 tasks. 
+}\centering
+\setlength\tabcolsep{1.5pt}
+\label{tab:gptneox_main_text}
+\begin{adjustbox}{width=0.99\linewidth}
+\centering
+\begin{tabular}{lcccccccccccccc }
+\toprule
+Precision  & Lambada   & PIQA & Ave. 19 Tasks & Latency \\
+\midrule
+W16A16  & 71.7 & 77.7 & 50.5 & 2$\times$65ms (1x)\\
+W8A8/16 & 71.9 & 78.3 & 50.4 & 1$\times$25ms (5.2x)\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{minipage}\hfill
+\end{table}
+
+To quantize \gptneox to W8A8 for all GeMMs, the accuracy significantly decreases. 
+We retrieve the quantization of each weight matrix and of each activation, and finally find out that the activation quantization for the attention calculation (i.e., the input of self-attention) causes the accuracy loss. 
+We conjecture that this is because of the sensitivity of the self-attention module for extra-large models (20B) but cannot verify this for other models due to the lack of open-sourced extra-large models and the full evaluation pipeline. 
+As such, we leave the input activation for self-attention in FP16 and quantize the rest to INT8.
+The results are shown in~\tref{tab:gptneox_main_text}. 
+Our W8A8/16 achieves similar accuracy performance but can reduce both the GPU resource requirement (from 2 A100 GPUs to 1) and the latency from 65ms to 25ms, 
+which together lead to 5.2x better throughput/efficiency.
+
+\subsection{Ablation Study of Different Components}
+\label{sec:ablation_study_of_different_components}
+
+To investigate the performance gain of each component we introduced in~\sref{sec:methodology}, i.e., group-wise weight quantization, token-wise activation quantization, and lightweight layer-by-layer knowledge distillation, we here do an ablation study on \bertlarge with W4/8A8. 
+
+We present the results in~\tref{tab:bert_large_ablation_study_component}.
+As can be seen, group-wise weight quantization boosts the accuracy (random-guess prediction) from \ptq to a non-trivial result (66.52). 
+Further adding token-wise quantization improves 14.54 points accuracy performance. 
+On top of those (i.e., \OURS), \lwd further brings a 0.56 point gain. 
+
+\begin{table}[t]
+\caption{
+Ablation study of different components for \bertlarge on the development set of GLUE. 
+The quantization scheme used here is W4/8A8.
+Here, GP is the abbreviation of group-wise weight quantization, TQ is the abbreviation of token-wise activation quantization.
+}\centering
+\label{tab:bert_large_ablation_study_component}
+\begin{adjustbox}{width=0.99\linewidth}
+\centering
+\begin{tabular}{lccccccccccccccccc }
+\toprule
+GQ     & TQ     & \lwd   & CoLA  & MNLI-m & MNLI-mm & MRPC & QNLI & QQP & RTE & SST-2 & STS-B    & Ave.\\
+\xmark & \xmark & \xmark & -0.79 & 33.07 & 32.94 & 68.38/80.54 & 49.42 & 63.18/0.00 & 52.71 & 52.29 & -4.27/-1.90 & 35.85 \\
+\cmark & \xmark & \xmark & 59.81 & 66.63 & 68.79 & 68.63/71.17 & 83.87 & 78.24/61.30 & 46.93 & 89.45 & 54.58/32.52 & 66.52 \\
+\cmark & \cmark & \xmark & 62.34 & 84.62 & 84.25 & 87.75/91.38 & 91.87 & 89.86/86.09 & 47.65 & 91.97 & 89.39/89.17 & 81.06 \\
+\cmark & \cmark & \cmark & 63.51 & 84.70 & 84.71 & 88.73/91.99 & 91.73 & 90.25/86.74 & 49.82 & 92.09 & 89.34/89.08 & 81.62 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+
+
+
+
+\begin{table}[!t]
+\caption{
+Post training quantization result of \gpttf on 20 zero-shot evaluation datesets
+The quantization scheme here is W4/8A8.
+Please see~\tref{tab:gpt3_350_data_ablation_study_full_table} for the results of all 20 tasks.
+}\centering
+\label{tab:gpt3_350_data_abalation_study}
+\begin{adjustbox}{width=0.99\linewidth}
+\centering
+\begin{tabular}{lcccccccccccccc }
+\toprule
+Method & Data Resource    & Lambada ($\uparrow$)    & PIQA ($\uparrow$) & OpenBookQA ($\uparrow$) & RTE ($\uparrow$) & ReCoRd ($\uparrow$) & Ave. 19 Tasks ($\uparrow$) & \wikitext ($\downarrow$) \\
+\midrule
+\OURS   & ---             & 10.5 & 57.7 & 28.0 & 52.7 & 55.3 & 33.4 & 92.1  \\
+\OURSlwd   & Random data     & 26.1 & 59.3 & 29.2 & 50.5 & 64.9 & 34.5 & 40.6  \\
+\OURSlwd   & Wikipedia       & 33.9 & 62.4 & 28.0 & 52.7 & 69.5 & 36.2 & 30.4  \\
+\OURSlwd   & Original data   & 37.4 & 61.8 & 28.2 & 53.1 & 68.5 & 36.6 & 31.1  \\  
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+
+
+

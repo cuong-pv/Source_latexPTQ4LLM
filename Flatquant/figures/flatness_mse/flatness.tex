@@ -1,0 +1,25 @@
+\begin{figure*}[htbp]
+\centering
+
+% legend
+\begin{minipage}[b]{\textwidth}
+    \centering
+    \includegraphics[width=0.65\linewidth]{figures/legends/legends_flatness.pdf}
+\end{minipage}
+% \vspace{0.25em}
+
+\subfloat[$7^{\textrm{th}}$ Transformer block.]{
+        \includegraphics[width=0.24\linewidth]{figures/flatness_mse/layer7.pdf}
+    }
+\subfloat[$15^{\textrm{th}}$ Transformer block.]{
+        \includegraphics[width=0.24\linewidth]{figures/flatness_mse/layer15.pdf}
+    }
+\subfloat[$23^{\textrm{th}}$ Transformer block.]{
+        \includegraphics[width=0.24\linewidth]{figures/flatness_mse/layer23.pdf}
+    }
+\subfloat[$31^{\textrm{th}}$ Transformer block.]{
+        \includegraphics[width=0.24\linewidth]{figures/flatness_mse/layer31.pdf}
+    }
+\caption{Flatness and mean squared quantization error (MSE) of different Transformer blocks in LLaMA-3-8B during \name's training process. The metric of flatness is calculated as the sum of Euclidean distances $\|\m d - \m d^{'}\|_2$ for all weights and activations within a Transformer block.}
+\label{fig:flatness-mse}
+\end{figure*}

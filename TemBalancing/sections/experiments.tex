@@ -1,0 +1,289 @@
+
+
+
+
+\section{Empirical Results}
+
+In this section, we employ HT metrics to diagnose model performance in data-limited regimes and demonstrate the effectiveness of \ourmethod in addressing data limitation in two fields: NLP and SciML. In Section~\ref{sxn:experimental_setup}, we describe our experimental setup. In Section~\ref{sec:diagnosis}, we study the correlation between ESD behaviors and model performance with limited training data. Then, in Section~\ref{sxn:low_data_results}, we evaluate \ourmethod in our experimental setup. In Section~\ref{sxn:comparison}, we compare our methods with other optimization baselines. We analyze the experimental results in Section~\ref{sec:analysis}. Finally, we perform ablation studies in Section~\ref{sxn:ablation_study}.
+
+
+\subsection{Experimental Setup}\label{sxn:experimental_setup}
+\noindent \textbf{Models and Evaluation.} For NLP, we evaluate \ourmethod with two widely-used fine-tuning methods: Full fine-tuning (FT) and LoRA fine-tuning~\citep{hu2021lora} using the Huggingface framework~\citep{wolf2020huggingfaces}.
+We select two models with distinct sizes: RoBERTa-base~\citep{liu2019roberta} and LLaMA2-7b~\citep{touvron2023llama}. We train the models on subsampled common fine-tuning datasets, including GLUE~\citep{wang2019glue}, SuperGLUE~\citep{wang2020superglue}, SQuAD~\citep{rajpurkar-etal-2016-squad}, and ScienceQA~\citep{lu2022learn}. We train with sampling ratios ranging from 0.02\% to 50\% to evaluate our method. We also evaluate \ourmethod on low-resource datasets from three specialized domains: BioMed, CS, and News.
+We choose five datasets from these domains: RCT with 500 samples~\citep{dernoncourt2017pubmed}, SciCite~\citep{Cohan2019Structural}, ChemProt~\citep{kringelum2016chemprot}, SciERC~\citep{luan2018multi}, and Hyperpartisan News~\citep{kiesel2019semeval}, and we train the RoBERTa-base model with entire datasets.
+For SciML, we evaluate \ourmethod by training or fine-tuning neural PDE solvers to learn PDEs. We use previously studied SciML models, including FNO~\citep{li2020fourier}, UNet~\citep{ronneberger2015unet} and DPOT~\citep{hao2024dpot}. We train the models on simulated solutions of PDEs: one time-independent PDE (DarcyFlow) and two time-dependent PDEs (1D and 2D CFD), with a sampling ratio from 0.6\% to 100\%.
+
+\noindent \textbf{Baselines.} To ensure fair comparison, we use publically available pre-trained checkpoints for training, and adopt training configurations from previous works to reproduce their results. For NLP tasks, we use FT and LoRA to train the RoBERTa-base (125M) model, and we use the Adam optimizer \citep{kingma2014adam} with linear learning rate decay with warmup; for SciML tasks, we refer the experiments settings from \citep{takamoto2022pdebench}, use the Adam optimizer and schedule the base learning rate by step-wise learning rate decay. To obtain a proper hyperparameter setup, we perform grid searches on temperature parameters (learning rate, batch size). For other training configurations, we refer to existing works~\citep{liu2019roberta, hu2021lora, yang2024pde}, and find the best hyperparameters.
+See Appendix~\ref{sec:subsample} and~\ref{sec:hyperparam} for details on dataset subsampling and hyperparameter configurations, respectively.
+
+
+
+\begin{figure*}[!htb]
+    \centering
+    \begin{subfigure}[t]{0.56\linewidth} 
+        \includegraphics[width=\linewidth]{figures/analysis/task_trend_compare_percent.pdf}
+        \caption{RoBERTa-base on GLUE datasets}
+        \label{fig:nlp_improve_trend}
+    \end{subfigure}
+    \begin{subfigure}[t]{0.4\linewidth} 
+        \includegraphics[width=\linewidth]{figures/analysis/task_trend_compare_in_one.pdf}
+        \caption{Trend of improvement}
+        \label{fig:nlp_trend_in_one}
+    \end{subfigure}
+\caption{\textbf{(Main Results on LLM Fine-tuning).} \ourmethod (TB) achieves better test metric ($\uparrow$) than baseline Full Fine-tuning (FT) on GLUE tasks, especially if training data is small.~\ref{fig:nlp_improve_trend} compares test performances of baseline FT (Full Fine-tuning) and \ourmethod to train RoBERTa-base model on four larger GLUE datasets (color-coded as in~\ref{fig:nlp_trend_in_one}).~\ref{fig:nlp_trend_in_one} shows the trend of performance improvement of \ourmethod.
+} 
+\label{fig:improvement_trend_nlp}
+\end{figure*}
+
+\subsection{Diagnosing Layer Imbalance Using HT Metrics when Training with Limited Data }\label{sec:diagnosis}
+To analyze the performance of models trained in low-data settings, we employ HT-SR theory and examine the distribution of \ALPHAHILL across different layers. Our findings reveal a strong correlation between the trend of \ALPHAHILL distribution and test performance. We use checkpoints of the RoBERTa-base model trained with subsampling ratios ranging from 0.05\% to 100\% on MNLI and QNLI dataset, and we plot the trend of test performance and block-wise STD of \ALPHAHILL, as shown in Figure~\ref{fig:trend_plot}. As test performance decreases with training data samples, we observe that the STD of \ALPHAHILL across layers increases, suggesting a more unevenly distributed \ALPHAHILL across different layers. Similar trends are also present in SciML tasks (Figure~\ref{fig:trend_plot_fno_cfd}).
+
+
+
+Given that \ALPHAHILL is a robust predictor of model and layer quality~\citep{yang2023test, zhou2024temperature}, we propose that models trained on fewer data samples have more unevenly distributed layer qualities, this layer-wise balance becomes worse as we reduce the number of training data points. Training with more data points, on the other hand, can make the distribution of \ALPHAHILL more balanced. Therefore, when training with limited data, layer balancing is necessary for balancing the training quality of different layers.
+
+\subsection{Improving Low-Data Training Using \ourmethod}
+\label{sxn:low_data_results}
+
+\noindent \textbf{Natural Language Understanding. } 
+In Figure~\ref{fig:improvement_trend_nlp}, we report the evaluation result of fine-tuning the RoBERTa-base model with four larger GLUE datasets. We compare \ourmethod (shown as ``TB'') with Full Fine-tuning (shown as ``FT'') with different subsampling ratios. We also show the results on smaller GLUE tasks in Table~\ref{tb:glue_roberta_2}. We can see that \ourmethod consistently demonstrates performance improvement in all low-data regimes. For example, when fine-tuning on the larger SST2 dataset, \ourmethod significantly outperforms the baseline with 9.9\% improvement in test accuracy with 0.02\% subsampling ratio. Regarding the smaller RTE dataset with 50\% training data, \ourmethod can improve test accuracy by 3.13\%. The detailed results of all GLUE tasks are shown in Table~\ref{tb:glue_roberta_1} and~\ref{tb:glue_roberta_2}, in Appendix~\ref{sec:ft_glue_appendix}.
+
+\noindent \textbf{Domain-specific Language Modeling. }In Figure~\ref{fig:domain_specific_lm}, we report the results of \ourmethod on five domain-specific low-resource datasets. We show that when fine-tuned on these datasets in low-data settings, \ourmethod continues to yield better test performance than the baseline method. Specifically on Hyperpartisan News dataset, \ourmethod outperforms baseline FT by 5.13\%. This indicates that \ourmethod brings significant improvement when applying to specialized language modeling domains with low resources. 
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.5\linewidth]{figures/analysis/domain_specific_compare.png}
+    \caption{\textbf{Domain Specific Language Modeling.} \ourmethod demonstrates significant performance gain when training the RoBERTa-base model on five low-resource domain-specific datasets.} 
+    \label{fig:domain_specific_lm}
+ 
+\end{figure}
+
+
+
+
+
+
+
+
+\noindent \textbf{Neural PDE Solver Training. } In Figure~\ref{fig:improvement_trend_sciml}, we report the results of training the FNO and UNet model on the 1D and 2D CFD (compressible fluid dynamics) dataset with a subsampling ratio ranging from 0.6\% to 100\%, evaluated by Normalized Root Mean Squared Error (nRMSE). The detailed results are shown in Table~\ref{tb:cfd_fno_unet}, Appendix~\ref{sec:1d_2d_cfd_appendix}. We find that \ourmethod achieves lower nRMSE compared to the baseline on all subsampling ratios. Specifically, \ourmethod reduces the nRMSE of the FNO model trained on 10.0\% of the 1DCFD dataset significantly by 9.73\% and improves the nRMSE of UNet on 2.5\% by 7.30\%. Furthermore, \ourmethod can achieve comparable performance gain to increasing the number of training data samples. For example, when solving 2DCFD problem using the UNet model with 10\% data, applying \ourmethod yields comparable performance gain to increasing the subsampling ratio to 25\%.\looseness-1
+
+
+\begin{table*}[!htb]
+    \centering
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \resizebox{\textwidth}{!}{
+        \begin{tabular}{c|cccc}
+            \toprule
+            \bf{Ratio} & 1\% & 0.5\% & 0.1\% & 0.05\% \\
+            \midrule
+            FT & 84.09{\scriptsize$\pm$0.36} & 82.68{\scriptsize$\pm$0.43} & 73.57{\scriptsize$\pm$0.90} & 71.31{\scriptsize$\pm$1.29} \\
+            \midrule
+            SAM & \textbf{85.10{\scriptsize$\pm$0.55}} & 83.35{\scriptsize$\pm$0.61} & 73.38{\scriptsize$\pm$1.48} & 71.18{\scriptsize$\pm$1.29} \\
+            \midrule
+            TB & 84.47{\scriptsize$\pm$0.55} & \textbf{84.30{\scriptsize$\pm$0.46}} & \textbf{75.67{\scriptsize$\pm$1.17}} & \textbf{72.65{\scriptsize$\pm$1.10}} \\
+            \bottomrule
+        \end{tabular}
+        }
+        \label{tb:sam_tb_comparison} 
+    \end{minipage}
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \resizebox{\textwidth}{!}{
+        \begin{tabular}{c|cccc}
+            \toprule
+            \bf{Ratio} & 1\% & 0.5\% & 0.1\% & 0.05\% \\
+            \midrule
+            FT & 84.09{\scriptsize$\pm$0.36} & 82.68{\scriptsize$\pm$ 0.43} & 73.57{\scriptsize$\pm$0.90} & 71.31{\scriptsize$\pm$1.29} \\
+            \midrule
+            TB & 84.47{\scriptsize$\pm$0.55} & 83.40{\scriptsize$\pm$0.46} & 75.67{\scriptsize$\pm$1.17} & 72.65{\scriptsize$\pm$1.10} \\
+            \midrule
+            AdaFactor & 84.79{\scriptsize$\pm$0.37} & 83.29{\scriptsize$\pm$0.23} & 76.73{\scriptsize$\pm$0.95} & 74.09{\scriptsize$\pm$1.29} \\
+            \midrule
+            AdaFactor+TB & \textbf{84.81{\scriptsize$\pm$0.25}} & \textbf{84.00{\scriptsize$\pm$0.46}} & \textbf{77.75{\scriptsize$\pm$0.38}} & \textbf{76.04{\scriptsize$\pm$1.10}} \\
+            \bottomrule
+        \end{tabular}
+        }
+        \label{tb:adafactor_comparison} 
+    \end{minipage}
+    \caption{Comparing \ourmethod with Sharpness-Aware Minimization (SAM) and AdaFactor on RoBERTa-base model trained with QNLI dataset. For SAM, we choose hyperparameter $\rho$ in the range of \{0.5, 0.25, 0.1, 0.05\}} 
+    \label{tb:optim_comparison}
+\end{table*}
+
+\noindent \textbf{Complementary Results. }To further demonstrate the generalizability of \ourmethod, we provide supplementary results on a broader range of settings in Appendix~\ref{sec:app-complement}. We first evaluate \ourmethod on more full fine-tuning and LoRA fine-tuning tasks of RoBERTa-base and LLaMA-7B, then we explore more SciML settings by training the FNO and UNet to solve CFD PDEs. We also provide statistical testing to verity the significance of our results.
+
+
+\begin{figure*}[!htb]
+    \centering
+    \begin{subfigure}[t]{0.56\linewidth} 
+        \includegraphics[width=\linewidth]{figures/analysis/task_trend_compare_sciml.pdf}
+        \caption{FNO and UNet on 1D and 2D CFD datasets}
+        \label{fig:sciml_improve_trend}
+    \end{subfigure}
+    \begin{subfigure}[t]{0.4\linewidth} 
+        \includegraphics[width=\linewidth]{figures/analysis/task_trend_compare_sciml_in_one_abs.pdf}
+        \caption{Trend of improvement}
+        \label{fig:sciml_trend_in_one}
+    \end{subfigure}
+\caption{\textbf{(Main Results on PDE Learning).} \ourmethod (TB) achieves lower nRMSE($\downarrow$) than baseline method on CFD tasks, especially if subsampling ratio is small.~\ref{fig:sciml_improve_trend} compares test performances of baseline trained and \ourmethod trained FNO and UNet models on 1D and 2D CFD datasets (color-coded as in~\ref{fig:sciml_trend_in_one}).~\ref{fig:sciml_trend_in_one} demonstrates the trend of performance improvement brought by \ourmethod.}
+\label{fig:improvement_trend_sciml} 
+\end{figure*}
+
+
+
+\subsection{Comparison with Other Methods}\label{sxn:comparison}
+Recent works have proposed optimization methods that efficiently improve low-data training especially on LLMs.
+For example, Sharpness-Aware Minimization (SAM)~\citep{foret2021sharpnessaware} has been shown to effectively improve fine-tuning performance when training data is limited, by encouraging convergence to flatter local minima~\citep{bahri2022sharpnessaware}. Also, AdaFactor is a memory-efficient optimizer suitable for training large models~\citep{shazeer2018adafactor}.
+
+We show that \ourmethod not only outperforms these methods in most low-data regimes, but can be used as an ``add-on'' method to further enhance model performance.
+
+We compare \ourmethod with SAM and AdaFactor using RoBERTa-base model trained with QNLI on four subsampling ratios, as shown in Table~\ref{tb:optim_comparison}. We can see that when we have fewer data points, SAM achieves worse results than baseline FT. Meanwhile, \ourmethod consistently outperforms baseline FT, and achieves better results than SAM in almost all cases. For the AdaFactor optimizer, we can see that it outperforms baseline and \ourmethod in most cases. Still, when we combine \ourmethod with AdaFactor, we can achieve the best results across all low-data regimes, with at most 1.95\% test accuracy increase higher than AdaFactor alone.
+
+\subsection{Neural PDE Fine-tuning}\label{sec:Sciml_FT}
+
+To explore diverse scenarios in SciML, we conduct experiments on low-data fine-tuning using the 2DCFD dataset with DPOT-Tiny and DPOT-Small models. In solving PDEs, we utilize foundational models pre-trained on various fluid dynamics datasets, which are then fine-tuned on another specific physical scenario. In Table~\ref{tb:tb_nrmse_ft_sciml}, we show that \ourmethod(TB) offers better improvements compared to the baseline FT under different subsampling ratios.
+
+The experimental settings for SciML tasks are as follows: For \ourmethod(TB) and FT, we train the models for 500 epochs with a batch size of 160 for the Tiny model and 64 for the Small model, and a dropout rate of 1e-6. We test initial learning rates among \{0.001, 0.0005, 0.00025, 0.0001, 0.00005\}. We use the Adam optimizer, and decay the learning rate by $\gamma=0.5$ every 50 epochs. The mean and standard deviation of nRMSE across 3 random seeds on the test set are reported.
+
+\begin{table}[!htb]
+    \centering
+    \resizebox{0.6\columnwidth}{!}{
+    \begin{tabular}{c|c|cc}
+        \toprule
+        \bf{Subsampling} &  &  &  \\
+        \bf{Ratio} & \bf{Method} & \bf{DPOT-Tiny} & \bf{DPOT-Small}  \\
+        \midrule
+        5\% & FT & 1.863e-2{\scriptsize$\pm$1.067e-5} & 1.546e-2{\scriptsize$\pm$3.346e-5}  
+        \\
+        \rowcolor{LightBlue} & TB & \textbf{1.856e-2{\scriptsize$\pm$3.646e-5}} & \textbf{1.539e-2{\scriptsize$\pm$1.328e-5}} \\
+        \midrule
+        10\% & FT & 1.747e-2{\scriptsize$\pm$1.502e-5} & 1.426e-2{\scriptsize$\pm$1.157e-5}  
+        \\
+        \rowcolor{LightBlue} & TB & \textbf{1.730e-2{\scriptsize$\pm$1.173e-5}} & \textbf{1.415e-2{\scriptsize$\pm$1.890e-5}} \\
+        \midrule
+        25\% & FT & 1.543e-2{\scriptsize$\pm$4.008e-5} & 1.226e-2{\scriptsize$\pm$2.094e-5} 
+        \\
+        \rowcolor{LightBlue} & TB & \textbf{1.517e-2{\scriptsize$\pm$2.807e-5}} & \textbf{1.203e-2{\scriptsize$\pm$1.313e-5}} \\
+        \midrule
+        50\% & FT & 1.309e-2{\scriptsize$\pm$2.356e-5} & 1.025e-2{\scriptsize$\pm$2.063e-5} 
+        \\
+        \rowcolor{LightBlue} & TB & \textbf{1.283e-2{\scriptsize$\pm$2.494e-5}} & \textbf{1.005e-2{\scriptsize$\pm$8.860e-6}} \\
+        \midrule
+        100\% & FT & 1.096e-2{\scriptsize$\pm$3.875e-5} & 8.400e-3{\scriptsize$\pm$1.030e-5} 
+        \\
+        \rowcolor{LightBlue} & TB & \textbf{1.078e-2{\scriptsize$\pm$4.527e-5}} & \textbf{8.193e-3{\scriptsize$\pm$1.509e-5}} \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{\texttt{TempBalance}  achieves lower nRMSE(↓) than baseline method
+on SciML fine-tuning task.} \label{tb:tb_nrmse_ft_sciml} 
+\end{table}
+
+
+\subsection{Analysis}\label{sec:analysis}
+Following section~\ref{sec:diagnosis}, we study the effectiveness of \ourmethod in overcoming low-data limitations. First, we look into the trend of improvement brought by \ourmethod, and demonstrate that layer-wise tuning like \ourmethod brings more significant improvement as we train with fewer data. Second, we investigate the distribution of \ALPHAHILL across layers, and show that \ourmethod successfully balances layer-wise training quality, resulting in a more uniform \ALPHAHILL distribution compared to the baseline method.
+
+\noindent \textbf{Analyzing Performance Gain of \ourmethod. }As we have shown in our main results, we note that \ourmethod achieves greater performance gain as the subsampling ratio becomes lower. This trend suggests that \ourmethod is more effective as we train the model with fewer data. This trend suggests that when training data is large, model training quality is high without specific manipulations. However, if we only have a few samples, the layer-wise balancing method becomes increasingly beneficial and can significantly improve model performance.
+
+
+\noindent \textbf{Analyzing \ALPHAHILL Distribution. }We compare the distribution of \ALPHAHILL between baseline FT and \ourmethod. As observed in Figure~\ref{fig:alpha_tb_std_trend}, \ourmethod consistently shows lower \ALPHAHILL variance on RoBERTa-base trained on QNLI under various subsampling ratios. Furthermore, in SciML tasks, we can see a similar trend that is more significant when we train the model from scratch (Figure~\ref{fig:alpha_std_fno_cfds}).
+
+Following the trend shown previously in Figure~\ref{fig:trend_plot}, this finding suggests that as layer-wise training quality becomes more unevenly distributed as we train with fewer data, \ourmethod effectively balances training quality across different layers (estimated by the variance of \ALPHAHILL). 
+
+
+
+
+
+\subsection{Ablation study}
+\label{sxn:ablation_study}
+
+\noindent \textbf{Temperature Balancing with Different ESD Metrics. }Recent theoretical works have proposed several metrics that measure the shape of the ESD~\citep{martin2021implicit, martin2021predicting, yang2023test}, and we compare their performance with \ALPHAHILL in assigning layer-wise learning rates. We mainly consider two shape metrics: \SPECTRALNORM and \STABLERANK. Results are presented in Table~\ref{tb:tb_metric_comparison}. We can see that in all subsampling ratios, \ALPHAHILL continues to outperform other metrics, while other metrics may perform worse than baseline Full FT. We can conclude that \ALPHAHILL have more robust performance than other shape metrics in assigning layer-wise learning rates.
+
+
+\begin{table}[!htb]
+    \centering
+    \resizebox{0.6\columnwidth}{!}{
+    \begin{tabular}{c|cccc}
+        \toprule
+        \bf{Ratio} & 1\% & 0.5\% & 0.1\% & 0.05\% \\
+        \midrule
+        FT & 84.09{\scriptsize$\pm$0.36} & 82.68{\scriptsize$\pm$ 0.43} & 73.57{\scriptsize$\pm$0.90} & 71.31{\scriptsize$\pm$1.29} \\
+        \midrule
+        \SPECTRALNORM & 83.18{\scriptsize$\pm$0.41} & 81.68{\scriptsize$\pm$0.23} & 70.52{\scriptsize$\pm$5.18} & 65.79{\scriptsize$\pm$0.85} \\
+        \midrule
+        \STABLERANK & 83.22{\scriptsize$\pm$0.15} & 82.29{\scriptsize$\pm$0.36} & 71.87{\scriptsize$\pm$1.57} & 67.18{\scriptsize$\pm$3.71} \\
+        \midrule
+        \ALPHAHILL & \textbf{84.47{\scriptsize$\pm$0.55}} & \textbf{84.30{\scriptsize$\pm$0.46}} & \textbf{75.78{\scriptsize$\pm$0.47}} & \textbf{72.83{\scriptsize$\pm$1.65}} \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{Comparing different ESD metrics used to schedule layer-wise learning rate trained with RoBERTa-base model on QNLI task. We choose \SPECTRALNORM and \STABLERANK to compare with \ALPHAHILL that we use in the \ourmethod algorithm.} \label{tb:tb_metric_comparison} 
+\end{table}
+
+
+\noindent \textbf{Different Learning Rate Scheduling functions. }In the \ourmethod algorithm, we choose \SIGMOID equation as our layer-wise scheduling function. To verify the superiority of \SIGMOID function, we evaluate another scheduling function \LINEARMAP, which is proven to have great performance on image classification tasks~\citep{zhou2024temperature}. The results are shown in Table~\ref{tb:tb_func_comparison}. We can see that \SIGMOID function outperforms \LINEARMAP in almost all subsampling ratios.
+
+\begin{table}[!h]
+    \centering
+    \resizebox{0.6\columnwidth}{!}{
+    \begin{tabular}{c|cccc}
+        \toprule
+        \bf{Ratio} & 1\% & 0.5\% & 0.1\% & 0.05\% \\
+        \midrule
+        FT & 84.09{\scriptsize$\pm$0.36} & 82.68{\scriptsize$\pm$0.43} & 73.57{\scriptsize$\pm$0.90} & 71.31{\scriptsize$\pm$1.29} \\
+        \midrule
+        \LINEARMAP & \textbf{84.60{\scriptsize$\pm$0.07}} & 83.87{\scriptsize$\pm$0.61} & 73.49{\scriptsize$\pm$2.92} & 72.76{\scriptsize$\pm$1.54} \\
+        \midrule
+        \SIGMOID & 84.47{\scriptsize$\pm$0.55} & \textbf{84.30{\scriptsize$\pm$0.46}} & \textbf{75.78{\scriptsize$\pm$0.47}} & \textbf{72.83{\scriptsize$\pm$1.65}} \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{Comparing different Temperature Balancing scheduling algorithm on RoBERTa-base model trained with QNLI dataset.} \label{tb:tb_func_comparison} 
+\end{table}
+
+For more ablation study results on SciML tasks, please refer to Appendix~\ref{appendix:ablation_sciml}.
+
+\iffalse
+\begin{table*}    
+    \centering
+    \resizebox{0.8\textwidth}{!}{
+    \begin{tabular}{c|cccccc}
+        \toprule
+        \bf{Ratio} & 100\% & 50.0\% & 25.0\% & 10.0\% & 2.5\% & 0.6\%\\
+        \midrule
+        baseline & 5.02e-02{\scriptsize$\pm$4.43e-03} & 6.04e-02{\scriptsize$\pm$3.17e-03} & 
+        7.81e-02{\scriptsize$\pm$3.79e-03} &
+        1.13e-01{\scriptsize$\pm$4.79e-03} &
+        2.11e-01{\scriptsize$\pm$2.79e-03} &
+        2.48e-01{\scriptsize$\pm$3.35e-03} \\
+        
+        \midrule
+        \STABLERANK & 4.89e-02{\scriptsize$\pm$2.03e-03} & 6.03e-02{\scriptsize$\pm$7.47e-04} & 
+        \textbf{7.32e-02{\scriptsize$\pm$1.73e-03}} &
+        1.06e-01{\scriptsize$\pm$4.85e-03} & 
+        2.07e-01{\scriptsize$\pm$1.36e-03} & 
+        2.45e-01{\scriptsize$\pm$6.11e-03} \\
+        
+        \midrule
+        \SPECTRALNORM & 4.84e-02{\scriptsize$\pm$2.86e-03} & 
+        5.77e-02{\scriptsize$\pm$1.48e-03} & 
+        7.50e-02{\scriptsize$\pm$5.70e-03} &
+        1.03e-01{\scriptsize$\pm$4.66e-03} & 
+        \textbf{1.91e-01{\scriptsize$\pm$1.05e-02}} & 
+        \textbf{2.34e-01{\scriptsize$\pm$1.12e-03}} \\
+
+        \midrule
+        \ALPHAHILL & \textbf{4.74e-02{\scriptsize$\pm$6.57e-04}} & 
+        \textbf{5.68e-02{\scriptsize$\pm$2.28e-03}} & 
+        7.42e-02{\scriptsize$\pm$1.87e-03} &
+        \textbf{1.02e-01{\scriptsize$\pm$1.88e-03}} & 
+        2.08e-01{\scriptsize$\pm$5.25e-03} & 
+        2.38e-01{\scriptsize$\pm$2.84e-03} \\
+        
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{Comparing different metrics used in scheduling algorithm on FNO model trained with 1DCFD dataset.} \label{tb:tb_metric_comparison_sciml}
+\end{table*}
+\fi
+

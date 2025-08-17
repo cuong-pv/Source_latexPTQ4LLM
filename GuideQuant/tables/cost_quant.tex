@@ -1,0 +1,72 @@
+
+\begin{table}[t]
+\caption{Total GPU cost incurred during the quantization process for LNQ and QTIP, both with and without GuidedQuant, across various group sizes $g$. We specify the number and type of GPU used in the parentheses. R6A denotes the RTX 6000 Ada GPU.}
+\vspace{0.5em}
+\centering
+\begin{adjustbox}{max width=1.0\columnwidth}
+\begin{tabular}{l l ccc ccc}
+\toprule
+ & &  
+\multicolumn{3}{c}{LNQ}  &
+\multicolumn{3}{c}{QTIP} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Model & Method &  
+GPU Cost - 2 bits  &  
+GPU Cost - 3 bits  & 
+GPU Cost - 4 bits  &
+GPU Cost - 2 bits  &  
+GPU Cost - 3 bits  & 
+GPU Cost - 4 bits 
+\\
+\cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Llama-2-7B & Layer-wise (LNQ, QTIP)
+& 0.5 h (1$\times$R6A) & 0.6 h (1$\times$R6A) & 0.9 h (1$\times$R6A)
+& 1.3 h (1$\times$R6A) & 1.2 h (1$\times$R6A) & 1.2 h (1$\times$R6A)
+\\
+&Layer-wise + GQuant ($g=1$) 
+& 0.5 h (1$\times$R6A) & 0.6 h (1$\times$R6A) & 0.9 h (1$\times$R6A)
+& 1.3 h (1$\times$R6A) & 1.2 h (1$\times$R6A) & 1.2 h (1$\times$R6A)
+\\
+&Layer-wise + GQuant ($g=2$) 
+& 0.6 h (1$\times$R6A) & 0.7 h (1$\times$R6A) & 0.9 h (1$\times$R6A) 
+& 1.5 h (1$\times$R6A) & 1.4 h (1$\times$R6A) & 1.5 h (1$\times$R6A)
+\\
+&Layer-wise + GQuant ($g=4$) 
+& 0.7 h (1$\times$R6A) & 0.7 h (1$\times$R6A) & 0.9 h (1$\times$R6A)
+& 1.9 h (1$\times$R6A) & 1.9 h (1$\times$R6A) & 1.9 h (1$\times$R6A)
+\\
+\cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Llama-2-13B & Layer-wise (LNQ, QTIP)
+& 0.9 h (1$\times$R6A) & 1.1 h (1$\times$R6A) & 1.6 h (1$\times$R6A)
+& 3.0 h (1$\times$R6A) & 2.7 h (1$\times$R6A) & 2.7 h (1$\times$R6A)
+\\
+&Layer-wise + GQuant ($g=1$) 
+& 0.9 h (1$\times$R6A) & 1.1 h (1$\times$R6A) & 1.6 h (1$\times$R6A)
+& 3.0 h (1$\times$R6A) & 2.7 h (1$\times$R6A) & 2.7 h (1$\times$R6A)
+\\
+&Layer-wise + GQuant ($g=2$) 
+& 1.1 h (1$\times$R6A) & 1.2 h (1$\times$R6A) & 1.6 h (1$\times$R6A)
+& 2.4 h (1$\times$R6A) & 2.2 h (1$\times$R6A) & 2.3 h (1$\times$R6A)
+\\
+&Layer-wise + GQuant ($g=4$) 
+& 1.2 h (1$\times$R6A) & 1.3 h (1$\times$R6A) & 1.7 h (1$\times$R6A)
+& 3.0 h (1$\times$R6A) & 3.0 h (1$\times$R6A) & 3.0 h (1$\times$R6A)
+\\
+\cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Llama-2-70B & Layer-wise (LNQ, QTIP)
+& 2.6 h (1$\times$R6A) & 3.3 h (1$\times$R6A) & 5.1 h (1$\times$R6A)
+& 12.0 h (1$\times$R6A) & 10.8 h (1$\times$R6A) & 11.0 h (1$\times$R6A)
+\\
+&Layer-wise + GQuant ($g=1$) 
+& 2.6 h (1$\times$R6A) & 3.3 h (1$\times$R6A) & 5.1 h (1$\times$R6A)
+& 12.0 h (1$\times$R6A) & 10.8 h (1$\times$R6A) & 11.0 h (1$\times$R6A)
+\\
+&Layer-wise + GQuant ($g=2$) 
+& 3.7 h (1$\times$R6A) & 4.7 h (1$\times$R6A) & 6.8 h (1$\times$R6A)
+& 13.0 h (1$\times$R6A) & 11.9 h (1$\times$R6A) & 12.0 h (1$\times$R6A)
+\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\label{tab:cost_quant}
+\end{table}

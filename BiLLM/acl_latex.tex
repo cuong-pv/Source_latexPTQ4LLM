@@ -1,0 +1,1319 @@
+% This must be in the first 5 lines to tell arXiv to use pdfLaTeX, which is strongly recommended.
+\pdfoutput=1
+% In particular, the hyperref package requires pdfLaTeX in order to break URLs across lines.
+
+\documentclass[11pt]{article}
+
+% Change "review" to "final" to generate the final (sometimes called camera-ready) version.
+% Change to "preprint" to generate a non-anonymous version with page numbers.
+\usepackage[final]{acl}
+
+% Standard package includes
+\usepackage{times}
+\usepackage{latexsym}
+
+% For proper rendering and hyphenation of words containing Latin characters (including in bib files)
+\usepackage[T1]{fontenc}
+% For Vietnamese characters
+% \usepackage[T5]{fontenc}
+% See https://www.latex-project.org/help/documentation/encguide.pdf for other character sets
+
+% This assumes your files are encoded as UTF8
+\usepackage[utf8]{inputenc}
+
+% This is not strictly necessary, and may be commented out,
+% but it will improve the layout of the manuscript,
+% and will typically save some space.
+\usepackage{microtype}
+
+% This is also not strictly necessary, and may be commented out.
+% However, it will improve the aesthetics of text in
+% the typewriter font.
+\usepackage{inconsolata}
+
+%Including images in your LaTeX document requires adding
+%additional package(s)
+\usepackage{graphicx}
+
+% For theorems and such
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{amsthm}
+\usepackage{bbding}
+
+% If the title and author information does not fit in the area allocated, uncomment the following
+%
+%\setlength\titlebox{<dim>}
+%
+% and set <dim> to something 5cm or larger.
+
+\usepackage{microtype}
+\usepackage{subfigure}
+\usepackage{booktabs} % for professional tables
+\usepackage{multirow}
+\usepackage{array} 
+\renewcommand\arraystretch{1.15}
+% \usepackage[table]{xcolor}
+\usepackage{colortbl}
+\usepackage{makecell}
+\usepackage{amsmath}
+\usepackage{algorithmic}
+\usepackage{algorithm}
+\renewcommand{\algorithmiccomment}[1]{\hfill $\triangleright$ #1}
+\renewcommand{\thefootnote}{}
+
+%-----------
+% Common commands and definitions
+%\usepackage{amsmath}
+%\usepackage{amssymb}
+%\usepackage{latexsym}
+%\usepackage{MnSymbol}
+%\usepackage{verbatim}
+
+%\newtheorem{theorem}{Theorem}
+%\newtheorem{proposition}{Proposition}
+%\newtheorem{lemma}{Lemma}
+%\newtheorem{corollary}{Corollary}
+%\newtheorem{remark}{Remark}
+%\newtheorem{property}{Property}
+%\newtheorem{conjecture}{Conjecture}
+%\newtheorem{definition}{Definition}
+%\newtheorem{example}{Example}
+%\newtheorem{condition}{Condition}
+%\newtheorem{fact}{Fact}
+%\newtheorem{procedure}{Procedure}
+%\newtheorem{theorem}{Theorem}
+%\newtheorem{proposition}{Proposition}
+%\newtheorem{definition}{Definition}
+%\newtheorem{remark}{Remark}
+%
+%\newenvironment{densitemize}%    Densely printed itemized list,
+%{\begin{list}               %    with flush left bullets.
+%    {$\bullet$ \hfill}{
+%        \setlength{\leftmargin}{\parindent}
+%        \setlength{\parsep}{0.04\baselineskip}
+%        \setlength{\itemsep}{0.5\parsep}
+%        \setlength{\labelwidth}{\leftmargin}
+%        \setlength{\labelsep}{0em}}
+%    }
+%{\end{list}}
+
+\providecommand{\eref}[1]{\eqref{eq:#1}}  % call \eqref from amstex
+\providecommand{\cref}[1]{Chapter~\ref{chap:#1}}
+\providecommand{\sref}[1]{Section~\ref{sec:#1}}
+\providecommand{\fref}[1]{Figure~\ref{fig:#1}}
+\providecommand{\tref}[1]{Table~\ref{tab:#1}}
+\providecommand{\thref}[1]{Theorem~\ref{thm:#1}}
+
+\providecommand{\R}{\ensuremath{\mathbb{R}}}
+\providecommand{\C}{\ensuremath{\mathbb{C}}}
+\providecommand{\N}{\ensuremath{\mathbb{N}}}
+\providecommand{\Z}{\ensuremath{\mathbb{Z}}}
+
+\providecommand{\bfP}{\mathbf{P}}
+
+\providecommand{\abs}[1]{\lvert#1\rvert}
+\providecommand{\norm}[1]{\lVert#1\rVert}
+\providecommand{\inprod}[1]{\langle#1\rangle}
+\providecommand{\set}[1]{\left\{#1\right\}}
+\providecommand{\seq}[1]{\left<#1\right>}
+\providecommand{\bydef}{\overset{\text{def}}{=}}
+
+\renewcommand{\vec}[1]{\ensuremath{\boldsymbol{#1}}}
+\providecommand{\mat}[1]{\ensuremath{\boldsymbol{#1}}}
+\providecommand{\exp}{\operatorname{exp}}
+
+\providecommand{\deg}{\operatorname{deg}}
+\providecommand{\indeg}{\operatorname{indeg}}
+\providecommand{\outdeg}{\operatorname{outdeg}}
+
+% Some calligraphic letters
+\providecommand{\calS}{\mathcal{S}}
+\providecommand{\calP}{\mathcal{P}}
+\providecommand{\calH}{\mathcal{H}}
+\providecommand{\calM}{\mathcal{M}}
+\providecommand{\calV}{\mathcal{V}}
+\providecommand{\calF}{\mathcal{F}}
+\providecommand{\calO}{\mathcal{O}}
+\providecommand{\calN}{\mathcal{N}}
+
+\providecommand{\PM}{\ensuremath{P_{\text{miss}}}}
+\providecommand{\PFA}{\ensuremath{P_{FA}}}
+
+% Common matrices and vectors
+\providecommand{\mA}{\mat{A}} \providecommand{\mB}{\mat{B}}
+\providecommand{\mC}{\mat{C}} \providecommand{\mH}{\mat{H}}
+\providecommand{\mD}{\mat{D}} \providecommand{\mF}{\mat{F}}
+\providecommand{\mI}{\mat{I}} \providecommand{\mJ}{\mat{J}} 
+\providecommand{\mK}{\mat{K}} \providecommand{\mL}{\mat{L}} 
+\providecommand{\mM}{\mat{M}} \providecommand{\mP}{\mat{P}} 
+\providecommand{\mQ}{\mat{Q}} \providecommand{\mR}{\mat{R}}
+\providecommand{\mS}{\mat{S}} \providecommand{\mU}{\mat{U}} 
+
+\providecommand{\mV}{\mat{V}} \providecommand{\mT}{\mat{T}}
+\providecommand{\mW}{\mat{W}} \providecommand{\mX}{\mat{X}} 
+\providecommand{\mSigma}{\mat{\Sigma}} \providecommand{\mLambda}{\mat{\Lambda}}
+\providecommand{\mGm}{\mat{\Gamma}} \providecommand{\mG}{\mat{G}}
+
+
+\providecommand{\va}{\vec{a}} \providecommand{\vb}{\vec{b}}
+\providecommand{\vc}{\vec{c}} \providecommand{\ve}{\vec{e}}
+\providecommand{\vh}{\vec{h}} \providecommand{\vk}{\vec{k}}
+\providecommand{\vm}{\vec{m}} \providecommand{\vn}{\vec{n}} 
+\providecommand{\vl}{\vec{l}} \providecommand{\vp}{\vec{p}}
+\providecommand{\vq}{\vec{q}} \providecommand{\vs}{\vec{s}}
+\providecommand{\vt}{\vec{t}}
+\providecommand{\vu}{\vec{u}} \providecommand{\vw}{\vec{w}}
+\providecommand{\vx}{\vec{x}} \providecommand{\vy}{\vec{y}}
+\providecommand{\vz}{\vec{z}} \providecommand{\vi}{\vec{i}}
+\providecommand{\vj}{\vec{j}} \providecommand{\vzero}{\vec{0}}
+\providecommand{\vgm}{\vec{\gamma}} \providecommand{\vv}{\vec{v}}
+\providecommand{\vomg}{\vec{\omega}}
+\providecommand{\ve}{\vec{e}}
+\providecommand{\vf}{\vec{f}}
+\providecommand{\vone}{\vec{1}}
+\providecommand{\veta}{\vec{\eta}}
+\providecommand{\vgm}{\vec{\gamma}} \providecommand{\vv}{\vec{v}}
+\providecommand{\vomg}{\vec{\omega}}
+\providecommand{\ve}{\vec{e}}
+\providecommand{\vf}{\vec{f}}
+\providecommand{\vone}{\vec{1}}
+\providecommand{\w}{\omega}
+\providecommand{\conv}{\ast}
+\providecommand{\circonv}[1]{\circledast_{#1}}
+\providecommand{\kron}{\otimes}
+
+\providecommand{\tA}{\widetilde{\mA}}
+\providecommand{\ta}{\tilde{\ma}}
+\providecommand{\projp}[1]{\ensuremath{\mP^{\perp}_{#1}}}
+\providecommand{\RQQ}{\ensuremath{R_{\mA}(\vp)}}
+\providecommand{\lmax}{\lambda_{\max}}
+
+
+\providecommand{\w}{\omega}
+
+\providecommand{\conv}{\ast}
+\providecommand{\circonv}[1]{\circledast_{#1}}
+
+\newcommand{\logit}{\operatorname{logit}}
+\newcommand{\expit}{\operatorname{logit}^{-1}}
+
+\DeclareMathOperator*{\argmin}{arg\,min}
+\providecommand{\bfP}{\mathbf{P}}
+
+\providecommand{\abs}[1]{\lvert#1\rvert}
+\providecommand{\norm}[1]{\lVert#1\rVert}
+\providecommand{\inprod}[1]{\langle#1\rangle}
+\providecommand{\set}[1]{\left\{#1\right\}}
+\providecommand{\seq}[1]{\left<#1\right>}
+\providecommand{\bydef}{\overset{\text{def}}{=}}
+\providecommand{\tr}{\operatorname{tr}}
+\providecommand{\opvec}{\operatorname{vec}}
+\providecommand{\opmat}{\operatorname{mat}}
+
+
+%----------
+
+
+\title{Achieving binary weight and activation for LLMs using Post-Training Quantization}
+
+% Author information can be set in various styles:
+% For several authors from the same institution:
+% \author{Author 1 \and ... \and Author n \\
+%         Address line \\ ... \\ Address line}
+% if the names do not fit well on one line use
+%         Author 1 \\ {\bf Author 2} \\ ... \\ {\bf Author n} \\
+% For authors from different institutions:
+% \author{Author 1 \\ Address line \\  ... \\ Address line
+%         \And  ... \And
+%         Author n \\ Address line \\ ... \\ Address line}
+% To start a separate ``row'' of authors use \AND, as in
+% \author{Author 1 \\ Address line \\  ... \\ Address line
+%         \AND
+%         Author 2 \\ Address line \\ ... \\ Address line \And
+%         Author 3 \\ Address line \\ ... \\ Address line}
+
+% \author{First Author \\
+%   Affiliation / Address line 1 \\
+%   Affiliation / Address line 2 \\
+%   Affiliation / Address line 3 \\
+%   \texttt{email@domain} \\\And
+%   Second Author \\
+%   Affiliation / Address line 1 \\
+%   Affiliation / Address line 2 \\
+%   Affiliation / Address line 3 \\
+%   \texttt{email@domain} \\}
+
+\author{
+ \textbf{Siqing Song\textsuperscript{1,2}},
+ $\textbf{Chuang Wang\textsuperscript{1,2}}^\ast$,
+ \textbf{Ruiqi Wang\textsuperscript{3}},
+ \textbf{Yi Yang\textsuperscript{3}},
+ \textbf{Xuyao Zhang\textsuperscript{1,2}}
+% \\
+%  \textbf{Fifth Author\textsuperscript{1,2}},
+%  \textbf{Sixth Author\textsuperscript{1}},
+%  \textbf{Seventh Author\textsuperscript{1}},
+%  \textbf{Eighth Author \textsuperscript{1,2,3,4}},
+% \\
+%  \textbf{Ninth Author\textsuperscript{1}},
+%  \textbf{Tenth Author\textsuperscript{1}},
+%  \textbf{Eleventh E. Author\textsuperscript{1,2,3,4,5}},
+%  \textbf{Twelfth Author\textsuperscript{1}},
+% \\
+%  \textbf{Thirteenth Author\textsuperscript{3}},
+%  \textbf{Fourteenth F. Author\textsuperscript{2,4}},
+%  \textbf{Fifteenth Author\textsuperscript{1}},
+%  \textbf{Sixteenth Author\textsuperscript{1}},
+% \\
+%  \textbf{Seventeenth S. Author\textsuperscript{4,5}},
+%  \textbf{Eighteenth Author\textsuperscript{3,4}},
+%  \textbf{Nineteenth N. Author\textsuperscript{2,5}},
+%  \textbf{Twentieth Author\textsuperscript{1}}
+\\
+\\
+ \textsuperscript{1}MAIS, Institute of Automation, Chinese Academy of Sciences, China
+\\
+ \textsuperscript{2}School of Artificial Intelligence, University of Chinese Academy of Sciences, China
+\\
+ \textsuperscript{3}Huawei Technologies Ltd.
+ % \textsuperscript{3}Affiliation 3,
+ % \textsuperscript{4}Affiliation 4,
+ % \textsuperscript{5}Affiliation 5
+\\
+    \small{
+        songsiqing2023@ia.ac.cn,  \{chuang.wang, xyz\}@nlpr.ia.ac.cn, \{wangruiqi12, yangyi16\}@huawei.com
+    }
+}
+% \\
+%  \small{
+%    \textbf{Correspondence:} \href{mailto:email@domain}{email@domain}
+%  }
+% }
+
+\begin{document}
+\maketitle
+\begin{abstract}
+Quantizing large language models (LLMs) to 1-bit precision significantly reduces computational costs, but existing quantization techniques suffer from noticeable performance degradation when using weight and activation precisions below 4 bits (W4A4). In this paper, we propose a post-training quantization framework with W(1+1)A(1×4) configuration, where weights are quantized to 1 bit with an additional 1 bit for fine-grain grouping and activations are quantized to 1 bit with a 4-fold increase in the number of channels.   For weight quantization, we propose utilizing Hessian-aware fine-grained grouping along with an EM-based quantization scheme. For activation quantization, we decompose INT4-quantized activations into a 4 × INT1 format equivalently and simultaneously smooth the scaling factors based on quantization errors, which further reduces the quantization errors in activations. Our method surpasses state-of-the-art (SOTA) LLM quantization baselines on W2A4 across multiple tasks, pushing the boundaries of existing LLM quantization methods toward fully binarized models. Code is available at https://github.com/JimmyCrave/LLM-PTQ-binarization.
+\end{abstract}
+
+\footnotetext{$^\ast$Corresponding author.}
+
+\section{Introduction}
+
+
+\begin{figure}[t]
+\vskip 0.2in
+\begin{center}
+\includegraphics[width=\columnwidth]{pic/overview.png}
+\caption{The perplexity ($\downarrow$) of GPTQ, QuaRot, Atom, and our method on the LLAMA1-7B model under various quantization bit-width settings reveals that GPTQ, QuaRot, and Atom exhibit significant performance degradation when weights are quantized to 1 bit, whereas our method still demonstrates language generation capabilities close to those of the original model.}
+\label{pic:overview}
+\end{center}
+\vskip -0.2in
+\end{figure}
+
+The enormous computational and memory overhead limits the widespread adoption of large-language models (LLMs). Model quantization methods \cite{nagel2021white, huang2024good} is a major approach to alleviate these challenges. Recent studies \cite{zhao2024atom}  on post-training quantization techniques (PTQ) can attain nearly lossless quantization under the W4A4 configuration.
+%, facilitating accelerated computation through the utilization of the INT4 format. 
+However, lower-bit quantization of LLMs remains challenging. Existing methods \cite{zhao2024atom, ashkboos2024quarot} still suffer from the performance collapse issue when the number of bits for both weight and activation is less than 4, as shown in Figure \ref{pic:overview}.
+%Ideally, lower-bit quantization of models can significantly reduce the memory footprint during inference and further enable more efficient inference computation for LLMs. Our research will take this as a starting point.
+
+Most of the PTQ LLM quantization work adopts the round-to-nearest (RTN) method \cite{nagel2021white} as the implementation scheme in practical operations, focusing primarily on how to preprocess the data for RTN quantization. For example,  LLM.int8 \cite{dettmers2022gpt3} and Atom \cite{zhao2024atom} handle outliers with high precision, effectively increasing the numerator of the scaling factor for some key values to reduce quantization error. Another line of works, including SmoothQuant \cite{xiao2023smoothquant}, QuaRot \cite{ashkboos2024quarot}, and DuQuant \cite{lin2024duquant}  smooth the distribution of data to be quantized via matrix rotation. Although these works can achieve satisfactory 4 bit quantization, they struggle to further reduce the quantization bit-width, which implies that the simple RTN quantization method is not sufficient  for very low-bit quantization with high performance. 
+
+%\begin{figure}[t]
+%\vskip 0.2in
+%\begin{center}
+%\centerline{\includegraphics[width=\columnwidth]{pic/err.png}}
+%\caption{The mean squared error (MSE) resulting from quantizing the weights of linear layers using the RTN and our method methods across different bit widths is examined.}
+%\label{pic:quanterr}
+%\end{center}
+%\vskip -0.2in
+%\end{figure}
+
+Another line of works adopt vector quantization technique \cite{liu2024vptq,van2024gptvq}. These approaches quantized the model weights via grouping the weights and assigning the weights in the same group to the same value. Those methods usually yield more accurate quantization models with smaller size, but cannot be speed-up the inference speed, as they have to dequantization the weight to recover float point format before computation.
+
+%accelerated using efficient low-bit arithmetic, since the quantized values obtained by this method are not equally spaced and have to recovery float point value to . Instead, dequantization must be performed before inference, which negates all the speed-up benefits of the quantization method. 
+
+To address these issues, we propose a quantization framework, that can simultaneously achieve small model size, fast computation, and high-quality inferece outputs. It consists of three parts: 1-bit weight quantization with another bit for fine-grain grouping, and $1\times 4 $ bits activation quantization using 4 times 1 bit channel to represent 4 bit quantization. By this way, we are able to compute the inner loop vector product in pure binary operations drastically boosting the inference speed as well as reduce the model size. 
+%
+%1. We define weight quantization as an optimization problem, where the output distribution after quantization should be as consistent as possible with the original model. To improve the performance of the quantized model, we introduce fine-grained grouping and Hessian-weighted distance metrics, thereby replacing low-quality RTN quantization. 2. We will use asymmetric quantization to quantize all activation values in linear layers and KV caches to 4 bits. To achieve more efficient INT1 computation, we will further quantize the INT4 activation values to the 4 $\times$ INT1 format through smooth scaling factors. 3. We will use the Hessian matrix to locate a small number (3\%) of outliers and save the corresponding channels in weights and activations using high precision.
+%
+The main contributions of this work are as follows:
+\begin{itemize}
+\item[$\bullet$] We propose  a  W(1+1)A(1×4) post-training quantization framework, 
+with the boolean operations for the inner-loop multiplication-summation operations. 
+%where weights are quantized to 1 bit with additional bit for fine-grain grouping and activations are quantized to 1 bit with a 4-fold increase in the number of channels. 
+
+%We have extended the boundary of the LLMs PTQ quantization problem to W(1+1)A$(1\times 4)$. Our method uses a novel quantization approach, Fine-Grained Group Hessian-Aware Quantization, which significantly improves model performance under very low-bit quantization, to replace the commonly used RTN quantization method.
+
+\item[$\bullet$]  We present an EM-based algorithm for searching  boolean weight quantization with fine-grouping, noticeably improved the performance compared with the usual RTN approach. % wildly used in other PTQ methods with fast inference speed and smaller model size.% a good performance on W2A4 family quantization test.
+
+%We decompose the activation values of W1A4-quantized LLMs into the 4 $\times$ INT1 format, enabling our method to implement an LLM architecture capable of efficient INT1 computation. The new architecture further improves the performance of the quantized model and significantly enhances computational efficiency compared to the full-precision model.
+
+\item[$\bullet$] %We compare our proposed method with the current state-of-the-art quantization methods. Experimental results show that 
+Our method  outperforms existing PTQ methods for 2 or 1 bit-widths. On the Wikitext2 benchmark, our method achieves perplexities of 8.58 and 8.89 on LLaMA-7B and LLaMA2-7B, respectively, using only the W2A4 quantization setting. This significantly surpasses the existing state-of-the-art methods and is  comparable to the performance of 5.68 and 5.47 achieved by the original full-precision models.
+\end{itemize}
+
+
+% These instructions are for authors submitting papers to *ACL conferences using \LaTeX. They are not self-contained. All authors must follow the general instructions for *ACL proceedings,\footnote{\url{http://acl-org.github.io/ACLPUB/formatting.html}} and this document contains additional instructions for the \LaTeX{} style files.
+
+% The templates include the \LaTeX{} source of this document (\texttt{acl\_latex.tex}),
+% the \LaTeX{} style file used to format it (\texttt{acl.sty}),
+% an ACL bibliography style (\texttt{acl\_natbib.bst}),
+% an example bibliography (\texttt{custom.bib}),
+% and the bibliography for the ACL Anthology (\texttt{anthology.bib}).
+
+\section{Related Works}
+
+% The LLMs has garnered increasing attention with their widespread application. This approach, which reduces the bit-width of model elements without altering the model structure, effectively decreases both the storage and computational overhead of LLMs. Broadly speaking, current quantization efforts for LLMs can be categorized into two methods: Post-Training Quantization (PTQ) and Quantization-Aware Training (QAT). 
+
+% \subsection{Quantization of Large Language Models}
+
+% QAT, through re-training of the quantized model, has led to the proposal of LLM-QAT \cite{liu2023llm}, a data-free distillation method that utilizes samples generated by a pre-trained model to distill and train the quantized model, thereby better preserving the original output distribution. This training method has achieved W4A4 quantization. However, the substantial computational resources required by QAT pose an insurmountable challenge, prompting researchers to focus more on PTQ methods. RPTQ \cite{yuan2023rptq} and Atom \cite{zhao2024atom} employ a channel reordering-based approach, effectively mitigating the impact of inter-channel distance variations in weight and activation matrices on quantization results, achieving W4A4 LLM quantization. Inspired by computational invariance, QuaRot \cite{ashkboos2024quarot}, SpinQuant \cite{liu2024spinquant}, and DuQuant \cite{lin2024duquant} reduce the influence of outliers on quantization results by rotating LLMs without altering their outputs, also achieving W4A4 LLM quantization. Nevertheless, these efforts have been unable to achieve LLM quantization at lower bit-widths.
+
+% \subsection{Binarization of Large Language Models}
+
+Considerable research efforts have been devoted to the low-resource computation of LLMs \cite{dettmers2024qlora,chen2024recoverable}. Existing works have achieved near-lossless quantization at W4A4 through methods such as mixed-precision quantization \cite{zhao2024atom} and outlier smoothing using rotation factors \cite{ashkboos2024quarot, liu2024spinquant}. However, these methods encounter difficulties when attempting to push towards even lower-bit quantization below 4 bits. 
+
+Recently, researchers start to seek  binarization methods \cite{courbariaux2016binarized, qin2022bibert} for LLMs. One line of works are based on  Quantization-Aware Training (QAT) method. For example, BitNet b1.58 \cite{wang2023bitnet}, BitNet a4.8 \cite{wang2024bitnet}, OneBit \cite{xu2024onebit}, and FBI-LLM \cite{ma2024fbi} have designed 1-bit Transformer architectures specifically for LLMs, replacing original linear layers  with specific quantized version. These methods can reduce the quantization bit-width of weights to 1 bit and demonstrate significant advantages over baseline models. However, these QAT methods require substantial computational resources, making it impractical for the quantization of LLMs.
+
+Another line of works  explored the possibility of binarizing LLMs within the PTQ framework. BiLLM \cite{huang2024billm} and STBLLM \cite{dong2024stbllm}, inspired by the distribution characteristics of weight values and the Hessian matrix, adopt binary residual approximations for significant weights and optimal partitioning for group binarization of non-significant weights, which pushes the quantization boundary of LLM weights down to 1 bit. However,  these works neglect the quantization of activation values, which obstructs the computational acceleration of the quantized model and ultimately results in relatively slow inference speed. 
+
+Most recently, people start to explore fully binarized models for both weight and activation. The works, ABQ-LLM \cite{zeng2024abq} and QBB \cite{bulat2024qbb}, propose the idea of decomposing a high-bit matrix into a set of binary matrices for accelerated computation. These methods hold promise for achieving INT1 computational acceleration but are constrained by the limitations of quantization bit-width and performance, preventing further improvements.
+
+%Based on current research on LLM binarization, we believe that weight binarization of LLMs within the PTQ framework is feasible. 
+Compared with state-of-the-art (SOTA) W4A4 quantization efforts, our W(1+1)A(1×4) quantized model can further reduce computational and memory overhead, which further pushes the boundaries of LLM quantization and enriches the research on LLM binarization.
+
+ \begin{figure}[tp]
+\vskip 0.2in
+\begin{center}
+\includegraphics[width=6cm]{pic/method2.png}
+\caption{
+ binarized weight and activation  attention
+%(a) The PTQ quantization framework of our method. (b) The process of our method, where the left side represents the approximate Gaussian distribution of weights in LLMs, and the right side depicts the grouping, clustering, and quantization process of the set of weights to be quantized using our method. (c) BRD residual-quantizes the INT4 values obtained from activation quantization into a 4 × INT1 matrix through equivalent decomposition and smoothing with scaling factors, enabling efficient INT1 computation during the inference process. (d) The reordering and high-precision quantization process for a small proportion (outlier channels=128, 3\%) of outlier values at corresponding positions in both weights and activations.
+\label{pic:method}
+}
+\end{center}
+\vskip -0.2in
+\end{figure}
+
+
+\section{Method}
+In this section, we introduce our binarized weight and activation (BWA) approach, a  paradigm designed to simultaneously accelerate inference speed and reduce memory footprint in large language models. We begin by outlining the architecture, and then describe an EM-based method for computing binarized weights with two-level grouping structure, and conclude by discussing the strategies in these work and  other relevant methods.
+
+
+%Then, we discuss the detailed on the binarization of the fully connect layers with the two-level fine-grained group structure. Next, we show how to compute the binarized weights and fine-grained groups of the FC layers. Finally, we discuss the outliers, optimized boolean implementation of the proposed BWA attention modules. 
+
+\subsection{Binarized weight and activation (BWA) attention}
+
+%our method employs distinct quantization and binarization strategies for weight quantization and activation quantization. It primarily consists of three components: Fine-Grained Group Hessian-Aware Quantization (our method) tailored for 1-bit weight quantization, Binarized Residual Decomposition (DRD) for transforming 4-bit quantized activations into 1-bit computations, and Outlier Handling.
+%
+
+
+%The proposed  binarized weight and activation (BWA) attention change the high-bit operation of the inner matrix-vector product to binary operation with a few high bit operations to make a good trade-off between efficiency and model accuracy.
+%The high-bit operators includes: 1) two-level fine-grain computation groups, 2) special treat of outlier activations. In addition, we use channel-expansion trick to transform a single  channel of 4bit activation to 4 channels, each of which is 1 bit to enable the inner bit operations.  
+
+\paragraph*{Overall structure of BWA attention} Our BWA  framework is  a quantization-aware modification of the standard attention module of a LLAMA-like model.
+
+Following the dataflow of the activations  in Figure \ref{pic:method}, we introduce the overall structure. The input activation is a $C$-dimensional   FP16 vector. After the RMSNorm layer, we quantize the activation first from FP16 to INT4 using the standard Round-To-Nearest (RTN) method, then further transform it into four boolean variables. Next, the boolean activations are fed into a binarized fully-connected layers to compute key (K), query (Q), and value (V) matrices. The inner-loop computation is boolean, but the outputs recovers FP16 for query branch, and INT4 for key and value branches, {\em i.e.,} using 4 bit for KV cache. After the attention, we transform the activation vectors to boolean again so that all FC layer in the subsequent projection operations are also binarized. 
+
+%At the core of quantization, it is the binarization of FC layer, as  cover roughly 90\%  memory bandwidth and computation, and others ( normalization,  attention score) contributes the other 10\%. Therefore, our work majorly focus on the binarization of the FC layer, which is used in   in computing K,Q,V and all projection layers, where the most computational expensive operation is   matrix-vector operations in the inner-loop. 
+
+At the core of quantization task lies the binarization of fully connected (FC) layers, which account for approximately 90\% of memory bandwidth and computation. In contrast, other components such as normalization and attention score matrices contribute to the remaining 10\%. Consequently, our work primarily focuses on the binarization of FC layers, which are utilized in computing K, Q, V matrices, as well as all projection layers. Since the most computationally expensive operation in these layers is the matrix-vector multiplication within the inner loop, we pay most effort to design a computational efficiency FC layer, where the inner-loop only have binary operations.
+
+%It isTherefore, in this work, we pay most effort to design a computational efficiency FC layer, where the inner-loop only have binary operations.
+
+\textbf{Binarized fully-connected layer } %with two-level fine-grained group
+%To alleviate degration of model accurate, we make ??three mix-bits operations. 
+The core modification of the proposed BWA attention module is the binarization of the linear layer. 
+To optimize the tradeoff between model accuracy and efficiency, we introduce a two-level weight grouping strategy for weight binarization, and a binarized decomposition to further quantize a 4 bit activations into four 1 bit boolean variables. Consequently, in the core inner-loop computation of the fully connected layers, only boolean operations are involved, drastically simplifying and boosting the computation. 
+
+%We combine several strategies including channel-wise grouping \cite{??}, element-wise grouping \cite{BiLLM?}, and binary representation of integer activation \cite{ABQ?} to make a good tradeoff between computational efficiency and model accuracy.
+
+Specifically,  a FC layer computes a single token 
+$
+\boldsymbol{y}=\boldsymbol{W} \boldsymbol{x}
+$, where $\boldsymbol{W} \in  \mathbb{R} ^ { {C_{\text{in}}} \times C_{\text{out}} }$, $\mat{x}$ is the $C_{\text{in}}$-dimensional  vector represented as an input token, and $\mat{y}$ is the output token vector. 
+
+
+\textbf{1) Channel-wise grouping   } 
+Both weights and activations have a width dynamical range, which are hard to quantize using the same scaling parameter.
+We sort the input channels by the average activation scales of test samples $\mat{X} $, {\em i.e., } sort according to $\text{diag}(\mat{X}\mat{X}^T)$ in an ascending order. Then, following the sorted order, we group the channels with similar activation scale. 
+In our implementation, we divide the $C_{\text{out}}=4096$ channels into 32 groups. Each group has $B=128$ channels
+%
+\begin{equation} \label{eq:FC}
+\begin{aligned}
+y_j = \sum_{\ell=0}^{\lceil C_{\text{out}}/B \rceil-1 }\sum_{i=0}^{B-1} \boldsymbol{W}_{j,(B\ell +i)} \boldsymbol{x}_{B\ell + i}, \\j=1,2,\ldots,C_{\text{out}}.
+\end{aligned}
+\end{equation}
+%
+Note that channel-wise group is implemented   by a proper permutation of rows and columns of the weight matrix. Therefore, channel-wise grouping does not introduce any dditional computational or memory cost.
+
+
+
+
+\textbf{2) Element-wise grouping} Directly binarization of $\mat{W}$ to 1 bit is not enough resulting severe model degeneration forbidding practical usage, especially combined the target to reduce the activation to 4 bit or lower.
+Similar to BiLLM, we use additional element-level group to further group weight, and quantize them separately.
+
+Define the set $D_{\ell,1} \subseteq \{0,1,2,\ldots,B-1\}$
+, and its complementary $D_{\ell,0}= \{0,1,2,\ldots,B-1\} \setminus D_{\ell,1}$.
+We quantized the two group separately using 1-bit for each weight element
+%
+\begin{equation} \label{eq:bW}
+ \boldsymbol{W}_{j,(B\ell +i)} \approx \hat{\boldsymbol{W}}_{j,(B\ell +i)}  = \alpha_{j,\ell,s} q_{j,(B\ell +i)} + \beta_{j,\ell,s},
+\end{equation}
+for $s=1$ if $i\in D_\ell$ otherwise $s=0$, in which $\alpha_{j,\ell,s}$ and $\beta_{j,\ell,s}$ are two quantization parameters for each fine-grained group. 
+In the standard LLAMA-7B model, each column-wise group contains has 128 channels. They are further categorized into two element-wise group, of which the sizes may not equal. The element-wise group are represented using a bit map. Together another bit $q_{j,i}$ representing weight sign. The weight matrix uses 1 + 1 bit per element. 
+
+This fine-grained level grouping can effectively the accuracy at the expense of increase additional computational cost. On the other hand, with proper usage of bitmap operations, the cost can be suppressed to be marginal. The element-wise grouping has been used in the works \cite{huang2024billm, dong2024stbllm}, we improve this strategy by leveraging EM-based parameter searching with Hessian metric information to determine the optimal weighted split point in Section \ref{sec:3.2}.
+
+
+\textbf{3) Activation binarization.}
+The input activation  is quantized before feeding into the FC layer from FP16 to INT4 using the standard RTN method~\eqref{eq:RTN}. Specifically,  the quantization process of RTN to obtain $\boldsymbol{X}_q$ with $b$ bits is expressed as
+%
+\begin{equation}\label{eq:RTN}
+    \begin{split}
+    &\boldsymbol{X}_q =\text{clamp}(\lfloor \frac{\boldsymbol{X}}{\mu} \rceil+z,0,2^{k}-1),
+    \end{split}
+\end{equation}
+%
+% %
+% \begin{equation}\label{eq:RTN}
+%     \begin{split}
+%     &\boldsymbol{X}_q =\text{clamp}(\lfloor \frac{\boldsymbol{X}}{\mu} +z\rceil,0,2^{k}-1),
+%     \end{split}
+% \end{equation}
+% %
+where $\mu = \frac{\text{max}(\boldsymbol{X})-\text{min}(\boldsymbol{X})}{2^{k}-1}$ is the scaling parameter,$z = -\lfloor \frac{\text{min}(\boldsymbol{X})}{\mu} \rceil$ is the shift parameter. The clamp function denotes restricting the quantization result to the range between $[0,2^{k}-1]$. The notion $\lfloor\rceil$ signifies the nearest rounding operation.
+
+To further binarize the activation, we first quantize the full-precision activation values $\boldsymbol{x}_i$ into 4 bit quantized values $x_{q,i}$, which can be further decomposed into four 1 bit Boolean variables $b_{i,a}$ with $a=0,1,2,3$. In the context of 4-bit quantization, $\hat{\boldsymbol{x}}_i$ represents the dequantized result
+%
+\begin{equation} \label{eq:bA}
+\boldsymbol{x}_i \approx \hat{\boldsymbol{x}}_i = \mu (x_{q,i} + z) = \sum_{a=-1}^3\mu_{a} b_{i,a},
+\end{equation}
+%
+where $\mu_{a} = \frac{2^a}{\sum_{a=0}^{3}2^a} \mu$ for $a=0,1,2,3$ and a special notation of  $\mu_{-1}=\mu z$ and $b_{i,-1}\equiv 1$ for the shift constant. Moreover, we can also relax $\mu_{k}$ as a free quantization parameter to be tuned manually or learn from data. To further enhance the performance of the quantized model, we adopted a scaling factor balancing strategy to minimize the L1 quantization error of activation values. Detailed implementation and analysis are provided in Appendix \ref{sec:binarizedresidualdecomposition}. Note that  as the weight is reordered and grouped, the elements of the input activation vector will be permuted accordingly. %Let the permuted input be $ x_{B\ell + i}$. 
+
+\textbf{4) Binarized FC layer}
+We utilize the commutative property  of summation to make sure the inner multiplication summation is binary, so that the proposed method is actually boosting the computational speed. 
+
+Substituting \eqref{eq:bW} and \eqref{eq:bA}
+\begin{align} \nonumber
+y_j
+&\approx 
+ \sum_{\ell=0}^{\lceil C_{\text{out}}/B \rceil-1 }\sum_{i=0}^{B-1} \Big[
+ \big(\alpha_{j,\ell,s} q_{j,(B\ell +i)} + \beta_{j,\ell,s} \big) %W_{j,(B\ell +i)} 
+ \\ \nonumber
+ &\quad\quad\quad\quad\quad\quad\quad
+ \sum_{a=-1}^3\mu_{\ell,a} b_{(B\ell +i),a} \Big] %x_{B\ell + i} 
+\\ \nonumber
+&=
+\sum_{\ell=0}^{ \lceil C_{\text{in}}/B \rceil -1 }
+ \sum_{a=-1}^{3}
+ \mu_{\ell,a} 
+ \sum_{s=0,1}
+ \\
+&\Big[ 
+ \alpha_{j,\ell,s} v_{j,\ell,s,a} + \beta_{j,\ell,s}  r_{j,\ell,s,a}
+\Big],
+%\label{eq:bFC} 
+\end{align}
+with the bit-wise inner product $v_{j,\ell,s,a} $ and  counting number of bits valued 1
+
+\begin{equation}\label{eq:vr}
+\begin{aligned}
+&v_{j,\ell,s,a} =\sum_{i \in D_{j,\ell,s }} q_{j,(B\ell +i)} b_{(B\ell +i),a},\\& r_{j,\ell,s,a} =\sum_{i \in D_{j,\ell,s} }  b_{(B\ell +i),a}.
+\end{aligned}
+\end{equation}
+Since the above two summation only involves bit variable $q_{j,(B\ell +i)}$, $ b_{(B\ell +i),a}$, and the set $D_{\ell,1}$ and $D_{\ell,2}$ is represented by a bitmap. Therefore,  they can be implemented efficiently by bit-wise XOR/AND and popc operation.
+Specifically, let $e_{j,\ell,a} = q_{j,\ell} \land b_{\ell,a} \nonumber$ with $ q_{j,\ell}=[q_{j,B\ell},q_{j,(B\ell+1)},\ldots,q_{j,(B\ell+B-1)}]$ and $b_{\ell,a}=[b_{j,B\ell},b_{j,(B\ell+1)},\ldots,b_{j,(B\ell+B-1)}]$. Then, $v_{j,\ell,s,a}$, $r_{j,\ell,s,a}$ in  \eqref{eq:vr} can be computed by
+\begin{equation}
+\label{eq:bop}
+\begin{aligned}
+v_{j,\ell,s=0,a}&=\text{ Popc }( e_{j,\ell,a}  \land m_{j,\ell} ), \\
+v_{j,\ell,s=1,a} &= \text{ Popc }( e_{j,\ell,a}  \land ( \lnot  m_{j,\ell} ) ), \\
+r_{j,\ell,s=0,a}&=\text{ Popc }( b_{\ell,a}  \land m_{j,\ell} ), \\
+ r_{j,\ell,s=1,a} &= \text{ Popc }( b_{\ell,a}  \land ( \lnot  m_{j,\ell} ), 
+\end{aligned}
+\end{equation}
+where $m_{j,\ell}\in\{0,1\}^B$ is a bitmap indicting the fine-grain group affiliation with $[m_{j,\ell}]_i=0$ if $i \in D_{j,\ell,0}$, otherwise $m_i=1$.  
+
+The inner loop, which originally be a multiplication-summation operation of 64 numbers, reduces to four bit-wise operations on 128 bits length variables, which can be efficiently implemented on both GPU and CPU.
+
+%The outer loop, which is 32 groups $\times$, $5$ activation channel expansion $\times$ 2-element-wise group, which equals 320 float operations, 10 times smaller than 4096 dimensional vector inner product. [in fact one should count addition 3 times operation overhead, therefore, the boosting is about 10/3=3.333 times boosting, which may not significant compare directly use FP8 or FP4, which has about 4 times boosting.  but we can combine with FP8/FP4, to get faster.]
+%
+%[Experimental test on computational time shows, it reduces about 6 time compared with W8A8, and reduced about 3 times compared with W4A4.]
+
+
+\textbf{5) {Outlier activation } }
+%with higher bits, use the last group as INT-8 representaton, to fit the outlier.
+%The last group are spared to use higher bit (to add)
+In this paper, we trick the last channel-wise group as outlier, and use 8 bit to quantize these channels. It is  hardware-friendly and can  efficiency implemented via reordering the channels \cite{yuan2023rptq, zhao2024atom}. Different from other methods, which usually use more channels for outliers, we only use minimal 1 group, which only contain 128 channels for the outliers (both in activation and weight). This minimizes the outlier overhead to approximately 3\% of the total channels in 8 bit and representing all other normal channels in 1 bit. Experiments for set more  outlier groups are done in Appendix \ref{sec:additionalexperiment}, which can further improve the performance at the expense of costing extra bits.
+
+%We address outliers using a mixed-precision method, where high-bit representations are used for a small portion of outliers, while low-bit representations are employed for the majority of normal values. As proposed in previous works \cite{yuan2023rptq, zhao2024atom}, mixed-precision quantization can achieve hardware-friendly post-quantization model computation efficiency through reordering() , while also optimizing the additional overhead introduced by reordering. Our method will adopt this approach. In our work, by storing only the 128 most prominent outlier channels (approximately 3\% of the total channels) in INT8 and representing all other normal channels in INT1, we achieve high-performance W1A4 quantization. The specific implementation details can be found in Appendix \ref{section:outlier}.
+
+%[add discussion on fast computation, and ABQ.]
+
+\subsection{Weight binarization and parameterization by Fine-Grained Group Hessian-Aware Quantization}\label{sec:3.2}
+In this subsection, we propose an EM-based method to determine the binarized values of the weight matrices and the associated parameters for dequantization.
+
+The weight matrix is quantized according to~\eqref{eq:bW}, where $q_{j,(B\ell+i)}$ represents the binarized weight, and $\alpha_{j,\ell,s}$, $\beta_{j,\ell,s}$ denote the scaling and shifting parameters, respectively, used for dequantization. Furthermore, we also require a bit map matrix of identical dimension to the weight matrix, which serves to determine the fine-group affiliation of each corresponding element.
+
+We start from minimizing the L2 norm of the weight matrix $\mW$, utilizing an approximate Hessian weight as proposed in \cite{NIPS1992_303ed4c6, frantar2022optimal}
+\begin{equation}
+    \mathcal{L}_{\hat{\boldsymbol{W}}} = \Big\Vert \frac{1}{\text{diag}(\boldsymbol{H}^{-1})} (\boldsymbol{W}-\hat{\boldsymbol{W}}) \Big\Vert_{2}^2,
+\end{equation}
+where the Hessian matrix $\mH=\mX\mX^T$ is determined using a validation dataset, encapsulates information about the activation values during the computation of linear layers and gradient information during back propagation.
+
+In our binarized parameterization \eqref{eq:bW}, each channel (indexed by $j$) and each channel-wise group (indexed by $\ell$) are parameterized independently.  Without loss of generality, we only focus on a single channel-wise group, which has $B$ weight elements $w_i$, $i\in{0,1,\ldots, B-1}$. 
+The binary representation of $W$ with a binary element-wise group can at most have four different float-point values. Therefore, 
+the quantization problem boils down to a 1-D clustering problem to determine 4 clusters, centered at $\hat{w}(0,0)$,  $\hat{w}(0,1)$,  $\hat{w}(1,0)$,  $\hat{w}(1,1)$. Formally, for each group, we solve the following minimization problem
+%For the sake of simplicity, we omit $j$ and $\ell$ 
+\begin{equation} \label{con:em_objective}
+\mathop{\min}_{\mat{s}, \mat{q} \in \{0,1 \}^{B} ,\hat{\mat{w}} \in {\mathbb{R}^4} } \sum_{i=0}^{B-1} \big(w_i - \hat{w}(s_i,q_i) \big)^2
+/ {\text{diag}(\boldsymbol{H}^{-1})_{i}} \; ,
+\end{equation}
+where $\mat{s}$,  $\mat{q} $ represents  the fine-group affiliation and the binary weight value respectively.
+Knowing the four values of $\hat{\mat{w} }$, one can recover the scaling and shifting parameters $\alpha_{j,\ell,s}$ and $\beta_{j,\ell,s}$ by the method of undetermined coefficients formalized as a set of 4-D linear equations.
+
+We implement a revised EM algorithm to solve the above optimization problem, as shown in Algorithm \ref{alg:GHQframework}, The detailed steps are as follows:
+
+\textbf{E-step:} Given the centroids $\hat{w}$, calculate the weighted distances from all weight elements $w$ in the current layer to each centroid, classify $w$ into the nearest class $C$, and determine the grouping accordingly, ensuring that the loss value in Equation (\ref{con:em_objective}) is minimized.
+
+\textbf{M-step:} Given the grouping $D$ and the centroid class $C$ to which each weight element $w$ belongs, determine the $\mu$ centroid value that minimizes the loss in Equation (\ref{con:em_objective}) under the current grouping and centroid assignment.
+
+In practical operation, the execution of the EM algorithm resembles a one-dimensional K-means clustering process. Additionally, to reduce the quantization error of the model, we incorporate the block compensation strategy from the GPTQ \cite{frantar2022gptq} framework into the quantization process. We conduct the update process in steps according to the block size set in GPTQ, with error compensation inserted between each step. This approach further reduces the overall quantization error of the model.
+
+\begin{algorithm}[tb]
+   \caption{Main Framework of our method}
+   \label{alg:GHQframework}
+\begin{algorithmic}[1]
+   \REQUIRE ~~\\
+   \quad $\textbf{W}\in\mathbb{R}^{C_{out}\times C_{in}}$, weight matrix\\
+   \quad $\textbf{X}\in\mathbb{R}^{T\times C_{in}}$, calibration data\\
+   \quad $B$, block size \\
+   \quad $K$, outliers keep in INT8 \\
+   \quad $iters$, EM steps
+   \ENSURE ~~\\
+   \quad $\textbf{B}$, weights after dequantization\\
+   \quad $\textbf{D}$, fine-grained group information\\
+   \STATE $\textbf{W} = \text{reorder}(\textbf{W}, \text{diag}(\textbf{X}\textbf{X}^{T}))$ 
+   \STATE $\textbf{H} = 2\textbf{X}\textbf{X}^{T}$ \COMMENT{Hessian matrix}
+   \STATE $\textbf{H}^{c}=\text{Cholesky}((\textbf{H}+\lambda\textbf{I})^{-1})$
+   \STATE $\textbf{B} = 0_{C_{in}\times C_{out}}$
+   \FOR{$i=0,B,2B,...,C_{out}-K-B$}
+   \STATE $\textbf{W}^{p} = \textbf{W}_{:,i:i+B}$
+   \STATE $\textbf{H}^{cp} = \text{diag}(\textbf{H}^{c}_{i:i+B,i:i+B})$
+   \STATE $\textbf{C} = \text{init\_centers}(\textbf{W}^{p}, \textbf{H}^{cp})$
+   \FOR{$j=1$ {\bfseries to} $iters$}
+   \STATE $\textbf{D}=\text{get\_groups}(\textbf{W}^{p}, \textbf{H}^{cp}, \textbf{C})$ \COMMENT{E-step}
+   \STATE $\textbf{I}=\text{get\_clusters}(\textbf{W}^{p}, \textbf{H}^{cp}, \textbf{C}, \textbf{D})$ \COMMENT{M-step}
+   \STATE $\textbf{C} = \text{update\_centers}(\textbf{W}^{p}, \textbf{H}^{cp}, \textbf{I}, \textbf{D})$ \COMMENT{M-step}
+   \ENDFOR
+   \STATE $\textbf{B}_{:,i:i+B} = \text{binary}(\textbf{W}^{p}, \textbf{C}, \textbf{I}, \textbf{D})$ 
+   \STATE $\textbf{E} = \frac{(\textbf{W}^{p} - \textbf{B})}{\textbf{H}^{cp}}$
+   \STATE $\textbf{W}_{:,i+B:C_{out}-K} = \textbf{W}_{:,i+B:C_{out}-K} - \textbf{E}\cdot\textbf{H}^{c}_{i:i+B,i+B:}$
+   \ENDFOR
+   \STATE $\textbf{B}_{:,C_{out}-K:} = \text{quant\_int8}(\textbf{W}_{:,C_{out}-K:})$
+   \STATE $\textbf{Return}\;\textbf{B}, \textbf{D}$
+   % \REPEAT
+   % \STATE Initialize $noChange = true$.
+   % \FOR{$i=1$ {\bfseries to} $m-1$}
+   % \IF{$x_i > x_{i+1}$}
+   % \STATE Swap $x_i$ and $x_{i+1}$
+   % \STATE $noChange = false$
+   % \ENDIF
+   % \ENDFOR
+   % \UNTIL{$noChange$ is $true$}
+\end{algorithmic}
+\end{algorithm}
+
+
+\subsection{Remarks on quantization strategies}
+We provide additional discussion on the quantization strategies employed in our approach, comparing them to existing methods such as the  RTN quantization, vector quantization for weight quantization, and a recent work on binarized residual decomposition for activation quantization.
+
+
+\textbf{RTN quantization v.s. fine-grained group binary weight} 
+In our method, we utilize 1 bit to store binary weights and an additional 1 bit to represent element-wise group affiliation, effectively using 2 bit of information. It enables each weight element to take on four distinct values. In contrast to the RTN quantization method widely used in other post-training quantization (PTQ) methods, where dequantized values are equally spaced, our model allows the four values to be chosen arbitrarily, which is optimized by the proposed EM-based algorithm.
+
+
+\textbf{Vector quantization v.s. fine-group binary weight}
+The optimization process for dequantization parameters in our approach is similar to that employed in vector-quantization-based methods \cite{frantar2022gptq, van2024gptvq}, where $2^n$ floating-point values are stored as representative values for $n$ bit quantization. In these approaches, dequantization must be performed before computing the vector inner product. In contrast, our method further parameterizes the representatives using binary weights and fine-grained group bits, along with floating-point scaling and shift parameters. This enables us to compute the vector inner product using pure Boolean operations as shown in \eqref{eq:bop}, resulting in a significant boost in computational speed. The details of quantization and dequantization after EM Algorithm are shown in Appendix \ref{sec:qanddq}.
+
+
+\textbf{Binarized residual decomposition  and  $1\times 4$ bit representation of activation} 
+
+The work \cite{zeng2024abq}  explored the approach of transforming arbitrary integer weight and activation WxAa into $xa \; \times$ W1A1 to achieve computational acceleration. It make use of bit operation to computation inner-loop vector product, but the original work can not get good below W4A4. On the other hand, the expansion of high bits weight and activation usually result heavy over head, as the number of channel vectors (relates to memory bandwidth) roughly from $(x+a)$ bits to $(xa)$ bits. In this work, we manage to reduce W(1+1)A(1×4), together with bitmap operation on the fine-grain group, the over-head cost is marginal.
+
+
+
+\section{Experiments} 
+
+\begin{table*}[h!]
+\caption{Perplexity($\downarrow$) and Zero-shot QA accuracy($\uparrow$) results under the W4A4 and W2A4 settings on LLAMA1-7B and LLAMA2-7B. "FP16" denotes the performance of the original model represented in FLOAT16 format, with the best quantization performance highlighted in bold. The experimental results on the 13B model are presented in Table \ref{tab:13bppl}, and Table \ref{tab:13bacc}.}
+\label{tab:llama7b}
+\vskip 0.15in
+\begin{tiny}
+\begin{center}
+\begin{tabular}{cclcccccccccc}
+\toprule
+\textbf{Model} & \textbf{Bits} & \textbf{Method} & \textbf{Wiki.}$\downarrow$ & \textbf{PTB}$\downarrow$ & \textbf{C4$\downarrow$} & \textbf{PIQA}$\uparrow$ & \textbf{ARC-E}$\uparrow$ & \textbf{ARC-C}$\uparrow$ & \textbf{BoolQ}$\uparrow$ & \textbf{Hella.}$\uparrow$ & \textbf{Wino.}$\uparrow$ & \textbf{Avg.}$\uparrow$ \\
+\midrule
+\multirow{7}{*}{\textbf{\makecell{LLAMA1\\-7B}}} & FP16 & - & 5.68 & 27.34 & 7.08 & 77.37 & 52.48 & 41.38 & 73.06 & 73.00 & 67.01 & 64.05 \\
+\cline{2-13}
+& \multirow{2}{*}{W4A4} & QuaRot & 6.41 & 49.73 & 8.43 & 74.81 & 50.13 & 38.74 & 70.98 &  68.80 & 61.56 & 61.01 \\
+& & Atom & 6.30 & 30.28 & 7.98 & 75.35 & 51.60 & 36.69 & 70.86 & 67.27 & 64.33 & 62.21 \\
+\cline{2-13}
+& \multirow{2}{*}{W2A4} & QuaRot & 14.39 & 222.95 & 27.70 & 59.52 & 37.88 & 26.62 & 62.20 & 41.56 & 54.62 & 47.07 \\
+& & Atom & 16.65 & 298.78 & 33.87 & 57.24 & 35.23 & 26.11 & 53.98 & 36.77 & 50.51 & 43.31 \\
+\cline{2-13}
+& W(1+1)A16 & BiLLM & 35.04 & 421.27 & 39.59 & 61.20 & 36.00 & 25.70 & 62.70 & 36.80 & 51.10 & 45.58 \\
+\cline{2-13}
+& W(1+1)A4 & BiLLM & 18304 & 17152 & 20736 & 50.05 & 25.38 & 26.54 & 49.63 & 26.05 & 49.49 & 37.86 \\
+\cline{2-13}
+ & W(1+1)A(1×4)&\cellcolor{lightgray!40}\textbf{Ours} &\cellcolor{lightgray!40} \textbf{8.58} &\cellcolor{lightgray!40} \textbf{76.09} &\cellcolor{lightgray!40} \textbf{12.27} &\cellcolor{lightgray!40} \textbf{68.88} &\cellcolor{lightgray!40} \textbf{45.03} &\cellcolor{lightgray!40} \textbf{30.89} &\cellcolor{lightgray!40} \textbf{69.63} &\cellcolor{lightgray!40} \textbf{55.41} &\cellcolor{lightgray!40} \textbf{59.35} &\cellcolor{lightgray!40} \textbf{54.87} \\
+\hline
+\multirow{7}{*}{\textbf{\makecell{LLAMA2\\-7B}}} & FP16 & - & 5.47 & 22.51 & 6.97 & 76.93 & 53.58 & 40.53 & 71.07 & 72.96 & 67.17 & 63.71 \\
+\cline{2-13}
+& \multirow{2}{*}{W4A4} & QuaRot & 6.32 & 71.21 & 8.67 & 74.32 & 51.60 & 38.23 & 68.41 & 69.24 & 61.56 & 60.89 \\
+& & Atom & 6.18 & 27.94 & 8.05 & 75.24 & 52.74 & 37.12 & 71.16 & 67.89 & 63.93 & 62.58 \\
+\cline{2-13}
+& \multirow{2}{*}{W2A4} & QuaRot & 49.98 & 571.22 & 80.14 & 54.41 & 28.45 & 23.21 & 57.89 & 28.57 & 48.15 & 40.11 \\
+& & Atom & 19.49 & 508.82 & 39.85 & 56.69 & 32.32 & 23.21 & 58.53 & 35.74 & 49.49 & 42.66 \\
+\cline{2-13}
+& W(1+1)A16 & BiLLM & 32.48 & 3877.38 & 40.52 & 60.60 & 36.20 & 24.40 & 61.80 & 34.80 & 52.40 & 45.03 \\
+\cline{2-13}
+& W(1+1)A4& BiLLM & 16128 & 17152 & 15168 & 50.22 & 26.30 & 27.90 & 45.23 & 26.10 & 49.88 & 37.61 \\
+\cline{2-13}
+ & W(1+1)A(1×4)&\cellcolor{lightgray!40}\textbf{Ours} &\cellcolor{lightgray!40} \textbf{8.89} &\cellcolor{lightgray!40} \textbf{69.46} &\cellcolor{lightgray!40} \textbf{12.74} &\cellcolor{lightgray!40} \textbf{68.72} &\cellcolor{lightgray!40} \textbf{46.13} &\cellcolor{lightgray!40} \textbf{30.55} &\cellcolor{lightgray!40} \textbf{66.12} &\cellcolor{lightgray!40} \textbf{55.76} &\cellcolor{lightgray!40} \textbf{58.01} &\cellcolor{lightgray!40} \textbf{54.22} \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{tiny}
+\vskip -0.1in
+\end{table*}
+
+\begin{table*}[h!]
+\caption{Perplexity($\downarrow$) and Zero-shot QA accuracy($\uparrow$) results under the W4A4 and W2A4 settings on Vicuna family. "FP16" denotes the performance of the original model represented in FLOAT16 format, with the best quantization performance highlighted in bold.}
+\label{tab:vicuna}
+\vskip 0.15in
+\begin{tiny}
+\begin{center}
+\begin{tabular}{cclcccccccccc}
+\toprule
+\textbf{Model} & \textbf{Bits} & \textbf{Method} & \textbf{Wiki.}$\downarrow$ & \textbf{PTB}$\downarrow$ & \textbf{C4$\downarrow$} & \textbf{PIQA}$\uparrow$ & \textbf{ARC-E}$\uparrow$ & \textbf{ARC-C}$\uparrow$ & \textbf{BoolQ}$\uparrow$ & \textbf{Hella.}$\uparrow$ & \textbf{Wino.}$\uparrow$ & \textbf{Avg.}$\uparrow$ \\
+\midrule
+\multirow{6}{*}{\textbf{\makecell{Vicuna\\-v1.5-7B}}} & FP16 & - & 6.78 & 26.78 & 8.55 & 77.80 & 56.06 & 39.93 & 75.69 & 71.06 & 67.80 & 64.72 \\
+\cline{2-13}
+& \multirow{2}{*}{W4A4} & QuaRot & 7.80 & 52.44 & 10.87 & 73.67 & 53.20 & 37.71 & 72.45 & 67.66 & 60.93 & 62.12 \\
+& & Atom & 7.22 & 31.75 & 9.36 & 75.14 & 55.60 & 37.63 & 77.25 & 67.08 & 64.40 & 64.42 \\
+\cline{2-13}
+& \multirow{2}{*}{W2A4} & QuaRot & 39.51 & 226.50 & 65.17 & 55.66 & 33.38 & 22.75 & 62.08 & 31.71 & 50.51 & 44.03 \\
+& & Atom & 15.96 & 107.68 & 25.13 & 56.64 & 31.90 & 29.61 & 64.07 & 46.30 & 55.33 & 47.31 \\
+\cline{2-13}
+ & W(1+1)A(1×4)&\cellcolor{lightgray!40}\textbf{Ours} &\cellcolor{lightgray!40} \textbf{9.51} &\cellcolor{lightgray!40} \textbf{45.61} &\cellcolor{lightgray!40} \textbf{13.35} &\cellcolor{lightgray!40} \textbf{69.97} &\cellcolor{lightgray!40} \textbf{50.00} &\cellcolor{lightgray!40} \textbf{33.45} &\cellcolor{lightgray!40} \textbf{71.96} &\cellcolor{lightgray!40} \textbf{57.81} &\cellcolor{lightgray!40} \textbf{59.43} &\cellcolor{lightgray!40} \textbf{57.10} \\
+\hline
+\multirow{6}{*}{\textbf{\makecell{Vicuna\\-v1.5-13B}}} & FP16 & - & 5.95 & 25.15 & 7.78 & 78.40 & 56.44 & 44.80 & 76.51 & 74.63 & 69.06 & 66.64 \\
+\cline{2-13}
+& \multirow{2}{*}{W4A4} & QuaRot & 6.81 & 54.16 & 9.64 & 74.81 & 51.43 & 40.53 & 70.73 & 70.96 & 62.12 & 62.51 \\
+& & Atom & 6.32 & 27.64 & 8.25 & 76.44 & 54.67 & 43.34 & 74.83 & 72.07 & 66.46 & 65.37 \\
+\cline{2-13}
+& \multirow{2}{*}{W2A4} & QuaRot & 18.32 & 273.86 & 37.86 & 56.69 & 36.49 & 26.11 & 62.42 & 38.40 & 53.59 & 45.54 \\
+& & Atom & 19.84 & 174.63 & 36.39 & 54.95 & 34.13 & 25.68 & 61.74 & 37.55 & 52.17 & 44.37 \\
+\cline{2-13}
+ & W(1+1)A(1×4)&\cellcolor{lightgray!40}\textbf{Ours} &\cellcolor{lightgray!40} \textbf{7.91} &\cellcolor{lightgray!40} \textbf{49.71} &\cellcolor{lightgray!40} \textbf{11.45} &\cellcolor{lightgray!40} \textbf{71.44} &\cellcolor{lightgray!40} \textbf{52.36} &\cellcolor{lightgray!40} \textbf{38.65} &\cellcolor{lightgray!40} \textbf{68.93} &\cellcolor{lightgray!40} \textbf{62.34} &\cellcolor{lightgray!40} \textbf{62.35} &\cellcolor{lightgray!40} \textbf{59.35} \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{tiny}
+\vskip -0.1in
+\end{table*}
+
+\begin{table*}[h!]
+\caption{Massive Multitask Language Understanding (MMLU) results (\%) under the W2A4 settings on LLAMA1-7B. "FP16" denotes the performance of the original model represented in FLOAT16 format, with the best quantization performance highlighted in bold.}
+\label{tab:mmlu}
+\vskip 0.15in
+\begin{scriptsize}
+\begin{center}
+\begin{tabular}{cclccccc}
+\toprule
+\textbf{Model} & \textbf{Bits} & \textbf{Method} & \textbf{MMLU-STEM}$\uparrow$ & \textbf{MMLU-humanities}$\uparrow$ & \textbf{MMLU-social science}$\uparrow$ & \textbf{MMLU-others}$\uparrow$ & \textbf{Avg.}$\uparrow$ \\
+\midrule
+\multirow{3}{*}{\textbf{\makecell{LLAMA1\\-7B}}} & FP16 & - & 30.9 & 33.2 & 37.9 & 37.9 & 34.8 \\
+\cline{2-8}
+& W2A4 & Atom & 25.6 & 24.0 & 23.6 & 27.6 & 25.1 \\
+\cline{2-8}
+ & W(1+1)A(1×4)&\cellcolor{lightgray!40}\textbf{Ours} &\cellcolor{lightgray!40} \textbf{29.4} &\cellcolor{lightgray!40} \textbf{26.0} &\cellcolor{lightgray!40} \textbf{30.5} &\cellcolor{lightgray!40} \textbf{27.2} &\cellcolor{lightgray!40} \textbf{28.0} \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{scriptsize}
+\vskip -0.1in
+\end{table*}
+
+
+\textbf{Setup.} We implemented our method on the PyTorch \cite{paszke2019pytorch} framework, where all linear layer weights in the original model are quantized to 1+1 bit, and input activations of all linear layers are quantized to 1×4 bits. For weights, we adopt per-channel asymmetric quantization with a clipping ratio set to 1.0 across all experiments, utilizing the GPTQ quantization framework to compensate for quantization errors. For activations, we employ per-token asymmetric quantization with a clipping ratio of 1.0. To optimize performance, we use RTN for dynamic quantization of the activation matrix. For KV caches, we uniformly apply 4 bits quantization to store and load. The quantization group size is 128, and the number of outlier channels is 128 (approximately 3\% of all channels). We use 128 random samples from the WikiText2 \cite{merity2016pointer} training set as the calibration dataset, with a sequence length of 2048. The experiments related to the 7B model were conducted on a single NVIDIA GeForce RTX 3090 GPU, while the experiments involving the 13B model and acceleration efficiency were carried out on a single NVIDIA GeForce RTX A6000 GPU. All experiments were conducted more than three times, and the average values were recorded.
+
+\textbf{Models and Datasets.} We apply our method to the open-source LLAMA1 (7B, 13B) \cite{touvron2023llama}, LLAMA2 (7B, 13B) \cite{touvron2023llama2}, and Vicuna (7B, 13B) \cite{chiang2023vicuna} models and evaluate their performance on language generation, commonsense QA, and language understanding tasks. The primary metric for language generation tasks is perplexity, assessed on datasets including WikiText2, PTB \cite{marcus1994penn}, and C4 \cite{raffel2020exploring}. For commonsense QA tasks, the main metric is zero-shot accuracy, evaluated on datasets such as PIQA \cite{bisk2020piqa}, ARC \cite{clark2018think}, BoolQ \cite{clark2019boolq}, HellaSwag \cite{zellers2019hellaswag}, and WinoGrande \cite{sakaguchi2021winogrande}. Except for the C4 dataset, where we randomly select 256 samples of length 2048 from the test set for evaluation, we utilize the entire test set portion of these datasets for our testing. For language understanding tasks, we mainly tested our method on the Massive Multitask Language Understanding (MMLU) \cite{hendrycks2020measuring} benchmark.
+
+\textbf{Baseline.} We compare our approach with state-of-the-art (SOTA) PTQ methods for weights and activations. Since few existing methods explore the W2A4 quantization setting, we implement W2A4 quantization for all compared methods to ensure fairness before evaluation. Our main baselines include Atom \cite{zhao2024atom}, QuaRot \cite{ashkboos2024quarot}, and BiLLM \cite{huang2024billm}. Atom and QuaRot are SOTA methods under the W4A4 quantization setting, while BiLLM is the SOTA for the W(1+1)A16 quantization setting.
+
+\subsection{Main Results}
+
+\textbf{Language Generation Tasks.} We assess the perplexity of our method on language generation tasks and conduct a fair comparison with existing SOTA methods. As shown in Table \ref{tab:llama7b} and Table \ref{tab:vicuna}, Atom and QuaRot, as SOTA methods under the W4A4 setting, experience significant performance drops under the W2A4 setting. In contrast, our method significantly outperforms these methods on all datasets under the W(1+1)A(1×4) setting which is equivalent to W2A4, and our method's perplexity evan approaches that of the FP16 model. It is noteworthy that BiLLM also utilizes an additional 1 bit to store extra fine-grained grouping information, thus we consider it as a W(1+1)A16 approach. As a similar method that employs fine-grained grouping like our method, its performance under the W(1+1)A16 configuration is significantly outperformed by our method with the W(1+1)A(1×4) setting. Furthermore, when its activation values are quantized to 4 bits, the performance of BiLLM rapidly deteriorates.
+
+% Notably, we restrict the calibration dataset used by all quantization methods to 128 samples randomly sampled from the WikiText2 training set. Therefore, the perplexity of these methods on PTB and C4 also reflects the generalization capability of the quantized models to some extent.
+
+\textbf{Zero-Shot Tasks.} We also evaluate our method on six important zero-shot tasks. Table \ref{tab:llama7b} and Table \ref{tab:vicuna} presents the comparison results between our method and the baselines. our method significantly outperforms existing methods under the W2A4 quantization setting and demonstrates stable accuracy, approaching the performance of the FP16 model.
+
+\textbf{Language Understanding Tasks.} We simultaneously evaluated the language understanding performance of our quantization method across 47 distinct subdomains of downstream tasks in the MMLU benchmark. Categorized performance reports in Table \ref{tab:mmlu} demonstrate that our approach surpasses existing SOTA quantization solutions while approaching the capabilities of the full-precision LLAMA1-7B model.
+
+\subsection{Performance Analysis}
+
+\begin{figure}[t]
+\vskip 0.2in
+\begin{center}
+\centerline{\includegraphics[width=\columnwidth]{pic/times_new.png}}
+\caption{A comparison of the time cost between the W(1+1)A(1×4) kernel and the INT4, INT8 kernels of CUTLASS for matrix multiplication on the A6000. More results are presented in Figure \ref{pic:speed_full}.}
+\label{pic:times}
+\end{center}
+\vskip -0.2in
+\end{figure}
+
+\begin{table*}[htb]
+\caption{Ablation experiments on the effects of Minimum distance quantization (EM) and fine-grained group, with all experimental results based on LLAMA1-7B and a group size of 128.}
+\label{tab:ablationofemandgroup}
+\vskip 0.15in
+\begin{center}
+\begin{footnotesize}
+\begin{tabular}{cc|cc}
+\toprule
+\textbf{Minimum distance quantization}& \textbf{Fine-grained group} & \textbf{Wiki. PPL}$\downarrow$ & \textbf{Avg. Accuracy}$\uparrow$\\
+\midrule
+\XSolidBrush & \XSolidBrush & 6348.82 & 36.44 \\
+\checkmark & \XSolidBrush & 126.89 & 36.00 \\
+\XSolidBrush & \checkmark & 16.65 & 43.31 \\
+\checkmark & \checkmark & 8.58 & 54.87 \\
+\bottomrule
+\end{tabular}
+\end{footnotesize}
+\end{center}
+\vskip -0.1in
+\end{table*}
+
+
+\begin{table}[htb]
+\caption{Ablation experiments on the effects of different quantized components used in our method, with all experimental results based on LLAMA1-7B and a group size of 128.}
+\label{tab:ablation}
+\vskip 0.15in
+\begin{center}
+\begin{footnotesize}
+\begin{tabular}{ll}
+\toprule
+\textbf{Quantization Method}& \textbf{Wiki.} $\downarrow$ \\
+\midrule
+LLAMA-7B FP16    & 5.68 \\
+\hline
+W1A4 GPTQ (Group size 128) & 216713 \\
++ Keep 128 outlier channels in INT8 & 6749 \\
++ Minimum distance quantization  & 126.89 \\
++ Fine-grained group, W(1+1)   & 8.69 \\
++ Hessian-weighted distance metric    & 8.65 \\
++ Binarized Residual Decomposition, A(1×4)    & 8.58 \\
+\bottomrule
+\end{tabular}
+\end{footnotesize}
+\end{center}
+\vskip -0.1in
+\end{table}
+
+
+\textbf{Speedup.} To evaluate the inference acceleration provided by our method, we adopt the kernel implementation from ABQ-LLM \cite{zeng2024abq}, which supports decomposing arbitrary-dimensional WxAx operations into multiple W1A1 computations and leverages the acceleration effect of INT1 multiplication for significant speedup in matrix multiplication. We test the speedup of our method under the W(1+1)A(1×4) setting on an A6000 compared to different bit-width settings supported by CUTLASS, such as W8A8 and W4A4. Because the weights actually involved in the computations in our method are 1 bit, with an additional 1 bit solely used for storing fine-grained grouping information, we consider our method as a quantization method that can be viewed as a decomposition from W2A4 downwards in terms of computational acceleration comparison. As shown in Figure \ref{pic:times}, in terms of single-layer matrix computations, our method exhibits a more substantial speedup in comparison to other bit-width settings, surpassing the kernel acceleration of CUTLASS by a factor of 3 in matrix computations. This demonstrates that the approach of using INT1 for acceleration in our method can fully leverage the speedup benefits of low-bit computations. Moreover, since both the weights and activations in our method are quantized to very low bit-widths, the additional computational overhead introduced by the decomposition does not significantly impact the gains achieved through INT1 computation.
+
+
+\subsection{Ablation Studies}
+
+
+To evaluate the effectiveness of different quantization modules in our method, we compared the accuracy gains or losses among various quantization techniques employed within our method. The results presented in Table \ref{tab:ablation} demonstrate that outlier handling, Minimum distance quantization, and fine-grained grouping, as the basic processing schemes in our method. Each step significantly enhances the performance of the quantized model, effectively mitigating the performance collapse issue observed in the W1A4 quantized model. The introduction of the Hessian-weighted distance metric and binarized residual decomposition further boosts the quantized model's performance. Although numerically, the improvements in perplexity brought about by these two methods are not substantial, this is because the previous enhancements have already pushed the performance metrics close to those of the original model, leaving limited room for further improvement. Theoretically, the Hessian-weighted distance metric reveals a measure of weight importance, while the binarized residual decomposition elucidates the direction of performance enhancement after binarization decomposition.
+
+\section{Limitations}
+
+Although our our method can achieve fully binarized computation to reduce computational overhead during inference, a trade-off must be made regarding the accuracy of the quantized model. Consequently, we need to utilize additional bits to store the information of the quantized matrices, with the actual storage bits for weights and activations equivalent to 2 bits and 4 bits, respectively. This implies that our model has not been compressed to the theoretical extreme of a boolean model, leaving room for further improvement. Meanwhile, although the performance of our our method across various evaluation tasks is close to that of the pre-quantized model, it is not truly lossless quantization. This loss indicates that the quantized model has not fully restored the representational capacity of the original model. In the future, we consider employing methods that integrate quantization-aware training to further enhance the efficiency and performance of our method.
+% \section{Engines}
+
+% To produce a PDF file, pdf\LaTeX{} is strongly recommended (over original \LaTeX{} plus dvips+ps2pdf or dvipdf). Xe\LaTeX{} also produces PDF files, and is especially suitable for text in non-Latin scripts.
+
+% \section{Preamble}
+
+% The first line of the file must be
+% \begin{quote}
+% \begin{verbatim}
+% \documentclass[11pt]{article}
+% \end{verbatim}
+% \end{quote}
+
+% To load the style file in the review version:
+% \begin{quote}
+% \begin{verbatim}
+% \usepackage[review]{acl}
+% \end{verbatim}
+% \end{quote}
+% For the final version, omit the \verb|review| option:
+% \begin{quote}
+% \begin{verbatim}
+% \usepackage{acl}
+% \end{verbatim}
+% \end{quote}
+
+% To use Times Roman, put the following in the preamble:
+% \begin{quote}
+% \begin{verbatim}
+% \usepackage{times}
+% \end{verbatim}
+% \end{quote}
+% (Alternatives like txfonts or newtx are also acceptable.)
+
+% Please see the \LaTeX{} source of this document for comments on other packages that may be useful.
+
+% Set the title and author using \verb|\title| and \verb|\author|. Within the author list, format multiple authors using \verb|\and| and \verb|\And| and \verb|\AND|; please see the \LaTeX{} source for examples.
+
+% By default, the box containing the title and author names is set to the minimum of 5 cm. If you need more space, include the following in the preamble:
+% \begin{quote}
+% \begin{verbatim}
+% \setlength\titlebox{<dim>}
+% \end{verbatim}
+% \end{quote}
+% where \verb|<dim>| is replaced with a length. Do not set this length smaller than 5 cm.
+
+% \section{Document Body}
+
+% \subsection{Footnotes}
+
+% Footnotes are inserted with the \verb|\footnote| command.\footnote{This is a footnote.}
+
+% \subsection{Tables and figures}
+
+% See Table~\ref{tab:accents} for an example of a table and its caption.
+% \textbf{Do not override the default caption sizes.}
+
+% \begin{table}
+%   \centering
+%   \begin{tabular}{lc}
+%     \hline
+%     \textbf{Command} & \textbf{Output} \\
+%     \hline
+%     \verb|{\"a}|     & {\"a}           \\
+%     \verb|{\^e}|     & {\^e}           \\
+%     \verb|{\`i}|     & {\`i}           \\
+%     \verb|{\.I}|     & {\.I}           \\
+%     \verb|{\o}|      & {\o}            \\
+%     \verb|{\'u}|     & {\'u}           \\
+%     \verb|{\aa}|     & {\aa}           \\\hline
+%   \end{tabular}
+%   \begin{tabular}{lc}
+%     \hline
+%     \textbf{Command} & \textbf{Output} \\
+%     \hline
+%     \verb|{\c c}|    & {\c c}          \\
+%     \verb|{\u g}|    & {\u g}          \\
+%     \verb|{\l}|      & {\l}            \\
+%     \verb|{\~n}|     & {\~n}           \\
+%     \verb|{\H o}|    & {\H o}          \\
+%     \verb|{\v r}|    & {\v r}          \\
+%     \verb|{\ss}|     & {\ss}           \\
+%     \hline
+%   \end{tabular}
+%   \caption{Example commands for accented characters, to be used in, \emph{e.g.}, Bib\TeX{} entries.}
+%   \label{tab:accents}
+% \end{table}
+
+% As much as possible, fonts in figures should conform
+% to the document fonts. See Figure~\ref{fig:experiments} for an example of a figure and its caption.
+
+% Using the \verb|graphicx| package graphics files can be included within figure
+% environment at an appropriate point within the text.
+% The \verb|graphicx| package supports various optional arguments to control the
+% appearance of the figure.
+% You must include it explicitly in the \LaTeX{} preamble (after the
+% \verb|\documentclass| declaration and before \verb|\begin{document}|) using
+% \verb|\usepackage{graphicx}|.
+
+% \begin{figure}[t]
+%   \includegraphics[width=\columnwidth]{example-image-golden}
+%   \caption{A figure with a caption that runs for more than one line.
+%     Example image is usually available through the \texttt{mwe} package
+%     without even mentioning it in the preamble.}
+%   \label{fig:experiments}
+% \end{figure}
+
+% \begin{figure*}[t]
+%   \includegraphics[width=0.48\linewidth]{example-image-a} \hfill
+%   \includegraphics[width=0.48\linewidth]{example-image-b}
+%   \caption {A minimal working example to demonstrate how to place
+%     two images side-by-side.}
+% \end{figure*}
+
+% \subsection{Hyperlinks}
+
+% Users of older versions of \LaTeX{} may encounter the following error during compilation:
+% \begin{quote}
+% \verb|\pdfendlink| ended up in different nesting level than \verb|\pdfstartlink|.
+% \end{quote}
+% This happens when pdf\LaTeX{} is used and a citation splits across a page boundary. The best way to fix this is to upgrade \LaTeX{} to 2018-12-01 or later.
+
+% \subsection{Citations}
+
+% \begin{table*}
+%   \centering
+%   \begin{tabular}{lll}
+%     \hline
+%     \textbf{Output}           & \textbf{natbib command} & \textbf{ACL only command} \\
+%     \hline
+%     \citep{Gusfield:97}       & \verb|\citep|           &                           \\
+%     \citealp{Gusfield:97}     & \verb|\citealp|         &                           \\
+%     \citet{Gusfield:97}       & \verb|\citet|           &                           \\
+%     \citeyearpar{Gusfield:97} & \verb|\citeyearpar|     &                           \\
+%     \citeposs{Gusfield:97}    &                         & \verb|\citeposs|          \\
+%     \hline
+%   \end{tabular}
+%   \caption{\label{citation-guide}
+%     Citation commands supported by the style file.
+%     The style is based on the natbib package and supports all natbib citation commands.
+%     It also supports commands defined in previous ACL style files for compatibility.
+%   }
+% \end{table*}
+
+% Table~\ref{citation-guide} shows the syntax supported by the style files.
+% We encourage you to use the natbib styles.
+% You can use the command \verb|\citet| (cite in text) to get ``author (year)'' citations, like this citation to a paper by \citet{Gusfield:97}.
+% You can use the command \verb|\citep| (cite in parentheses) to get ``(author, year)'' citations \citep{Gusfield:97}.
+% You can use the command \verb|\citealp| (alternative cite without parentheses) to get ``author, year'' citations, which is useful for using citations within parentheses (e.g. \citealp{Gusfield:97}).
+
+% A possessive citation can be made with the command \verb|\citeposs|.
+% This is not a standard natbib command, so it is generally not compatible
+% with other style files.
+
+% \subsection{References}
+
+% \nocite{Ando2005,andrew2007scalable,rasooli-tetrault-2015}
+
+% The \LaTeX{} and Bib\TeX{} style files provided roughly follow the American Psychological Association format.
+% If your own bib file is named \texttt{custom.bib}, then placing the following before any appendices in your \LaTeX{} file will generate the references section for you:
+% \begin{quote}
+% \begin{verbatim}
+% \bibliography{custom}
+% \end{verbatim}
+% \end{quote}
+
+% You can obtain the complete ACL Anthology as a Bib\TeX{} file from \url{https://aclweb.org/anthology/anthology.bib.gz}.
+% To include both the Anthology and your own .bib file, use the following instead of the above.
+% \begin{quote}
+% \begin{verbatim}
+% \bibliography{anthology,custom}
+% \end{verbatim}
+% \end{quote}
+
+% Please see Section~\ref{sec:bibtex} for information on preparing Bib\TeX{} files.
+
+% \subsection{Equations}
+
+% An example equation is shown below:
+% \begin{equation}
+%   \label{eq:example}
+%   A = \pi r^2
+% \end{equation}
+
+% Labels for equation numbers, sections, subsections, figures and tables
+% are all defined with the \verb|\label{label}| command and cross references
+% to them are made with the \verb|\ref{label}| command.
+
+% This an example cross-reference to Equation~\ref{eq:example}.
+
+% \subsection{Appendices}
+
+% Use \verb|\appendix| before any appendix section to switch the section numbering over to letters. See Appendix~\ref{sec:appendix} for an example.
+
+% \section{Bib\TeX{} Files}
+% \label{sec:bibtex}
+
+% Unicode cannot be used in Bib\TeX{} entries, and some ways of typing special characters can disrupt Bib\TeX's alphabetization. The recommended way of typing special characters is shown in Table~\ref{tab:accents}.
+
+% Please ensure that Bib\TeX{} records contain DOIs or URLs when possible, and for all the ACL materials that you reference.
+% Use the \verb|doi| field for DOIs and the \verb|url| field for URLs.
+% If a Bib\TeX{} entry has a URL or DOI field, the paper title in the references section will appear as a hyperlink to the paper, using the hyperref \LaTeX{} package.
+
+% \section*{Acknowledgments}
+
+% This document has been adapted
+% by Steven Bethard, Ryan Cotterell and Rui Yan
+% from the instructions for earlier ACL and NAACL proceedings, including those for
+% ACL 2019 by Douwe Kiela and Ivan Vuli\'{c},
+% NAACL 2019 by Stephanie Lukin and Alla Roskovskaya,
+% ACL 2018 by Shay Cohen, Kevin Gimpel, and Wei Lu,
+% NAACL 2018 by Margaret Mitchell and Stephanie Lukin,
+% Bib\TeX{} suggestions for (NA)ACL 2017/2018 from Jason Eisner,
+% ACL 2017 by Dan Gildea and Min-Yen Kan,
+% NAACL 2017 by Margaret Mitchell,
+% ACL 2012 by Maggie Li and Michael White,
+% ACL 2010 by Jing-Shin Chang and Philipp Koehn,
+% ACL 2008 by Johanna D. Moore, Simone Teufel, James Allan, and Sadaoki Furui,
+% ACL 2005 by Hwee Tou Ng and Kemal Oflazer,
+% ACL 2002 by Eugene Charniak and Dekang Lin,
+% and earlier ACL and EACL formats written by several people, including
+% John Chen, Henry S. Thompson and Donald Walker.
+% Additional elements were taken from the formatting instructions of the \emph{International Joint Conference on Artificial Intelligence} and the \emph{Conference on Computer Vision and Pattern Recognition}.
+
+% Bibliography entries for the entire Anthology, followed by custom entries
+%\bibliography{anthology,custom}
+% Custom bibliography entries only
+\bibliography{custom}
+
+\appendix
+
+% \section{Binary Decomposition} \label{section:BD}
+% Taking a matrix $\textbf{X}_{\text{INT4}}$ stored in INT4 as an example, it can be expressed as
+
+% \begin{equation}
+%     \begin{split}
+%     &\textbf{X}_{\text{INT4}} = 2^3 \cdot \textbf{B}_3 + 2^2 \cdot \textbf{B}_2 + 2^1 \cdot \textbf{B}_1 + 2^0 \cdot \textbf{B}_0, \\
+%     &\textbf{B}_{0,1,2,3}=[b_{i,j}],\; b_{i,j}\in \{0,1\}.
+%     \end{split}
+% \end{equation}
+
+% The symbol $\textbf{B}$ is an INT1 matrix, with $b_{i,j}$ representing its elements. Through this substitution, any WxAy setting in computations can be transformed into the form of $xy\; \times$ W1A1. 
+
+% \begin{equation}
+%     \begin{split}
+%     &\textbf{M}=\textbf{X}_a\textbf{W}_b=\sum^{a-1}_{i=0}\sum^{b-1}_{j=0}2^{i+j}\cdot \textbf{B}_i^\textbf{X}\textbf{B}_i^\textbf{W}.
+%     \end{split}
+% \end{equation}
+
+% Here, $\textbf{X}$ and $\textbf{W}$ denote activations and weights, respectively, while $a$ and $b$ indicate the number of bits used to represent the matrices, and $\textbf{B}$ represents the binarized matrix after decomposition.
+
+% \section{Outlier Handler} \label{section:outlier}
+% Our approach to handling outliers is illustrated in Figure \ref{pic:method}. Firstly, we obtain the average input level $L_c$ for different channels using the calibration dataset $\textbf{X}$
+
+% \begin{equation}
+%     L_c=\text{diag}(\textbf{X}\textbf{X}^T).
+% \end{equation}
+
+% Then, based on these levels, the activation matrix is sorted by channels, and the most anomalous subset of channels in the activation matrix, along with their corresponding channels in the weight matrix, are represented using high precision. The mixed-precision matrix multiplication for linear layers is defined in the following form
+
+% \begin{equation}
+%     \textbf{M}_{mix} = \textbf{S}_{f16} \cdot \sum_{c\in O} \textbf{X}_{i8}^{c}\textbf{W}_{i8}^{c} + \textbf{S}_{f16}^{'} \cdot \sum_{c\notin O} \textbf{X}_{i1}^{c}\textbf{W}_{i1}^{c},
+% \end{equation}
+
+% where we denote the set of outlier channels as $O$, and S represents the dequantization scaling factors for $\textbf{X}$ and $\textbf{W}$.
+
+\section{Binarized Residual Decomposition} \label{sec:binarizedresidualdecomposition}
+Previous work \cite{zeng2024abq} has explored the approach of transforming arbitrary WxYx into $xy \; \times$ W1A1 to achieve computational acceleration. Building upon this foundation, we further investigate the use of residual smoothing scaling factors to enhance the quantization performance of LLMs.
+
+\textbf{Binarized Decomposition} Specifically, we initially demonstrate that any matrix represented in the INT format can be decomposed into a combination of multiple INT1 matrices. The advantage of this approach lies in leveraging the efficient computation of W1A1 to replace the original high-bit computations. Obviously, replacing the original matrix multiplication with INT1 computations will result in a multiple increase in computational load, which is particularly pronounced when the original matrix computations involve high bits. However, our low-bit W1A4 quantization setting only increases the computational load to 4 times the original, which is acceptable given the computational speedup brought by the INT1 operators.
+
+\textbf{Scaling factor balancing} Taking symmetric quantization as an example, the dequantization process of the activation values after binary decomposition is denoted as
+
+\begin{equation}
+    \begin{split}
+    \textbf{X}_{\text{DeQuant}}=\mu\textbf{X}_{\text{INT4}} = \underbrace{2^3\cdot\mu}_{\mu_3} \cdot \textbf{B}_3 + \underbrace{2^2\cdot\mu}_{\mu_2} \cdot \textbf{B}_2 \\+ \underbrace{2^1\cdot\mu}_{\mu_1} \cdot \textbf{B}_1 + \underbrace{2^0\cdot\mu}_{\mu_0} \cdot \textbf{B}_0,
+    \end{split}
+\end{equation}
+
+where $\textbf{X}_{\text{DeQuant}}$ represents the result of dequantization, and $\mu$ signifies the scaling factor within the quantization parameters. Unlike the conventional 4 bit dequantization process, where only one scaling factor is adjustable, we have the flexibility to independently alter the scaling factors $\mu_0$, $\mu_1$, $\mu_2$, and $\mu_3$ for each of the four INT1 matrices, under the premise that the quantized INT4 matrix can be equivalently replaced by a 4 $\times$ INT1 matrix. This adjustment aims to further reduce the quantization error of the activation values. Given that the initial 4 bit quantization demonstrates relatively good performance, we leverage these quantization parameters as prior knowledge to calculate the relative error $\mathbb{E}$ between the dequantized matrix and the original matrix. This error is then smoothly distributed across $\mu_0$, $\mu_1$, $\mu_2$, and $\mu_3$
+
+\begin{equation}
+\begin{aligned}
+    \begin{split}
+    \mu_i = \mu_i + \text{Avg}(\frac{\mu_i\textbf{B}_i}{\mu\textbf{X}_{\text{INT4}}}\odot\mathbb{E}),\\
+    \mathbb{E} = \textbf{X}_{\text{FP16}} - \textbf{X}_{\text{DeQuant}}.
+    \label{equ:smoothscalefator}
+    \end{split}
+\end{aligned}
+\end{equation}
+
+We use $\odot$ to denote element-wise multiplication of matrices and a fraction to represent element-wise division. $\textbf{X}_{\text{FP16}}$ stands for the original value matrix of the activations before quantization. The value of $i$ ranges from 0 to 3. Based on the Equation \ref{equ:smoothscalefator}, we minimize the first-order overall quantization error $\mathbb{E}$ to zero while preserving the distribution of quantized values in the original low-bit setting, thereby further enhancing the performance of the quantized model.
+
+\section{Quantization and Dequantization after EM Algorithm} \label{sec:qanddq}
+\textbf{Quantization and Dequantization} The quantization results obtained by EM Algorithm are akin to those of vector quantization \cite{frantar2022gptq, van2024gptvq}, in that it categorizes the original weight elements into $2^k$ values, rather than obtaining a low-bit INT quantized representation and quantization parameters as in RTN. In reality, this approach in vector quantization may be suboptimal because the $2^k$ values are not equally spaced and cannot be converted into a pure low-bit INT representation, thus precluding the quantized model from utilizing efficient low-bit matrix multiplication to accelerate inference. However, in our weight binarization process, the clustering centers (totaling $2^1=2$) obtained through the EM algorithm consistently maintain equal spacing and can be transformed into an INT1 representation. The transformation process can be expressed as
+
+\begin{equation}
+    \begin{split}
+    \hat{\textbf{W}}_{i,j} &= \alpha\cdot\textbf{Q}(\textbf{W}_{i,j}) + \beta
+    , \\ \textbf{Q}(\textbf{W}_{i,j}) &= \left\{
+    \begin{aligned}
+    1, \quad  \textbf{W}_{i,j} \in C_1\\
+    -1, \quad  \textbf{W}_{i,j} \in C_2\\
+    \end{aligned}
+    \right. .
+    \end{split}
+\end{equation}
+
+Here, The quantization results obtained by EM Algorithm are $C = \{C_1, C_2\}, \; \mu = \{\mu_1, \mu_2\}$, from which the dequantization parameters can be calculated as $\alpha=\frac{\mu_1-\mu_2}{2}, \; \beta = \frac{\mu_1+\mu_2}{2}$. Furthermore, the results of EM Algorithm are transformed into a form that enables efficient INT1 computation.
+
+\section{Additional Experimental Results} \label{sec:additionalexperiment}
+
+\begin{table}[h!]
+\caption{Model size comparison of LLAMA family.}
+\label{tab:gpumem}
+\vskip 0.15in
+\begin{center}
+\begin{small}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Models}& \textbf{FP16} & \textbf{Ours} \\
+\midrule
+\textbf{LLAMA-7B} & 13.5GB & 2.69GB \\
+\textbf{LLAMA-13B} & 24.2GB & 4.82GB \\
+\textbf{LLAMA-30B} & 60.5GB & 12.05GB \\
+\textbf{LLAMA-65B} & 121.0GB & 24.11GB \\
+\bottomrule
+\end{tabular}
+\end{small}
+\end{center}
+\vskip -0.1in
+\end{table}
+
+\textbf{Time required for quantization.} Our method quantizes the weight matrices within all linear layers of the full-precision model. The quantization process for the 7B model can be completed in approximately 20 minutes, while the 13B model requires only about 30 minutes.
+
+\smallskip\noindent\textbf{Results on 13B models.} As shown in Table \ref{tab:13bppl} and Table \ref{tab:13bacc}, we evaluated the performance of our method and other quantization methods on language generation tasks and zero-shot QA task accuracy using LLAMA1-13B and LLAMA2-13B models. Our findings indicate that, in general, the model performance adheres to the principle that increasing the number of model parameters leads to improved model performance. Furthermore, our method achieved state-of-the-art results across all evaluated metrics.
+
+
+\begin{table*}[h!]
+\caption{Perplexity($\downarrow$) results under the W4A4 and W2A4 settings on LLAMA1-13B and LLAMA2-13B. "FP16" denotes the performance of the original model represented in FLOAT16 format, with the best quantization performance highlighted in bold.}
+\label{tab:13bppl}
+\vskip 0.15in
+\begin{scriptsize}
+\begin{center}
+\begin{tabular}{cclrrrcclrrr}
+\toprule
+\multirow{2}{*}{\textbf{Model}} & \multirow{2}{*}{\textbf{Bits}} & \multirow{2}{*}{\textbf{Method}} & \multicolumn{3}{c}{\textbf{Perplexity}$\downarrow$} & \multirow{2}{*}{\textbf{Model}} & \multirow{2}{*}{\textbf{Bits}} & \multirow{2}{*}{\textbf{Method}} & \multicolumn{3}{c}{\textbf{Perplexity}$\downarrow$}\\
+\cline{4-6} \cline{10-12} 
+ & & & \textbf{Wiki.} & \textbf{PTB} & \textbf{C4} & & & & \textbf{Wiki.} & \textbf{PTB} & \textbf{C4}\\
+\midrule
+\multirow{6}{*}{\textbf{\makecell{LLAMA1\\-13B}}} & FP16 & - & 5.09 & 19.23 & 6.61 & \multirow{6}{*}{\textbf{\makecell{LLAMA2\\-13B}}} & FP16 & - & 4.88 & 28.87 & 6.47\\
+\cline{2-6} \cline{8-12}
+& \multirow{2}{*}{W4A4} & QuaRot      & 5.71 & 36.10 & 7.57 & & \multirow{2}{*}{W4A4} & QuaRot      & 5.59 & 64.27 & 7.84\\
+&  & Atom                             & 5.47 & 22.16 & 7.04 & &  & Atom                             & 5.26 & 32.46 & 6.95\\
+\cline{2-6} \cline{8-12}
+& \multirow{2}{*}{W2A4} & QuaRot      & 11.14 & 156.30 & 20.80 & & \multirow{2}{*}{W2A4} & QuaRot      & 17.49 & 386.40 & 38.88\\
+&  & Atom                             & 11.69 & 115.62 & 19.55 & &  & Atom                             & 11.24 & 152.68 & 18.15\\
+\cline{2-6} \cline{8-12}
+ & W(1+1)A(1×4) &\cellcolor{lightgray!40}\textbf{Ours}                    &\cellcolor{lightgray!40} \textbf{7.19} &\cellcolor{lightgray!40} \textbf{37.20} &\cellcolor{lightgray!40} \textbf{10.18} & & W(1+1)A(1×4)&\cellcolor{lightgray!40}\textbf{Ours}                    &\cellcolor{lightgray!40} \textbf{7.17} &\cellcolor{lightgray!40} \textbf{56.91} &\cellcolor{lightgray!40} \textbf{10.44} \\
+
+\bottomrule
+\end{tabular}
+\end{center}
+\end{scriptsize}
+\vskip -0.1in
+\end{table*}
+
+
+\begin{table*}[h!]
+\caption{Zero-shot QA accuracy($\uparrow$) results under the W4A4 and W2A4 settings on LLAMA1-13B and LLAMA2-13B. "FP16" denotes the performance of the original model represented in FLOAT16 format, with the best quantization performance highlighted in bold.}
+\label{tab:13bacc}
+\vskip 0.15in
+\begin{scriptsize}
+\begin{center}
+\begin{tabular}{cclccccccc}
+\toprule
+\multirow{2}{*}{\textbf{Model}} & \multirow{2}{*}{\textbf{Bits}} & \multirow{2}{*}{\textbf{Method}} & \multicolumn{7}{c}{\textbf{Zero-shot Accuracy}$\uparrow$} \\
+\cline{4-10}
+ & & & \textbf{PIQA} & \textbf{ARC-E} & \textbf{ARC-C} & \textbf{BoolQ} & \textbf{HellaSwag} & \textbf{WinoGrande} & \textbf{Avg.}\\
+\midrule
+\multirow{6}{*}{\textbf{LLAMA1-13B}} & FP16 & - & 79.05 & 59.89 & 44.71 & 68.47 & 76.23 & 70.24 & 66.43 \\
+\cline{2-10}
+& \multirow{2}{*}{W4A4} & QuaRot      & 76.61 & 55.30 & 41.64 & 67.09 & 73.02 & 65.59 & 64.24 \\
+&  & Atom                             & 77.64 & 58.38 & 41.81 & 68.50 & 73.75 & 65.98 & 64.64 \\
+\cline{2-10}
+& \multirow{2}{*}{W2A4} & QuaRot      & 64.42 & 41.50 & 28.75 & 63.36 & 48.49 & 56.67 & 50.53 \\
+&  & Atom                             & 59.68 & 36.62 & 29.01 & 58.56 & 44.84 & 52.01 & 46.79 \\
+\cline{2-10}
+ &W(1+1)A(1×4) &\cellcolor{lightgray!40}\textbf{Ours}                    &\cellcolor{lightgray!40} \textbf{72.09} &\cellcolor{lightgray!40} \textbf{48.57} &\cellcolor{lightgray!40} \textbf{34.13} &\cellcolor{lightgray!40} \textbf{62.54} &\cellcolor{lightgray!40} \textbf{62.63} &\cellcolor{lightgray!40} \textbf{64.88} &\cellcolor{lightgray!40} \textbf{57.47} \\
+\hline
+\multirow{6}{*}{\textbf{LLAMA2-13B}} & FP16 & - & 79.00 & 57.95 & 44.28 & 69.02 & 76.58 & 69.69 & 66.09 \\
+\cline{2-10}
+& \multirow{2}{*}{W4A4} & QuaRot      & 76.93 & 52.10 & 40.70 & 68.10 & 72.70 & 62.51 & 62.99 \\
+&  & Atom                             & 77.37 & 56.73 & 42.32 & 67.62 & 74.07 & 68.27 & 65.46 \\
+\cline{2-10}
+& \multirow{2}{*}{W2A4} & QuaRot      & 59.09 & 34.60 & 24.23 & 62.11 & 35.03 & 51.38 & 44.41 \\
+&  & Atom                             & 61.15 & 40.36 & 29.52 & 61.56 & 45.62 & 51.22 & 48.24 \\
+\cline{2-10}
+ &W(1+1)A(1×4) &\cellcolor{lightgray!40}\textbf{Ours}                    &\cellcolor{lightgray!40} \textbf{71.98} &\cellcolor{lightgray!40} \textbf{49.92} &\cellcolor{lightgray!40} \textbf{36.26} &\cellcolor{lightgray!40} \textbf{65.90} &\cellcolor{lightgray!40} \textbf{60.52} &\cellcolor{lightgray!40} \textbf{61.80} &\cellcolor{lightgray!40} \textbf{57.73} \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{scriptsize}
+\vskip -0.1in
+\end{table*}
+
+
+\smallskip\noindent\textbf{Results of different outlier channel number settings.} In Table \ref{tab:outlierchannels}, we compare the relationship between different numbers of outlier channels and the quantization performance of our method. Since the group size is set to 128, we also use 128 as the unit here. The results demonstrate that preserving a small number of outliers with high precision can ensure overall quantization performance. Furthermore, when the number of outlier channels is increased, the model performance exhibits a nearly linear upward trend, with only a modest overall improvement. Therefore, we adopt 128 outlier channels as our baseline setting.
+
+\begin{table*}[h!]
+\caption{The impact of different outlier channel number settings of the quantized model on the perplexity ($\downarrow$) and the zero-shot QA accuracy($\uparrow$). "FP16" denotes the performance of the original model represented in FLOAT16 format.}
+\label{tab:outlierchannels}
+\vskip 0.15in
+\begin{scriptsize}
+\begin{center}
+\begin{tabular}{c|l|cccccccccc}
+\toprule
+\textbf{Model} & \textbf{Ch.} & \textbf{Wiki.}$\downarrow$ & \textbf{PTB}$\downarrow$ & \textbf{C4}$\downarrow$ & \textbf{PIQA}$\uparrow$ & \textbf{ARC-E}$\uparrow$ & \textbf{ARC-C}$\uparrow$ & \textbf{BoolQ}$\uparrow$ & \textbf{Hella.}$\uparrow$ & \textbf{Wino.}$\uparrow$ & \textbf{Avg.}$\uparrow$ \\
+\midrule
+\multirow{7}{*}{\textbf{\makecell{LLAMA1\\-7B}}} 
+& FP16 & 5.68 & 27.34 & 7.08 & 77.37 & 52.48 & 41.38 & 73.06 & 72.99 & 67.01 & 64.05 \\
+\cline{2-12}
+& 0 & 471.19 & 1025.28 & 228.17 & 53.59 & 28.75 & 24.57 & 50.73 & 28.13 & 50.51 & 39.38 \\
+& 128 & 8.58 & 76.09 & 12.27 & 68.88 & 45.03 & 30.89 & 69.63 & 55.41 & 59.35 & 54.87 \\
+& 256 & 8.20 & 65.97 & 11.70 & 69.75 & 45.33 & 32.42 & 65.87 & 56.31 & 57.85 & 54.59 \\
+& 512 & 7.80 & 57.44 & 10.90 & 71.27 & 47.94 & 34.22 & 65.57 & 58.46 & 59.19 & 56.11 \\
+& 768 & 7.52 & 52.06 & 10.44 & 71.38 & 47.31 & 34.04 & 66.12 & 60.09 & 61.17 & 56.69 \\
+& 1024 & 7.26 & 50.42 & 9.95 & 72.14 & 47.01 & 34.39 & 69.30 & 61.16 & 61.01 & 57.50 \\
+\hline
+\multirow{4}{*}{\textbf{\makecell{LLAMA2\\-7B}}} 
+& FP16 & 5.47 & 22.51 & 6.97 & 76.93 & 53.58 & 40.53 & 71.07 & 72.96 & 67.17 & 63.71 \\
+\cline{2-12}
+& 128 & 8.89 & 69.46 & 12.74 & 68.72 & 46.13 & 30.55 & 66.12 & 55.76 & 58.01 & 54.22 \\
+& 256 & 8.52 & 61.01 & 12.16 & 69.97 & 47.64 & 31.57 & 68.50 & 56.22 & 59.19 & 55.51 \\
+& 512 & 8.00 & 56.77 & 11.43 & 69.80 & 46.97 & 31.66 & 67.83 & 57.55 & 60.77 & 55.76 \\
+\hline
+\multirow{4}{*}{\textbf{\makecell{Vicuna\\-v1.5-7B}}} 
+& FP16 & 6.78 & 26.78 & 8.55 & 77.80 & 56.06 & 39.93 & 75.69 & 71.06 & 67.80 & 64.72 \\
+\cline{2-12}
+& 128 & 9.51 & 45.61 & 13.35 & 69.97 & 50.00 & 33.45 & 71.96 & 57.81 & 59.43 & 57.10 \\
+& 256 & 9.28 & 44.01 & 12.94 & 70.35 & 51.05 & 34.04 & 72.97 & 58.42 & 61.40 & 58.04 \\
+& 512 & 8.88 & 41.49 & 12.42 & 71.87 & 50.76 & 34.22 & 73.79 & 58.80 & 64.09 & 58.92 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{scriptsize}
+\vskip -0.1in
+\end{table*}
+
+\smallskip\noindent\textbf{Comparison of different kernels.} In Figure \ref{pic:speed_full}, we comprehensively evaluate the performance of the W(1+1)A(1×4) kernel and the INT8, INT4 kernels from CUTLASS, based on the matrix multiplication sizes that may occur in the LLAMA model. Since our method incorporates a small amount of INT8 mixed-precision quantization, for the handling of outliers, we separately measure the computational efficiency of outliers and normal values. Subsequently, we derive the overall computational efficiency by considering the proportion of these two components.
+
+\begin{figure*}[h!]
+\vskip 0.2in
+\begin{center}
+\centerline{\includegraphics[width=\textwidth]{pic/tops.png}}
+\caption{A comparison of the computational efficiency between the W(1+1)A(1×4) kernel and the INT4, INT8 kernels of CUTLASS for matrix multiplication with varying input lengths is conducted on the A6000.}
+\label{pic:speed_full}
+\end{center}
+\vskip -0.2in
+\end{figure*}
+
+% \begin{figure}[h!]
+% \vskip 0.2in
+% \begin{center}
+% \centerline{\includegraphics[width=\columnwidth]{pic/times_new.png}}
+% \caption{A comparison of the time cost between the W(1+1)A(1×4) kernel and the INT4, INT8 kernels of CUTLASS for matrix multiplication on the A6000.}
+% \label{pic:times_full}
+% \end{center}
+% \vskip -0.2in
+% \end{figure}
+
+
+\smallskip\noindent\textbf{Model Size.} We present in Table \ref{tab:gpumem} the theoretical compression effectiveness of our method on the LLAMA family. In our calculation of the model size, we have included both the quantization parameters and the additional storage incurred by fine-grained grouping, which results in our findings being slightly larger than those reported in BiLLM \cite{huang2024billm}. The binarization of weights significantly reduces the storage size of quantized LLMs and the GPU memory and bandwidth requirements during inference. Across LLAMA models of different sizes, our method achieves a compression ratio of over 5×. 
+
+\section{AI Assistants in Research or Writing}
+We use a local LLama3.3 model to polish the draft for checking grammar and improving expression. Research ideas, experiment design and discussion contents are all original by the authors.
+
+\end{document}

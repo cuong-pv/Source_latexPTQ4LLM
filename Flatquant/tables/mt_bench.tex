@@ -1,0 +1,22 @@
+\begin{table*}[ht]
+\begin{center}
+\resizebox{0.95\linewidth}{!}{
+\begin{tabular}{l|ccccccccc}
+\toprule
+\multicolumn{1}{l|}{\textbf{Method}} & \textbf{Writing} & \textbf{Roleplay}   & \textbf{Reasoning}   & \textbf{Math}   & \textbf{Coding} & \textbf{Extraction} & \textbf{STEM} & \textbf{Humanities} & \textbf{Avg}     \\ 
+\midrule
+ 
+FP16 & 8.17 & 8.10 & 5.05 & 7.00 & 6.10 & 8.67 & 8.50 & 8.91 & 7.60 \\
+\cmidrule{1-10}
+QuaRot & 7.20 & 6.90 & 3.90 & 5.30 & 4.05 & 6.70 & 6.05 & 7.80 & 5.99 \\ 
+\rowcolor{tablecolor!50}\name & 7.95 & 7.35 & 4.70 & 7.20 & 4.80 & 7.60 & 7.20 & 8.70 & \textbf{6.94} \\
+\bottomrule
+\end{tabular}
+}
+\end{center}
+% \vspace{-10pt}
+\vspace{-1ex}
+\caption{MT-Bench results of 4-bit weight \& activation quantized LLaMA-3.1-8B-Instruct model.}
+% \vspace{-1em}
+\label{tab:mt-bench}
+\end{table*}

@@ -1,0 +1,53 @@
+
+\begin{table}[t]
+\caption{Summary of results of GuidedQuant applied to state-of-the-art PTQ methods on the Llama-2-7B model. Wiki2-4K and Wiki2-2K represent perplexity on WikiText2 dataset with context size of 4096 and 2048, respectively. W4A4KV4 indicates quantization of all weight, activation, and KV cache to 4 bits.}
+\vspace{0.5em}
+\centering
+\begin{adjustbox}{max width=1.0\columnwidth}
+\begin{tabular}{c lcc}
+\toprule
+ &  
+Method &  
+Bits$\downarrow$ &  
+Wiki2-4K$\downarrow$
+\\
+% \cmidrule(lr){1-1}\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+% \cmidrule(lr){1-2}\cmidrule{3-4}\cmidrule(lr){5-6}\cmidrule{7-8}
+\cmidrule(lr){2-2}\cmidrule(lr){3-3}\cmidrule(lr){4-4}
+Type & Original & 16 & 5.12\\
+\cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule(lr){3-3}\cmidrule(lr){4-4}
+\multirow{3}{*}{\shortstack[c]{Weight-only\\ Scalar}}&SqueezeLLM
+&2.01 & 39.58
+\\
+&LNQ (Ours) 
+& 2.01 & 23.31
+\\
+&LNQ + GQuant (Ours)
+& 2.01 & \textbf{8.83}
+\\
+\cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule(lr){3-3}\cmidrule(lr){4-4}
+\multirow{2}{*}{\shortstack[c]{Weight-only\\ Vector}}&QTIP
+& 2.00 & 6.82 \\
+& QTIP + GQuant (Ours)
+& 2.00  & \textbf{6.11}
+\\
+\midrule
+ &  
+Method &  
+Bits$\downarrow$ &  
+Wiki2-2K$\downarrow$
+\\
+\cmidrule(lr){2-2}\cmidrule(lr){3-3}\cmidrule(lr){4-4}
+Type & Original & 16 & 5.47 \\
+\cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule(lr){3-3}\cmidrule(lr){4-4}
+\multirow{2}{*}{\shortstack[c]{Weight-and-\\ Activation}}&SpinQuant
+& W4A4KV4 & 5.95
+\\
+& SpinQuant + GQuant (Ours)
+& W4A4KV4 & \textbf{5.89}
+\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\label{tab:summary}
+\end{table}

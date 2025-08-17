@@ -1,0 +1,101 @@
+\newif\ifisTR
+\isTRtrue
+
+\documentclass{article} % For LaTeX2e
+\usepackage{fullpage}
+
+\usepackage[utf8]{inputenc} % allow utf-8 input
+\usepackage[T1]{fontenc}    % use 8-bit T1 fonts
+\usepackage{url}            % simple URL typesetting
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{amsfonts}       % blackboard math symbols
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+
+\usepackage{subcaption}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{color, colortbl}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{placeins}
+\usepackage{graphicx}
+\usepackage{booktabs} % for professional tables
+\definecolor{LightBlue}{HTML}{F3F3F3}
+\definecolor{dullGray}{HTML}{F3F3F3}
+\definecolor{smallColorT}{HTML}{fff1e6}
+\definecolor{largeColorT}{HTML}{edf2fb}
+\definecolor{composeColorT}{HTML}{fff5ff}
+
+\usepackage{utfsym}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{amsthm}
+\usepackage{xspace}
+\usepackage{minitoc}
+\usepackage{subcaption}
+\usepackage{wrapfig}
+\usepackage{overpic}
+\usepackage{algpseudocode}
+\usepackage[round,semicolon,sort]{natbib}
+\usepackage[colorlinks,citecolor=mydarkblue,urlcolor=mydarkblue,linkcolor=mydarkblue]{hyperref}
+\usepackage{tcolorbox}
+\usepackage{microtype}
+\usepackage{nicefrac} 
+\usepackage[capitalize,noabbrev]{cleveref}
+
+\input{sections/preamble}
+
+
+
+
+
+\begin{document}
+
+
+\title{AlphaPruning: Using Heavy-Tailed Self Regularization Theory for Improved Layer-wise Pruning of Large Language Models}
+\date{}
+\author{
+  Haiquan Lu$^{1}\footnote{First two authors contributed equally.}$, 
+  Yefan Zhou$^{2}\footnotemark[1]$, 
+  Shiwei Liu$^{3}$,  \\
+  Zhangyang Wang$^{4}$, 
+  Michael W. Mahoney$^{5, 6, 7}$, 
+  Yaoqing Yang$^{2}$ \\
+  $^1$ Nankai University\\
+  $^2$ Dartmouth College\\
+  $^3$ University of Oxford\\
+  $^4$ University of Texas at Austin\\
+  $^5$ International Computer Science Institute \\
+  $^6$ Lawrence Berkeley National Laboratory \\
+  $^7$ University of California at Berkeley \\
+}
+
+
+\maketitle
+
+
+\input{sections/abstract}
+\input{sections/introduction}
+\input{sections/background}
+\input{sections/method}
+\input{sections/experiments}
+\input{sections/conclusion}
+\input{sections/acknowledgment}
+
+
+
+
+\bibliographystyle{plainnat}
+\bibliography{example_paper}
+
+\newpage
+\appendix
+\clearpage
+\input{sections/appendix}
+\clearpage
+
+
+
+
+\end{document}

@@ -1,0 +1,26 @@
+\begin{table}[ht]
+\centering
+\caption{{Performance of SpinQuant with the introduction of the KL-Top loss function on 9 zero-shot dataset tasks and the Perplexity changes on Wikitext2.}}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ccccccccccccc}
+    \toprule
+    \textbf{Model} & \textbf{Method} & \textbf{ARC-c} & \textbf{ARC-e} & \textbf{BoolQ} & \textbf{HellaS} & \textbf{Lam.} & \textbf{OBQA} & \textbf{PIQA} & \textbf{SIQA} & \textbf{WinoG.} & \textbf{Avg.} & \textbf{Wiki2 PPL} \\
+    \midrule
+    \multirow{5}[2]{*}{LLaMA3-8B} & RTN   & 23.72  & 30.56  & 46.18  & 29.83  & 2.70  & 28.60  & 52.45  & 34.39  & 50.20  & 33.18  & 704.34  \\
+          & SpinQuant & 46.33  & 73.57  & 76.15  & 75.43  & 71.40  & 41.40  & 79.16  & 44.68  & 68.75  & 64.10  & 7.35  \\
+          & SpinQuant + KL-Top & 47.29  & 73.95  & 75.82  & 75.64  & 71.40  & 41.58  & 78.16  & 44.38  & 68.45  & 64.07  & 7.54  \\
+          & OSTQuant & 49.26  & 76.68  & 78.25  & 76.18  & 70.48  & 43.19  & 77.85  & 45.18  & 69.13  & 65.13  & 6.80  \\
+          & OSTQuant + KL-Top & 49.32  & 76.73  & 78.87  & 76.01  & 70.77  & 43.20  & 78.51  & 45.70  & 69.22  & 65.37  & 7.29  \\
+    \midrule
+    \multirow{5}[2]{*}{LLaMA2-7B} & RTN   & 27.22  & 27.06  & 50.83  & 27.34  & 0.93  & 25.80  & 49.51  & 34.85  & 50.51  & 32.67  & nan \\
+          & SpinQuant & 40.44  & 71.08  & 74.40  & 73.51  & 70.66  & 41.80  & 76.88  & 43.50  & 65.82  & 62.01  & 5.96  \\
+          & SpinQuant + KL-Top & 40.76  & 71.29  & 74.61  & 73.08  & 70.19  & 40.94  & 76.32  & 43.85  & 67.78  & 62.09  & 6.16  \\
+          & OSTQuant & 42.41  & 69.87  & 75.07  & 72.90  & 70.21  & 40.87  & 78.16  & 44.16  & 68.40  & 62.45  & 5.38  \\
+          & OSTQuant + KL-Top & 44.62  & 72.69  & 75.41  & 73.27  & 70.21  & 41.00  & 78.13  & 44.42  & 68.27  & 63.11  & 5.94  \\
+    \bottomrule
+    \end{tabular}%
+
+
+}
+\label{tab:spinkltop}
+\end{table}

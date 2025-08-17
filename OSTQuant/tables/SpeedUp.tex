@@ -1,0 +1,19 @@
+\begin{table}[htbp]
+\vspace{-2mm}
+\centering
+\caption{The speedup and memory saving factor of LLaMA models with different parameter sizes and sequence lengths, compared between our 4-bit implementation and FP16. All tests were conducted on a Transformer block with batch size 4 on a 3090 GPU.}
+\vspace{-6mm}
+\label{Tab speedup}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{lcccccc|ccccccc}
+& & & & & & & & & & & & &\\
+
+\toprule
+\multirow{2}{*}{\textbf{Model Size}} & \multicolumn{6}{c|}{\textbf{Prefill Speedup (Seqlen)}} & \multicolumn{6}{c}{\textbf{Memory Saving Factor (Seqlen)}} \\ \cmidrule{2-13} 
+ & \textbf{256} & \textbf{512} & \textbf{1024} & \textbf{2048} & \textbf{4096} & \textbf{8192} & \textbf{256} & \textbf{512} & \textbf{1024} & \textbf{2048} & \textbf{4096} & \textbf{8192} \\ \midrule
+    7B  & 2.24x & 2.27x & 2.23x & 2.14x & 2.11x & 2.02x & 3.48x & 3.34x & 3.12x & 2.86x & 2.57x & 2.34x \\
+8B  & 2.42x & 2.52x & 2.52x & 2.43x & 2.36x & 2.23x & 3.48x & 3.36x & 3.12x & 2.77x & 2.38x & 2.00x \\
+13B & 2.62x & 2.68x & 2.63x & 2.52x & 2.83x & 2.32x & 3.64x & 3.51x & 3.30x & 3.02x & 2.70x & 2.43x \\
+30B & 3.18x & 3.01x & 2.98x & 3.40x & 2.84x & 2.68x & 3.70x & 3.59x & 3.42x & 3.15x & 2.83x & 2.53x \\ \bottomrule
+\end{tabular}}
+\end{table}

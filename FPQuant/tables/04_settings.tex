@@ -1,0 +1,33 @@
+\begin{table}[btp]
+\centering
+\caption{\small \textbf{\NAME excels for more activation quantizers.} Exploring different activations quantization settings with W4KV4A4 on Llama 3.2 3B instruct. \textit{Linears+KV} is the setting used in \citep{ashkboos_quarot_2024,liu_spinquant_2024,sun_flatquant_2024}. \textit{+BMM input} also quantizes the inputs to the attention batched matmuls (queries and softmax output). \textit{All except residuals} includes all activations except for the residual. We report Wikitext perplexity---see Appendix \ref{app:table_setting_longer} for zero-shot accuracy and more models.}
+\label{tab:settings}
+\setlength{\tabcolsep}{2mm}
+\begin{tabular}{c|l||c|c} \toprule
+ \textbf{Quant} & \textbf{Method} & \textbf{W4A4KV4} &\textbf{ W4A8KV8} \\ \hline
+FP16 & &\textit{10.48}& \textit{10.48} \\ \hline
+\multirow{3}{*}{Linears+KV} & SpinQuant &12.71& 11.71
+
+\\
+ & FlatQuant &11.38& 10.68
+\\
+\rowcolor{gray!20} \cellcolor{white} & \textbf{\NAME} &11.71
+& 10.78\\ \hline
+\multirow{3}{*}{+BMM input} & SpinQuant &13.16
+& 10.88\\
+ & FlatQuant &12.30& 10.68
+\\
+\rowcolor{gray!20} \cellcolor{white} & \textbf{\NAME} &13.99
+& 10.56
+\\ \hline
+\multirow{3}{*}{All except residual} & SpinQuant &20.13
+& 11.73
+\\
+ & FlatQuant &18.60
+& 11.49
+\\
+\rowcolor{gray!20} \cellcolor{white} & \textbf{\NAME} &17.17
+& 10.99\\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,113 @@
+%!TEX root = paper.tex
+% ******************************* Thesis Appendix B ********************************
+\section{The lm-quant-toolkit overview}
+
+The \verb=lm-quant-toolkit= is a suite of tools to facilitate large neural
+network quantization research. It includes a quantization harness tool to drive
+quantization experiments on large language models and vision models, to collect
+and summarize experiment data for further analysis. It also includes tool to
+prepare experiment meta data and visualization tools to interpret experiment
+results. Specifically, \verb=lm-quant-toolkit= consists of:
+
+\begin{itemize}
+  \item LLM quantization harness tool
+  \item Kurtosis Metrics Measuring Tool
+  \item Sensitivity Score Measuring Tool
+  \item Calibration Dataset Generation Tool
+\end{itemize}
+
+Most tools are implemented in Python and are extensively tested under the
+Python 3.11.9. The visualization tools are implemented in R. The usage of
+these tools is elaborated in the following sections.
+
+The Python tools depend on Python libraries such as transformers, datasets,
+numpy, PyTorch, among others. A few Python libraries are patched to support the
+proposed quantization methods. Specifically, required patched dependencies
+include AutoGPTQ (for CUDA 12.5 compatibility), HQQ (support
+SensiBoost/KurtBoost extension), lm\_eval (for end-to-end LLM performance
+evaluation), clip\_benchmark (for vision model evaluation). These dependencies
+are installed automatically as part of setup process.
+
+The visualization tools facilitate visualizing the experiment results, the
+weight distribution, and generating insights of the latent features to quantize
+LLMs more efficiently. Most visualization tools are implemented in R and
+leverage the open-source plot libraries such as ggplot2~\cite{wickham_2016},
+circlize~\cite{zuguang_2014}, ggbreak~\cite{shuangbin_2021},
+and ggmagnify~\cite{hugh_2024}.
+
+To setup the test harness and visualization tools, follow the instructions
+on \href{https://github.com/schnell18/lm-quant-toolkit.git}{https://github.com/schnell18/lm-quant-toolkit.git}.
+
+
+% \subsection{LLM Quantization Harness Tool}
+%
+% This tool executes various quantization tasks and runs diverse evaluation
+% benchmarks such as perplexity, GPU memory usage, quantized model storage. It
+% also supports end-to-end LLM performance evaluation through the integration
+% with the \verb=lm-eval= tool. This harness tool works with various state-of-art
+% quantization methods such as GPTQ, AWQ, BitsAndBytes and HQQ, which enables a
+% fair comparison between the proposed methods and the state-of-art baselines.
+% Furthermore, it facilitates the complex and time-consuming benchmarking tasks
+% by offering resumption from failed subtasks, aggregate subtask's evaluation
+% results. Lastly, this tool provides declarative CLI interface to ease complex
+% experiment automation through shell scripting.
+
+\subsection{Kurtosis Metrics Measuring Tool}
+\label{sec:kurt-metric-prep-tool}
+
+This tool calculates the Kurtosis metrics of weight matrices layer-by-layer
+inside a particular large language model. The Kurtosis metrcis are crucial to
+identify sensitive layers to improve the accuracy of quantization. This tool
+accepts a list of Hugging Face-compliant model identifiers. The output of this
+tool is a series of .csv files under specified directory. Each file contains
+the Kurtosis metrics for corresponding models.
+
+The tool is implemented in Python and provides a convenient CLI interface to
+enable shell scripting. It is included in the \verb=dump.py= file under the
+\verb=src= folder in the \verb=lm-quant-toolkit= project.
+
+\subsection{Sensitivity Score Measuring Tool}
+\label{sec:sensi-measuring-tool}
+
+This tool calculates the sensitivity scores of each layer of a particular large
+language model. The sensitivity scores are crucial to identify sensitive layers
+to improve the accuracy of quantization. This tool accepts a list of Hugging
+Face-compliant model identifiers. The output of this tool is a series of .csv
+files, each containing the sensitivity score for corresponding model. These
+files are crucial inputs to guide the SensiBoost and Sensitivity-based MiLP.
+
+The tool is implemented in Python and provides a convenient CLI interface to
+enable shell scripting. It is compatible with any transformer-based LLMs with
+an implementation of the popular Hugging Face transformers library. It is
+located separately in the \verb=dump.py= file under the \verb=src= folder in
+the \verb=lm-quant-toolkit= project, which helps to reduce unnecessary
+dependencies. A typical usage is demonstrated in the code snippet as follows:
+
+
+The code snippet demonstrates how to calculate the sensitivity scores for a
+series of Qwen2.5 models using 4 calibration datasets under 12 bit budgets.
+
+\subsection{Calibration Dataset Generation Tool}
+\label{sec:bos-gen-tool}
+
+This tool generates a small synthesized dataset named Branch of Science
+(denoted as BoS, published on Hugging Face), which includes a few hundred of
+textual defintions for science, art and business topics such as Mathematics,
+Physics, Chemstry, Law, Music and Journalism, among others. The dataset is
+intended to validate whether the sensitivity property generalizes to diverse
+datasets.
+
+The tool generates an initial dataset in .csv format which requires further
+processing. The output of this tool is random due to the generative nature of
+LLM. This tool requires a Llama-2-7B model being served with an OpenAI
+compatible RESTful API endpoint. User can either use a hosted API endpoint or
+deploy a local instance by following the instruction at the end of this
+section.
+
+
+% \section{Supplementary figures and tables}
+
+% \input{table-hqq-bit-budget.tex}
+% \input{table-ppl-sensi-kurt-ablation.tex}
+% \input{figure-sensi-ft-qwen.tex}
+

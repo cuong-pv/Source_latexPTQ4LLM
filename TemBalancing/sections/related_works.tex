@@ -1,0 +1,27 @@
+\section{Related Work}
+\paragraph{Heavy-tailed Phenomenon.}
+Recently, several studies have observed that a well-trained deep NN exhibits HT spectra in its weight matrices. Many papers focus on investigating the cause of the emergence of HT, and they have attributed HT spectra (or limiting HT distributions of weights) to strong correlation in weight elements~\citep{martin2021implicit,martin2021predicting}, feature learning~\citep{wang2024spectral,kothapalli2024crafting}, the Kesten–Goldie mechanism~\citep{hodgkinson2021multiplicative, gurbuzbalaban2021heavy}, $\alpha$-stable Lévy process~\citep{gurbuzbalaban2021heavy, simsekli2020hausdorff}, and the maximum-entropy principle~\citep{xie2024overlooked}.
+More importantly, several studies have shown that the heavytailness of the weight spectra is strongly correlated with the quality of neural networks. For example, \citet{martin2021implicit} proposed HT-SR theory, demonstrating that the degree of HT in the ESD of each layer can be used to predict model quality: the heavier the tail of the ESD, the better the quality of the model. In addition, \citet{simsekli2020hausdorff, hodgkinson2022generalization, wang2024near} proved generalization bounds dependent on the HT distributions in either model weights or the ESDs of the weight matrices, which are validated through extensive experiments.
+Motivated by these studies, some efforts have begun to leverage the degree of HT for model training~\citep{zhou2024temperature,li2024owlore,Qing2024alphaexpert}, model selection~\citep{agrawal2022alpha,yang2023test}, and model compression~\citep{barsbey2021heavy,lu2024alpha}, as well as to enhance model robustness~\citep{nassar20201}.
+
+\paragraph{Resource-constrained Fine-tuning.}
+The pretraining and fine-tuning paradigm has been a primary method for adapting foundation models to downstream tasks for resource-limited users. When adapting very large models, people often resort to the Low-Rank Adaptation method (LoRA)~\citep{hu2021lora}, which is also considered in this paper. Our primary focus is on low-data fine-tuning, an increasingly studied paradigm where the emphasis is often on careful data selection~\citep{zhou2023lima}. Furthermore, when training models in a few-shot fashion, such as \emph{in-context learning}~\citep{brown2020language, logan2021cutting, zhang-etal-2022-active}, data selection plays a crucial role in improving model performance. Our paper, however, explores layer-balancing schemes to improve model performance.
+
+\paragraph{Data-constrainted Training and Fine-tuning in SciML.}
+There has been an increasing interest in the use of ML methods to solve scientific problems~\citep{raissi2019physics,li2020fourier,karniadakis2021physics,wang2023scientific}.
+
+One representative line of work is on neural operators~\citep{li2020fourier,lu2021learning,hao2023gnot,raonic2024convolutional}. 
+These operators have demonstrated their effectiveness in scientific modeling. However, they require extensive scientific datasets. Generating high-fidelity numerical datasets is computationally demanding. Hence, to mitigate the costs associated with simulation, self-supervised pretraining has been introduced for operator learning~\citep{chen2024data}. Additionally, in low-data regimes, researchers also propose to incorporate physical laws into ML models to facilitate the learning of the underlying governing equations, often through soft regularization constraints~\citep{raissi2019physics}. Nevertheless, the physics-constrained ML strategy is limited to specific PDE scenarios (e.g., fixed PDE coefficients)~\citep{ye2024pdeformer}, which poses challenges to generalization.
+
+\begin{figure*}[htb!]
+    \centering
+    \begin{subfigure}{0.99\textwidth}
+    \includegraphics[width=\textwidth,keepaspectratio]{figures/teaser/EMNLP2024_Teaser_4.pdf} 
+    \end{subfigure}  
+    \caption{
+    \textbf{Heavy-tail ESD analysis and \ourmethod learning rate schedule.} To characterize the heavy-tailed structure of ESD, we fit a power-law exponent \ALPHAHILL on the tail part of the ESDs (blue histograms at top left), shown as the red dashed line on the histogram. Given the imbalanced layer-wise \ALPHAHILL (bottom left), \ourmethod assigns lower learning rate to layers with lower \ALPHAHILL (more heavy-tailed), and assign higher learning rate to layers with higher \ALPHAHILL (less heavy-tailed). \ourmethod aims to balance the \ALPHAHILL distribution across layers in low-data regimes (bottom right).\looseness-1
+    }
+    \label{fig:ESDs}
+    % \vspace{-5mm}
+\end{figure*}
+

@@ -1,0 +1,92 @@
+\section{Experiments} \label{sec:experiments}
+
+\input{tables_figures/ablation_on_importance_measure}
+
+We first compare \MethodName{} with recent layer-wise quantization methods on eleven tasks across different model families (\Cref{ssec:compare to baselines}). Next, we evaluate several design choices in \MethodName{}, such as various scaling strategies and data expansion (\Cref{ssec:evaluating scaling strategies}). We then study the effect of \MethodName{} on long-context tasks (\Cref{ssec:long-context tasks evaluation}). Lastly, we assess the generalizability of \MethodName{} (\Cref{ssec:generalizability of rsq}) across various model sizes, calibration datasets, bit precisions, and quantization methods. Note that we quantize models to 3-bit if not further specified and \textbf{our experiments are conducted using three different seeds}.
+
+
+
+\subsection{Comparison of \MethodName{} Against Baselines}\label{ssec:compare to baselines}
+
+\textbf{Setup.} 
+We evaluate \MethodName{} and other baselines across three model families: LLaMA3-8B-Instruct~\cite{dubey2024llama3}, Mistral-NeMo-12B~\cite{Jiang2023Mistral7}, and Qwen-2.5-7B-Instruct~\cite{Yang2024Qwen25TR}. We quantize each model to 3-bit on WikiText-2 with 256 data samples, each with 4096 tokens, which is the setup adopted in recent studies~\cite{Egiazarian2024aqlm,tseng2024quip_sharp}.
+We use AttnCon as the scaling strategy and set the data expansion factor $M$ to 8.
+
+The quantized models are tested on a diverse set of tasks, including LAMBADA (with two splits: the original paper's version and OpenAI's version)~\cite{Paperno2016LAMBADA}, WinoGrande~\cite{Sakaguchi2019WinoGrande} and ARC (Challenge and Easy splits)~\cite{Clark2018Arc}, HellaSwag~\cite{Zellers2019HellaSwagCA}, PIQA~\cite{Bisk2019PIQARA}, MMLU~\cite{Hendrycks2020MMLU}, GSM8k~\cite{Cobbe2021GSM8k}, and TruthfulQA~\cite{Lin2021TruthfulQAMH}. Accuracy is used as the evaluation metric.
+
+We use GPTQ and QuaRot as the baselines in this study. GPTQ performs layer-wise quantization as described in \Cref{ssec:layer-wise quantization}. QuaRot, on the other hand, mitigates outliers by applying rotations (detailed in \Cref{ssec:rotation}), followed by applying GPTQ to quantize the rotated model.
+
+\textbf{Results.} 
+\Cref{tab:main result} presents the evaluation results for the 16-bit and 3-bit quantized models using GPTQ, QuaRot, and \MethodName{}. GPTQ demonstrates a notable performance gap compared to QuaRot and \MethodName{}, primarily due to the negative impact of outliers in the model, which degrade the quantization quality. When comparing \MethodName{} to QuaRot, our approach achieves superior results in Wiki Perplexity and most evaluation tasks across the three models, where \MethodName{} achieves absolute improvements of 1.6\%, 0.9\%, and 0.4\% in average accuracy against QuaRot, respectively. This indicates that incorporating token importance into the quantization process is an effective strategy, even when using the same number of total tokens.
+
+\input{tables_figures/long_context}
+
+\subsection{Evaluating Design Choices in \MethodName{}}\label{ssec:evaluating scaling strategies}
+
+\textbf{Setup.} We follow the same setup described in \Cref{ssec:motivation} to quantize LLaMA3-8B-Instruct to 3-bit precision using 256 samples of 4096 tokens each from WikiText-2. \textbf{To avoid overfitting, we only use the perplexity on WikiText-2 as the evaluation metric} in this part.
+
+\textbf{Results.} We first compare the performance of two heuristic approaches, First-N and First\&Last-N, across different numbers of activated tokens. As shown in \Cref{fig:first_last_n}, we observe that perplexity decreases steadily as the number of tokens is reduced from 4096 to around 512 or 256, but increases when using fewer tokens for both approaches. This suggests that \textbf{using the fewest tokens does not necessarily yield the best results}. We hypothesize that the model requires a certain number of tokens to effectively capture token interactions that are brought by the attention mechanism. 
+
+We also observe that First\&Last-N often outperforms First-N when using the same number of tokens, achieving their optimal perplexity values of 9.15 and 9.18, respectively. This suggests that \textbf{learning is more effective when incorporating the last chunk of tokens into the first chunk, rather than using the first and middle chunks}. 
+
+In \Cref{fig:adaptive_method}, we compare five dynamic approaches, TokenFreq, ActNorm, ActDiff, TokenSim and AttnCon, with varying hyperparameter $r_{min}$ across $\{0.005, 0.01, 
+0.02, 0.05, 0.1\}$. We observe that TokenFreq and ActDiff perform less competitively than the other approaches, suggesting that token frequency and feature changes after a layer are not strong indicators of token importance for quantizing LLMs.
+Among the other three approaches, we find AttnCon reaches its optimal perplexity (9.028) at $r_{min} = 0.01$ while ActNorm and TokenSim reach their optimal perplexity (9.075, 9.047, respectively) at $r_{min} = 0.005$. These relatively small $r_{min}$ indicate that \textbf{placing lower emphasis on less important tokens and focusing more on the most important tokens is beneficial}. We adopt AttnCon as our final scaling strategy, as it achieves the best perplexity performance.
+
+We also assess the effectiveness of data expansion ($M=8$) by incorporating it into each approach using its optimal hyperparameter. As shown in \Cref{fig:expanding}, most scaling strategies benefit from data expansion in terms of perplexity.
+
+\input{tables_figures/all_ablation_study_table}
+
+\subsection{Evaluation on Long-Context Tasks}\label{ssec:long-context tasks evaluation}
+Previous approaches have primarily focused on tasks with relatively short inputs. However, recent large language models (LLMs) have demonstrated impressive long-context capabilities, greatly expanding their potential for user-facing applications such as chatbots, search engines, and collaborative code-writing systems. Neglecting the evaluation of long-context benchmarks may fail to capture the full impact and effectiveness of LLM quantization, particularly in these emerging use cases. To foster a complete assessment, in this section, we thus evaluate \MethodName{} and QuaRot against several long-context benchmarks.
+
+\textbf{Setup.} 
+We use LLaMA3 as the backbone model for this experiment. Since this model has a context length limit of 8k tokens, the dataset samples used for evaluation do not exceed this length. When evaluating long-context tasks, a natural question arises: \textit{does using longer input sequences in the calibration dataset improve long-context performance?} To explore this, we test three different configurations of the calibration dataset. Specifically, we set the number of samples to 256, 512, and 1024, with corresponding sequence lengths of 4096, 2048, and 1024 tokens, respectively. Note that we adjust the number of samples to ensure the total number of tokens remained consistent across configurations. 
+
+Lost in the Middle (LITM)~\cite{liu2024litm} is a retrieval task designed to assess positional biases of the answer placed in the input documents. We set $P = 1, 15, 30$ to indicate that the answer appears in the $P$-th document out of a total of 30 documents (avg length=4.5k).
+Next, we adopt some closed-ended tasks from L-Eval \cite{An2024LEval} for evaluating the long-context understanding, such as TOEFL (avg length=3.6k) \cite{Tseng2016TOEFL, chung2018TOEFL}, QuALITY (6.2k) \cite{pang2022quality}, Coursera (6.8k), SFiction (7.2k), GSM (4.8k), CodeU (7.4k), and TopicRet (7.6k) \cite{li2023longeval}.
+LongICLBench \cite{Li2024LongICLBench} focuses on evaluating the long-context in-context learning capabilities of LLMs. From this benchmark, we sample two datasets: Banking77 (avg length=7.7k) \cite{Casanueva2020Banking77} and TecRED (6.6k) \cite{zhang2017TecRED}. LongCodeArena \cite{Bogomolov2024LongCodeArena} is a benchmark for code processing tasks that require project-wide context, and we sample the library-based code generation task to evaluate the model's ability to utilize the given library.  
+
+
+% \textbf{Metrics.} 
+Most of the datasets employ accuracy as evaluation metrics, except we use the F1 score for TecRED and ChrF \cite{popovic2015chrf} for library code generation in LongCodeArena.
+
+\textbf{Results.} 
+\Cref{tab:long context} displays our evaluation of long-context tasks using three different calibration dataset configurations. \MethodName{} consistently outperforms QuaRot across nearly all benchmarks in all three configurations. This demonstrates that the strategy of prioritizing important tokens produces quantized models that perform effectively on both short- and long-context tasks. Furthermore, the results indicate that \textbf{focusing on a subset of tokens is sufficient to capture the long-term dependencies across tokens}.
+
+We do not observe a clear trend indicating that using a calibration dataset with longer sequences results in better or worse performance on long-context tasks. \textbf{This suggests that simply matching the length distribution between the calibration dataset and downstream tasks is insufficient}. A more advanced strategy, whether through improving the data or the method sides, is needed to further enhance performance in long-context scenarios. 
+
+In the LITM evaluation, we observe that LLaMA3-8B-Instruct generally performs better when the answer appears in the early documents ($P=1$). However, its performance on later documents does not consistently surpass that on middle documents, deviating from the findings reported by \citet{liu2024litm} for other models.
+Interestingly, we also find that the quantized models outperform the 16-bit model by 2–4\% in average accuracy on LongICLBench, similar to the findings from \citet{hong2024DecodingCompressedTrust}. This shows that quantization does not necessarily hurt performance in every aspect and can yield improvements in certain scenarios. One possible explanation is that quantization might reduce weight noise, potentially enhancing the model’s robustness for some tasks.
+
+\subsection{Generalizability of \MethodName{}} \label{ssec:generalizability of rsq}
+
+In this section, we evaluate the generalizability of \MethodName{} under various setups, including its performance across different model sizes, calibration datasets, bit precisions, and quantization methods.
+
+\textbf{Different Model Sizes.} We choose three models from the mistral family: Mistral-7B-Instruct-v0.3, Mistral-NeMo-12B and Mistral-Small-Instruct-2409, whose sizes are 7B, 12B, and 22B, respectively. We quantize each model to 3-bit on WikiText-2 with 256 data samples, each with 4096 tokens. The results (\Cref{fig:model scaling}) show that \MethodName{} consistently outperforms QuaRot across all three models, with the performance gap being slightly larger in the 22B model 
+
+\textbf{Different Calibration Datasets.} In addition to using WikiText-2 as the calibration dataset~\cite{bandari2024c4,ji2024beware}, we also evaluate \MethodName{}'s performance with using RedPajama~\cite{weber2024redpajama}, C4~\cite{Raffel2019c4andt5}, and PTB~\cite{marcus1993ptb}. For this experiment, we quantize LLaMA3 to 3-bit using 512 data samples, each with 2048 tokens. The results, presented in \Cref{tab:calibration dataset}, demonstrate that our approach consistently outperforms QuaRot across varying calibration datasets, demonstrating the robustness of the approach.
+
+\textbf{Different Bit Precisions.} In previous experiments, we consistently quantized the model to 3-bit. Here, we extend the analysis by exploring the effects of \MethodName{} when quantizing to 2-bit and 4-bit. When quantizing LLaMA3 with WikiText-2 (512 data samples, each containing 2048 tokens), our results in \Cref{tab:bits} demonstrate that \MethodName{} outperforms QuaRot across different bit precisions. Notably, the performance gap is larger at lower bit precisions, suggesting that the idea of "learning from important tokens" can be a crucial factor for achieving effective extreme compression.
+
+
+\begin{wraptable}[5]{r}{0.5\linewidth}
+    \centering
+    \vspace{-0.18in}
+    \vspace{-0.1in}
+    \caption{\MethodName{} + VQ.}
+    \label{tab:vector quantization}
+    \resizebox{\linewidth}{!}{
+    \begin{tabular}{lcc}
+    \toprule
+    \multirow{2}[2]{*}{Method} & \multicolumn{2}{c}{Metrics} \\
+    \cmidrule{2-3}
+    & \makecell{Wiki PPL $\downarrow$} & \makecell{Avg Acc (\%) $\uparrow$}\\ 
+    \midrule
+    QuaRot & 24.69$_{0.6}$ & 42.5$_{1.0}$ \\
+    \MethodName{} & \textbf{20.08}$_{0.3}$ & \textbf{44.3}$_{0.2}$ \\
+    \bottomrule
+    \end{tabular}
+    }
+\end{wraptable}
+\textbf{\MethodName{} for vector quantization.} In previous experiments, we quantized model weights individually using scalar quantization. In this section, we extend \MethodName{} to vector quantization (VQ), which better captures the high-dimensional distribution of weights. Specifically, we replace the 2-bit integer grid in scalar quantization with the 2-bit comparable E8P codebook~\cite{tseng2024quip_sharp} and adapt the quantizer from GPTQ to LDLQ, following the original implementation, as the two are shown to be equivalent in the QuIP paper~\cite{Chee2023QuIP}. We then quantize LLaMA3 using WikiText-2 (512 data samples, each with 2048 tokens) under this new setup and present the results in \Cref{tab:vector quantization}. Our findings indicate that vector quantization improves the average accuracy for both QuaRot and \MethodName{} compared to scalar quantization (2-bit results in \Cref{tab:bits}), with our approach achieving the best overall performance.

@@ -1,0 +1,57 @@
+
+\begin{table}[t]
+\caption{Hyperparameters that we used in reproducing GPTVQ \citep{van2024gptvq} in \cref{tab:scalar} and \cref{tab:vector}.}
+\vspace{0.5em}
+\centering
+\begin{adjustbox}{max width=0.95\columnwidth}
+\begin{tabular}{cccccc c}
+\toprule
+& Weight & VQ & Codebook sharing & Scaling & Codebook
+\\
+% & \multicolumn{2}{c}{Llama-2-7B} & \multicolumn{2}{c}{Llama-2-13B} & \multicolumn{2}{c}{Llama-2-70B} \\
+% \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Table & 
+bits &  
+dim &  
+group size & 
+block size &
+bit-width &
+Avg bits
+\\
+% \cmidrule(lr){1-1}\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+% \cmidrule(lr){1-2}\cmidrule{3-4}\cmidrule(lr){5-6}\cmidrule{7-8}
+\cmidrule(lr){1-1}\cmidrule(lr){2-6}\cmidrule(lr){7-7}
+\multirow{4}{*}{\cref{tab:scalar}}
+&2 & 1 & 1024 &  -- & 8 & 2.03
+\\
+&3 & 1 & 2048 &  -- & 8 & 3.03
+\\
+&4 & 1 & 8192 & 256 & 8 & 4.03
+\\
+&4 & 1 & 4096 & 128 & 8 & 4.06
+\\
+\cmidrule(lr){1-1}\cmidrule(lr){2-6}\cmidrule(lr){7-7}
+\multirow{4}{*}{\cref{tab:vector}}
+% & AQLM + PV-Tuning
+% &2.00 & 
+% \\
+&2 & 2 &  2048 & -- & 8 & 2.13 
+\\
+&2 & 4 & 32768 & -- & 8 & 2.25
+\\
+&3 & 2 & 16384 & 64 & 8 & 3.13
+\\
+&4 & 2 & 65536 & 64 & 8 & 4.13
+\\
+% \cmidrule(lr){2-2}\cmidrule(lr){3-3}\cmidrule(lr){4-5}
+% &QTIP 
+% & 4.00 & 
+% \\
+% &QTIP + GQuant (Ours)
+% & 4.00 & 
+% \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\label{tab:hp_gptvq}
+\end{table}

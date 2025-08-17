@@ -1,0 +1,46 @@
+\section{Introduction}
+\label{sec:intro}
+Many large language models (LLMs; \citealp{llama3modelcard,team2024gemma,olmo20242olmo2furious,qwen3}) use 16-bit precision to represent each parameter by default, requiring substantial GPU memory for inference.
+Quantization reduces memory usage by reducing the bit-precision of model weights or activations.
+%\citet{dettmers2022gptint,xiao2023smoothquant,kurtic2024give} show that quantizing both weights and activations to 8 bits achieves lossless performance on various tasks.
+%Alternatively, low-bit weight-only quantization, which further quantizes model weights to $\le 4$ bits, has tolerable performance degradation but better suits the memory-bound workloads \cite{frantar2023optq,pmlr-v202-sheng23a,awq2024}.
+Low-bit weight-only quantization \cite{frantar2023optq,pmlr-v202-sheng23a,park2024lutgemm,lee2024owq}, which quantizes model weights to $\le 4$ bits and keeps the activations in 16 bits, greatly reduces the memory footprint while maintaining reasonable performance across various benchmarks \cite{kurtic2024give}.
+
+However, \citet{dettmers2023case} find that at 3-bits, LLMs start to show noticeable accuracy degradation.
+\citet{kumarscaling} show that LLMs trained on more data become harder to quantize.
+Prior efforts center on \emph{outliers}, the abnormally large activations or weights that cause large errors in LLM quantization \cite{dettmers2022gptint}.
+%For example, \citet{awq2024} observe that even if the activations are not quantized, the outliers amplify the errors in quantized weights.
+Quantization methods that combat outliers lead to overall better performance \cite{xiao2023smoothquant,chee2023quip,ashkboos2024quarot}; however, we observe that some examples still suffer from large quantization errors under various methods.
+Why does quantization disproportionately affect certain examples?
+What factors are indicative of quantization errors?
+Which parts of the LLMs lead to large errors?
+We study these underexplored questions across diverse 3- and 4-bit weight-only quantization methods.
+
+First, we observe that the quantization errors of various pairs of methods are highly correlated (avg. $\corr = 0.82$) and that certain examples yield large errors across methods, where we define errors as the increase in negative log-likelihoods on sampled pretraining documents after quantization.
+A possible hypothesis is that the errors are largely predetermined by the full-precision model.
+Since \citet{awq2024} show that activation outliers amplify the errors in quantized weights, we examine whether the activation magnitudes of the full-precision models are indicative of the future quantization errors. 
+
+Surprisingly, we find strong \emph{negative} correlations between quantization errors and the magnitudes of the residual stream.
+For instance, the correlations computed on the residuals across the last 30 layers of Llama3-70B often exceed $-0.6$ and reach $-0.8$ in the final layer.
+The strong correlations support our hypothesis that the full-precision model largely decides the future quantization errors.
+Meanwhile, it is unexpected that smaller residual activations are associated with large quantization errors.
+Our further analysis reveals that the RMSNorm \cite{zhang2019root} tends to reverse the relative activation magnitudes.
+%Our further analysis reveals that the RMSNorm \cite{zhang2019root} of the upper layers have a ``reversal effect": they use the parameters $\gamma$ to downweight the largest outliers in the residual activations; consequently, activations with smaller initial magnitudes often end up with larger magnitudes after RMSNorm.
+These findings altogether explain why certain examples have large quantization errors across methods: examples that inherently have smaller residual magnitudes will have larger post-RMSNorm magnitudes over multiple layers, which continually amplify the errors in the quantized weights and ultimately result in large quantization errors in outputs.
+
+We further apply LLM localization techniques to study where quantization errors arise from.
+First, we use early exiting \cite{nostalgebraist} to measure the degree to which a residual hidden state is ready for decoding.
+%, i.e., projecting the hidden state through the model's output embedding matrix.
+By projecting the residual states across layers to the output probabilities, we reveal that examples with large quantization errors rely heavily on later layers to adjust the model output distributions.
+However, restoring the weights of later layers to 16 bits only marginally reduce perplexity, implying that the problem lies with the accumulated errors in activations.
+%when error propagation causes noisy inputs to the late layers, even the full-precision layers cannot effectively extract the information within.
+Next, we adapt cross-model activation patching \cite{prakash2023fine}, which restores specific activations of the quantized model to the clean counterparts from the full-precision model.
+We find that restoring the outputs of the MLP gate projection \cite{shazeer2020glu} can substantially reduce the perplexity.
+In contrast, recovering the outputs of the MLP up projection or Multi-Head Attention has a minor effect.
+%These results may imply that the noisy outputs of the MLP gates disrupt the flow of information to subsequent layers, leading to large quantization errors.
+
+Finally, because \citet{ahia-etal-2021-low-resource,marchisio2024-quantization} show that model compression has a disparate impact on long-tail examples, we study the relationship between large quantization errors and long-tail examples.
+Surprisingly, our results on both FineWeb \cite{penedo2024the} and PopQA \cite{mallen-etal-2023-trust} datasets suggest that quantization has a milder impact on long-tail examples and that well-represented examples are not immune to large degradation in log-likelihood and accuracy.
+
+Overall, we provide a mechanistic explanation of why certain examples suffer from large quantization errors across diverse methods and identify key model components that are critical to maintaining the perplexity.
+Our study could inspire future methods that focus on reducing errors from MLP gate projections or introducing LayerNorm scaling factors \cite{wei2023outlier,awq2024} that consider the reversal effects in RMSNorm.

@@ -1,0 +1,34 @@
+
+\begin{table}[t]
+\caption{Weight-only scalar post-training quantization results on Llama-2-7B model, evaluated under a dense-and-sparse setting, preserving 0.45\% of the weights in 16 bits. Wiki2 and C4 denotes perplexity on WikiText2 and C4, respectively. The perplexity is measured with the context size of 4096.}
+\vspace{0.5em}
+\centering
+\begin{adjustbox}{max width=1.0\columnwidth}
+\begin{tabular}{l ccc}
+\toprule
+% & \multicolumn{3}{c}{Llama-2-7B} \\
+% \cmidrule(lr){2-4}
+Method & 
+Bits$\downarrow$ & 
+Wiki2$\downarrow$ & 
+C4$\downarrow$\\
+\cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule{3-4}
+Original & 
+16 & 5.12 & 6.63 \\
+\cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule{3-4}
+SqueezeLLM (0.45\%) & 2.22 & 10.64 & 14.10 \\
+LNQ (0.45\%) (Ours) & 2.22 & 8.26 & 10.34 \\
+LNQ + GuidedQuant (0.45\%) (Ours) & 2.22 & \textbf{8.00} & \textbf{10.18} \\
+\cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule{3-4}
+SqueezeLLM (0.45\%) & 3.24 & 5.58 & 7.23 \\
+LNQ (0.45\%) (Ours) & 3.24 & 5.49 & 7.15 \\
+LNQ + GuidedQuant (0.45\%) (Ours) & 3.24 & \textbf{5.48} & \textbf{7.12} \\
+\cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule{3-4}
+SqueezeLLM (0.45\%) & 4.27 & 5.22 & 6.75 \\
+LNQ (0.45\%) (Ours) & 4.27 & \textbf{5.20} & 6.74 \\
+LNQ + GuidedQuant (0.45\%) (Ours) & 4.27 & \textbf{5.20} & \textbf{6.73} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\label{tab:wo_dns}
+\end{table}

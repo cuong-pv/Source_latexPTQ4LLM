@@ -1,0 +1,68 @@
+\section{Preliminaries}\label{sec_preliminaries}
+\subsection{State Space Models}\label{subsec_ssm}
+\begin{wrapfigure}{r}{0.47\textwidth}
+\vspace{-8mm}
+    \centering
+    \includegraphics[width=0.47\textwidth]{mamba_block.png}
+    \vspace{-9mm}
+    \caption{Mamba block architecture.}
+    \label{fig_mamba_block}
+    % \vspace{-1mm}
+\end{wrapfigure}
+The state space models (SSMs) are typically regarded as contiguous linear time-invariant (LTI) systems~\citep{kalman1960new}, which map an input signal $\bm{x}(t)\in\mathbb{R}$ to its output $\bm{y}(t)\in\mathbb{R}$ through a hidden state $\bm{h}(t)\in\mathbb{R}^{d\times1}$:
+\begin{equation}\label{eq_ssm_base}
+    \bm{h}(t)=\bm{A}\bm{h}(t-1)+\bm{B}\bm{x}(t), 
+\end{equation}
+\begin{equation}\label{eq_ssm_base_out}
+    \bm{y}_{ssm}(t)=\bm{C}\bm{h}(t)+\bm{D}\bm{x}(t),
+\end{equation}
+where $\bm{A}\in\mathbb{R}^{d\times d}$, $\bm{B}\in\mathbb{R}^{d\times 1}$, $\bm{C}\in\mathbb{R}^{1\times d}$, $\bm{D}\in\mathbb{R}^{1\times 1}$ are weighting parameters, $t\in\mathbb{Z}^+$, and $\bm{h}(0)$ is an initial hidden state. 
+
+% The Parallel Scan (PScan) operator executes a process that replicates Equation ~\ref{eq_ssm_base}, defined as:
+% \begin{equation}\label{eq_pscan}
+%     \bm{h}(t)=\sum_{i=1}^{t}\bm{A}^{t-i}\bm{B}\bm{x}(i)+\bm{A}^t\bm{h}(0).
+% \end{equation}
+
+
+% To be applied to deep neural networks, the continuous parameters, e.g., $\bm{A}$ and $\bm{B}$, need to be discretized by utilizing a timescale parameter $\bm{\Delta}\in\mathbb{R}$. The commonly used method for this transformation is zero-order hold (ZOH) rule (used in \citep{gu2023mamba}, \citep{zhu2024visionmamba}, and \citep{liu2024vmamba}):
+% \begin{equation}\label{eq_ssm_descretize}
+%     \overline{\bm{A}}=\mathrm{exp}(\bm{\Delta}\bm{A}),\quad \overline{\bm{B}}=(\bm{\Delta}\bm{A})^{-1}(\mathrm{exp}(\bm{\Delta}\bm{A})-\bm{I})\cdot\bm{\Delta}\bm{B}.
+% \end{equation}
+% \vspace{-2mm}
+
+% \vspace{-2mm}
+\subsection{Mamba Architecture}\label{subsec_mamba_architecture}
+% \vspace{-2mm}
+Since the usage of LTI system, the model parameters remain unchanged, decreasing the performance when representing changing inputs. To tackle this issue, Mamba~\citep{gu2023mamba} propose an implementation of selective SSM~\citep{gu2021efficiently}, which formulates parts of the parameters as functions of a specific input sequence:
+\begin{equation}\label{eq_state_proj}
+    \bm{x}^\prime=\sigma(\mathrm{DWConv}(\mathrm{State\_Projection}(\bm{x}))),\quad
+    \bm{\Delta}=\mathrm{Sofplus}(\mathrm{LoRA\_Module}(\bm{x}^\prime)),
+\end{equation}
+\begin{equation}\label{eq_mamba_architecture_transfer} 
+    \bm{\overline{A}}=\mathrm{e}^{\mathrm{A}\odot\Delta},\quad 
+    \bm{\overline{B}}=\mathrm{B\_Projection}(\bm{x}^\prime)\odot\Delta,\quad 
+    \bm{\overline{C}}=\mathrm{C\_Projection}(\bm{x}^\prime),\quad 
+    % \bm{\Delta}=\mathrm{LoRA\_Module}(\bm{x}^\prime),
+\end{equation}
+where $\bm{x}^\prime$ denotes the transformed input and $\sigma$ represents the SiLU activation. 
+% All projection modules are linear layers. 
+Those input-dependent parameters and $\bm{x}^\prime$ are used by the Parallel Scan (PScan) operator to generate $\bm{y}_{ssm}^\prime$, The calculation process of PScan can be expressed as: 
+\begin{equation}\label{eq_pscan}
+    \bm{h}(t)=\bm{\overline{A}}\bm{h}(t-1)+\bm{\overline{B}}\bm{x}(t), \quad
+    \bm{y}_{ssm}^{'}(t)=\bm{\overline{C}}\bm{h}(t),
+\end{equation}
+This temporary output is then element-wisely multiplied with a gated variable $\bm{z}$ to generate better outputs:
+\begin{equation}\label{eq_mamba_architecture_gate}
+    \bm{z}=\sigma(\mathrm{Gate\_Projection}(\bm{x})), \quad
+    \bm{y}_{out}=\bm{y}_{ssm}^\prime\odot \bm{z}.
+\end{equation}
+
+\vspace{-2mm}
+\subsection{Quantization}\label{subsec_quantization_preliminariers}
+\vspace{-2mm}
+Quantization is generally performed to obtain a low-precision representation (e.g., 4-bit integer) from a high-precision variable (e.g., 16-bit floating points). 
+For a tensor $\bm{x}$ to be quantized, it can be uniformly quantized to $b$-bits as follows~\citep{Jacob_2018_CVPR}:
+\begin{equation}\label{eq_quantization}
+    \hat{\bm{x}}=(\mathrm{clamp}(\lfloor \frac{\bm{x}}{\bm{s}} \rceil+\bm{z}, 0, 2^b-1) - \bm{z}) \cdot \bm{s}, \quad \bm{s}=\frac{\max(\bm{x})-\min(\bm{x})}{2^b-1}, \quad \bm{z}=\frac{-\min(\bm{x})}{\bm{s}}, 
+\end{equation} 
+where $\bm{z}$ is the zero point, $s$ is the scale factor, $\lfloor \cdot \rceil$ denotes the rounding-to-nearest operator, $\mathrm{clamp}$ is the clipping function. 

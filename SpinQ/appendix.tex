@@ -1,0 +1,58 @@
+\newpage
+\appendix
+
+\section{Appendix / supplemental material}
+
+\subsection{Complete results of main result table}
+In Tables~\ref{tab:appendix_main_llama2}, ~\ref{tab:appendix_main_llama3} and ~\ref{tab:appendix_mistral}, we show the complete results of Table~\ref{tab:main}. We compare the accuracy on eight zero-shot commonsense reasoning tasks including ARC-easy, ARC-challenge~\citep{clark2018arc}, BoolQ~\citep{clark2019boolq}, PIQA~\citep{bisk2020piqa}, SIQA~\citep{sap2019siqa}, HellaSwag~\citep{zellers2019hellaswag}, OBQA~\citep{mihaylov2018obqa}, and WinoGrande~\citep{sakaguchi2021winogrande} as well as the perplexity score on WikiText2 testset~\citep{merity2016wiki2}. We compare our results with previous works including SmoothQuant\citep{xiao2022smoothquant}, LLM-QAT\citep{liu2023llmqat}, GPTQ~\citep{frantar2022gptq}, OmniQuant~\citep{shao2023omniquant}, QuIP\#~\citep{tseng2024quip}.
+\input{appendix_tables/02_main_table_detail_result_llama2}
+\input{appendix_tables/01_main_table_detail_result_llama3}
+\input{appendix_tables/03_detail_mistral}
+
+
+\subsection{Results on 3-bit weight quantization}
+\input{appendix_tables/04_detailed_w3a8}
+We present the 3-bit weight and 8-bit activation quantization results across seven models in Table~\ref{tab:w3a8}. Our method, \ours{}, successfully reduces the gap to the full-precision network from the previous $9.0-28.0$ points to $1.2-5.3$ points, demonstrating its effectiveness for low-bit quantization.
+
+\subsection{\textit{Cayley} optimization choice}
+\input{tables/2.4_ablation_cayley_sample}
+In Table~\ref{tab:cayley_sample}, we evaluate the impact of varying the number of samples and iterations used in \textit{Cayley} optimization. Given the limited trainable parameters in the rotation matrix and its constraint optimization nature, minimal calibration data and iterations are sufficient to optimize the rotation for better quantization. The findings indicate that rotation optimization is resilient to modifications in the number of samples. Even though we used 800 samples in our experiments, reducing this to 128 samples does not lead to a significant change in the perplexity. Furthermore, we examined the optimal number of iterations and found that the wiki perplexity ceases to decrease and stabilizes at 100 iterations. Consequently, we chose to use 100 iterations in all our experiments.
+
+\subsection{Quantization choice} 
+\input{appendix_tables/13_ablation_A_KV_asym_clip}
+We conduct an ablation study on symmetric vs asymmetric quantization and whether to clip the min-max ranges or not during activation and KV-cache quantization. The results in Table~\ref{tab:Q_choice} show that for both activation quantization and KV-cache quantization, asymmetric quantization outperforms symmetric quantization. In the clip settings, we set the activation clipping ratio to 0.9 and the KV-cache clipping ratio to 0.95 as suggested in the previous works~\citep{zhao2023atom}. However, the results show that clipping the range or not does not impact the final result significantly. Therefore we opt for no clipping, \textit{i.e.}, using the min-max quantization for activation and KV cache quantization across our experiments due to its simplicity.
+
+\subsection{Calibration data choice}
+\input{appendix_tables/11_ablation_cali_data}
+To assess the robustness of SpinQuant with respect to calibration data used in rotation optimization we use C4 dataset~\citep{raffel2020c4} as calibration data and performe experiments on the LLaMA-2 7B model. The results in Table~\ref{tab:cali_data_ablation} reflect that using C4 datasets yields consistent results with utilizing the Wiki dataset, showing that SpinQuant is robust to calibration data choice.
+
+\subsection{Latency measurement on GPU}
+
+In light of the available Tensor cores in NVIDIA's Hopper (H100) architecture, we provide the whole network end-to-end speed test result of W-fp8-A-fp8 quantization on H100 GPU, both with and without Hadamard transformations. Specifically, we utilize FP8 GEMM from the FBGEMM repo~\footnote{https://github.com/pytorch/FBGEMM/blob/main/fbgemm\_gpu/experimental/gemm/triton\_gemm/ fp8\_gemm.py}, which incorporates dequantization via epilogue fusion. We also leverage the Tensor Core-based Hadamard transform kernel~\footnote{https://github.com/pytorch-labs/applied-ai/blob/main/kernels/cuda/inference/hadamard\_transform/ hadamard\_transform.cpp} to minimize the overhead of the online Hadamard transform. The end-to-end speed test results of LLaMA-3 70B are detailed in Table~\ref{tab:7_gpu_tensor_core_speed}. When implemented meticulously, SpinQuant with Hadamard rotation sees marginal difference in the latency compared to without Hadamard rotation.
+
+\input{appendix_tables/7_gpu_tensor_core_speed}
+
+\subsection{Optimization time}
+In Table~\ref{tab:1_optimization_time}, we show the comparison of optimization time between GPTQ and SpinQuant. SpinQuant requires a scale of optimization time similar to that of GPTQ. The additional optimization time required by SpinQuant is worthwhile considering the substantial improvements it offers over GPTQ.
+\input{appendix_tables/1_optimization_time}
+
+\subsection{Ablation study on RTN vs GPTQ}
+SpinQuant is fully compatible with both GPTQ and naive RTN. To isolate the contributions of GPTQ and rotation to overall performance, we present results for SpinQuant combined with RTN in the W4A4KV16 quantization scenario in Table~\ref{tab:2_RTN_vs_GPTQ}. Our analysis indicates that the primary accuracy gains are attributed to the incorporation of learned rotations, which enhances accuracy by 6.5 $\sim$ 20.9 percentage points over previous methods (including GPTQ). The subsequent integration of GPTQ further boosts performance by up to 2.3 percentage points.
+\input{appendix_tables/2_RTN_vs_GPTQ}
+
+\subsection{Weight-only quantization}
+We also include a comparison of SpinQuant performance under weight-only quantization in Table~\ref{tab:4_weight_only}. The weight-only results show that SpinQuant consistently achieves higher accuracy than AWQ and other previous work.
+\input{appendix_tables/4_weight_only}
+
+\subsection{Few-shot results on instruction-finetuned models}
+\input{appendix_tables/5_more_tasks_instruct_model}
+We further conduct experiments applying SpinQuant to instruction-finetuned LLaMA 3.2 1B and 3B models in Table~\ref{tab:5_more_tasks_instruct_model}. We present the results for few-shot learning scenarios. SpinQuant W4A8 quantized models demonstrate significant improvements in 5-shot accuracy on the MMLU benchmark and 1-shot rouge score on the TLDR9 summarization benchmark. It significantly closed the gap to the BF16 baseline.
+
+
+\input{sections/06_analysis}
+
+\section{Distribution visualizations before and after rotation}
+
+\input{appendix_figures/10_outliers_in_LLM}
+We present visualizations of the activation distributions before and after rotation in Figures~\ref{fig:activation_before_rotation} and \ref{fig:activation_after_rotation}, respectively. Similarly, the weight distributions before and after rotation are depicted in Figures~\ref{fig:weight_before_rotation} and \ref{fig:weight_after_rotation}. Overall, after rotation, the extreme values are attenuated, and the distribution exhibits no noteworthy outliers across the token dimension. Additionally, we make an interesting observation: in several activation layers, the first token displays substantial values in multiple channels. After rotation, this outlier is distributed across all channels of the first token. Although per-token activation quantization can readily manage this distribution, investigating the source of these outliers and reducing them prior to applying $\ours$ might further enhance quantization accuracy, which could be a potential future research direction.
+

@@ -1,0 +1,30 @@
+% Please add the following required packages to your document preamble:
+% \usepackage{multirow}
+\begin{table}[t!]
+\centering
+\resizebox{0.48\textwidth}{!}{
+\begin{tabular}{ccrrr}
+\hline
+\textbf{Model}  & \textbf{Method} & \textbf{PPL} ($\downarrow$) & \textbf{CSR Avg. ($\uparrow$)} & \textbf{MMLU} ($\uparrow$) \\ 
+\hline
+\multirow{6}{*}{\centering Llama3-8B} & FP16      & 6.14          & 68.31           & 62.10          \\ \cline{2-5}
+                                      & GPTQ      & *6.50         & 67.03           & 59.86          \\
+                                      & SpinQuant & 6.71          & 66.20           & 59.00          \\
+                                      & AWQ       & 6.53          & 67.34           & 60.48          \\
+                                      & Mixed     & 6.63          & 67.28           & 59.80          \\
+                                      & ROSAQ     & \textbf{6.50} & \textbf{67.72}  & \textbf{60.97} \\ 
+\hline
+\multirow{5}{*}{\centering Qwen2-7B}  & FP16      & 7.14          & 68.92           & 69.42          \\ \cline{2-5}
+                                      & GPTQ      & 7.30          & 68.76           & 67.26          \\
+                                      & AWQ       & 7.33          & 68.74           & 68.79          \\
+                                      & Mixed     & 7.39          & 68.29           & 67.81          \\
+                                      & ROSAQ     & \textbf{7.29} & \textbf{68.87}  & \textbf{68.82} \\ 
+\hline
+\end{tabular}
+}
+\caption{
+Comparison results between ROSAQ and other quantization methods on LLaMA3-8b and Qwen2-7b models, when group-wise quantization is applied using INT4 with a group size of 128 (i.e., INT4 g128). PPL indicates the perplexity score on WikiText2, CSR and MMLU refer to the averaged zero-shot accuracies on zero-shot common sense reasoning and MMLU tasks, respectively. * results were quoted from AWQ \cite{awq}. More detailed results are provided in Appendix \ref{Appendix:Detailed Task Results}. 
+}
+\label{tab:main-4bit}
+\end{table}
+

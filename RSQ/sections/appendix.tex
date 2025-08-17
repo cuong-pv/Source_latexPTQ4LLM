@@ -1,0 +1,135 @@
+\appendix
+
+
+\newpage
+
+\section{Extented Task Details} \label{sec:extended task details}
+
+\subsection{Downstream Task Details}
+
+The quantized models are tested on a diverse set of tasks, including LAMBADA (with two splits: the original paper's version and OpenAI's version)~\cite{Paperno2016LAMBADA} for word prediction, WinoGrande~\cite{Sakaguchi2019WinoGrande} and ARC (Challenge and Easy splits)~\cite{Clark2018Arc} for commonsense reasoning, HellaSwag~\cite{Zellers2019HellaSwagCA} for commonsense natural language inference, PIQA~\cite{Bisk2019PIQARA} for physical commonsense reasoning, MMLU~\cite{Hendrycks2020MMLU} as a comprehensive knowledge benchmark, GSM8k~\cite{Cobbe2021GSM8k} for grade school math, and TruthfulQA~\cite{Lin2021TruthfulQAMH} to assess the model's truthfulness in generation. All datasets use accuracy as the evaluation metric.
+
+\subsection{Long-context Benchmark Details} \label{ssec: extended long-context benchmark details}
+
+Lost in the Middle (LITM)~\cite{liu2024litm} is a retrieval task designed to assess positional biases of the answer placed in the input documents. We set $P = 1, 15, 30$ to indicate that the answer appears in the $P$-th document out of a total of 30 documents. LongEval dataset \cite{li2023longeval} includes a synthetic retrieval task, where each line consists of a key-value pair. Given an input sample of $L$ lines, the model is asked to extract the value corresponding to a specified key in the query. The hyperparameter $L$ controls both the input length and the task complexity. We set $L$ = 300, 460, and 620, where the corresponding input lengths are around 4k, 6k, and 8k, respectively. Next, we adopt a couple of closed-ended tasks from L-Eval \cite{An2024LEval} for evaluating the long-context understanding. TOEFL (avg length=3.6k) \cite{Tseng2016TOEFL, chung2018TOEFL}, QuALITY (6.2k) \cite{pang2022quality}, and Coursera (6.8k) are multiple-choice QA tasks, while SFiction (7.2k) is a True/False QA task. GSM (4.8k) evaluates the model's in-context learning ability, CodeU (7.4k) assesses its capability to deduce program outputs, and TopicRet (7.6k) \cite{li2023longeval} is designed as a retrieval task. 
+LongICLBench \cite{Li2024LongICLBench} focuses on evaluating the long-context in-context learning capabilities of LLMs. From this benchmark, we sample two datasets: Banking77 (avg length=7.7k) \cite{Casanueva2020Banking77} and TecRED (6.6k) \cite{zhang2017TecRED}. These datasets primarily test the model's ability to learn and generalize a large number of concepts using only a few-shot examples. LongCodeArena \cite{Bogomolov2024LongCodeArena} is a benchmark for code processing tasks that go beyond a single file and require project-wide context. 
+We sample the library-based code generation task to evaluate the ability of the model to solve tasks by using a given library. 
+
+
+\section{Extented Related Work} \label{sec:extended related work}
+
+Recent state-of-the-art open-source LLMs~\cite{Yang2024Qwen25TR,dubey2024llama3,Jiang2024MixtralOE} typically exceed 50 billion parameters. While their released weights make them accessible,
+% ~\yl{changed to released}~\jy{open weights sounds not clear}
+their massive weight size poses significant challenges for practitioners and limits the feasibility of fine-tuning or even inference with these models.
+Pruning and ~\cite{Frantar2023SparseGPTML,sun2023wanda,Sung2024ECoFLaP} and quantization are common strategies to compress these models' weight, and this paper focuses on quantization as it is often more effective~\cite{Kuzmin2023pruning_vs_quantization}. 
+
+Post-training quantization (PTQ) has gained significant attention for its ability to quantize pre-trained models without requiring expensive retraining.
+Methods such as ZeroQuant~\cite{Yao2022ZeroQuantEA} and QLoRA~\cite{Dettmers2023QLoRAEF} apply round-to-nearest techniques to the weights, even without utilizing calibration datasets. While these approaches are extremely efficient, they often yield suboptimal performance due to their lack of information about the data distribution.
+To address this limitation, several PTQ methods leverage calibration datasets for improved quantization. These data-dependent PTQ methods are also often referred to as layer-wise quantization methods, as they typically quantize models one layer at a time for efficiency.
+Specifically, GPTQ~\cite{Frantar2022GPTQ} and OBC~\cite{frantar2022obc} quantize weights and adjust the remaining weights with data-derived Hessian matrices (second-order statistics) accordingly. 
+AWQ~\cite{Lin2023AWQAW} minimizes quantization error by rescaling weights based on the activation distribution.
+QuIP\#~\cite{tseng2024quip_sharp},  AQLM~\cite{Egiazarian2024aqlm} and QTIP~\cite{tseng2025qtip} represent groups of quantized weights with vectors instead of scalar values. Additionally, several approaches focus on fine-tuning parameters introduced during quantization (\textit{e.g.}, quantization indices, group scales, and group zeros), such as OmniQuant~\cite{Shao2023OmniQuantOC}, HQQ~\cite{badri2023hqq}, and PV-Tuning~\cite{malinovskii2024pvtuning}.
+
+One challenge in weight quantization is the presence of outliers in the weights, as LLMs often contain a subset of weights with exceptionally large magnitudes~\cite{dettmers2024spqr,Kim2023SqueezeLLMDQ,Yu2024super_weight}. During quantization, these outliers increase the range of the quantized weights. As a result, most weights are forced into a narrow range to fit the outliers within the quantized representation, which ultimately leads to suboptimal performance. 
+One way to address this challenge is through mixed-precision quantization~\cite{dettmers2024spqr,Dettmers2022LLMint88M,Kim2023SqueezeLLMDQ}; however, current hardware lacks efficient support for inference using this technique. 
+Recent studies, such as QuIP~\cite{Chee2023QuIP} and QuaRot~\cite{ashkboos2024quarot}, have empirically shown that outliers in weights can be effectively mitigated by applying hadamard orthogonal transformations (hadamard rotations)~\cite{ashkboos2024slicegpt}, which reduce their impact and minimize the need for mixed-precision quantization. Furthermore, DuQuant~\cite{Lin2024DuQuantDO} and SpinQuant~\cite{Liu2024SpinQuant} optimize the rotation matrix through data instead of relying on pre-defined rotations.
+
+Different from previous advancements in layer-wise quantization, \MethodName{} focuses on improving the learning objective of layer-wise quantization methods (detailed in \Cref{ssec:rsq}) by prioritizing important tokens. Our approach also builds on QuaRot by applying rotations to mitigate weight outliers and leveraging GPTQ for quantization. This integration makes \MethodName{} a comprehensive and holistic quantization strategy.
+
+
+\section{Additional Evaluation Results and Analysis} \label{sec: additional evaluation}
+
+\begin{table}[t]
+    \centering
+    \caption{Comparison of \MethodName{} and QuaRot on LongEval tasks. The model is quantized to 3-bit. The best-performing method among all quantization approaches is highlighted in bold.}
+    \label{tab:longeval results}
+    \resizebox{0.95\linewidth}{!}{
+    \begin{tabular}{lcccm}
+    \toprule
+    \multirow{2}[2]{*}{Method} & \multicolumn{4}{c}{LongEval} \\
+    \cmidrule{2-5}
+     & $L$=300 & $L$=460 & $L$=620 & Avg \\
+    \midrule
+    Full Model & 100 & 98.80 & 82.00 & 93.60 \\
+    \midrule
+    \multicolumn{5}{c}{number of samples = 256, sequence length = 4096} \\
+    \midrule
+    QuaRot & 99.47$_{0.3}$ & 90.87$_{2.6}$ & 52.80$_{6.0}$ & 81.04$_{2.9}$ \\
+    \MethodName{} & \textbf{99.60}$_{0.2}$ & \textbf{94.67}$_{3.9}$ & \textbf{58.00}$_{10.3}$ & \textbf{84.09}$_{4.8}$ \\
+    \midrule
+    \multicolumn{5}{c}{number of samples = 512, sequence length = 2048} \\
+    \midrule
+    QuaRot & 99.67$_{0.1}$ & 90.87$_{2.7}$ & 54.47$_{3.5}$ & 81.67$_{0.2}$ \\
+    \MethodName{} & \textbf{99.80}$_{0.1}$ & \textbf{93.73}$_{1.7}$ & \textbf{55.33}$_{7.1}$ & \textbf{82.95}$_{2.7}$ \\
+    \midrule
+    \multicolumn{5}{c}{number of samples = 1024, sequence length = 1024} \\
+    \midrule
+    QuaRot & \textbf{99.80}$_{0.2}$ & 85.53$_{1.8}$ & 49.60$_{2.2}$ & 78.31$_{0.9}$ \\
+    \MethodName{} & 99.67$_{0.3}$ & \textbf{88.33}$_{6.3}$ & \textbf{52.00}$_{12.9}$ & \textbf{80.00}$_{6.5}$ \\
+    \bottomrule
+    \end{tabular}
+    }
+\end{table}
+
+\subsection{LongEval}
+We evaluate the quantized LLaMA3 on the LongEval benchmark (details in \Cref{ssec: extended long-context benchmark details}) and present the results in \Cref{tab:longeval results}. Our findings indicate a clear performance improvement with \MethodName{} compared to QuaRot.
+Moreover, in the LongEval evaluation, we observe a larger performance drop as input lengths increase, which aligns with the findings reported by \citet{Li2024EvaluatingQuantizedLLM}. 
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/model_scaling_qwen.pdf}
+    \caption{Ablation on model sizes using Qwen2.5.}
+    \label{fig:model_scaling_qwen}
+\end{figure}
+
+\subsection{Scaling Model Sizes for Qwen2.5}
+% In \Cref{fig:first_last_n_2048,fig:adaptive_method_2048}, we demonstrate the performance of each scaling strategy using 512 sequences, each with 2048 tokens. We found the results are quite similar to using 256 sequences with 4096 tokens each. 
+We also demonstrate \MethodName{}'s and QuaRot performance on different sizes of Qwen2.5 modes (7B, 14B, and 32B) in \Cref{fig:model_scaling_qwen}, showing that \MethodName{} still outperform the baseline for the three models.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/different_modules_ppl.pdf}
+    \caption{Ablation results on WikiText-2 about quantizing different modules with \MethodName{}.}
+    \label{fig:different_modules_ppl}
+\end{figure}
+
+\subsection{Applying \MethodName{} on each module independently} \label{ssec: Applying rsq independently}
+
+Generally, we apply \MethodName{} to all transformer modules simultaneously, including query, key, and value projection layers in attention layers and up, gate, and down projection layers in feed-forward networks. In this section, we conduct an ablation study where \MethodName{} is applied independently to each module, while the remaining modules use ``uniform'' token scaling (i.e., no scaling). The results, presented in \Cref{fig:different_modules_ppl}, indicate that while most modules benefit from \MethodName{}, the most significant improvement is observed in \texttt{v\_proj}. We hypothesize that this is because the values (outputs of \texttt{v\_proj}) have the most direct influence on all other tokens compared to other modules. However, we leave a deeper exploration of this phenomenon for future work.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/wiki_length.pdf}
+    \caption{WikiText evaluation with three different context lengths for three models.}
+    \label{fig:wiki_length}
+\end{figure}
+
+\subsection{Wiki Eval with Different Context Lengths} \label{ssec: wiki eval with different lengths}
+
+Perplexity on WikiText is a widely used metric for evaluating quantization approaches. However, the context length of the evaluation set can significantly impact perplexity values, and previous studies have employed different setups. For instance, for LLaMA models, AQLM~\cite{Egiazarian2024aqlm} reports results with a context length of 4096, while QuaRot~\cite{ashkboos2024quarot} uses 2048.
+
+While we use a context length of 2048 for most of the experiments in this paper, we also report WikiText perplexity at additional context lengths (512 and 8192) in \Cref{fig:wiki_length} for three models. We observe that the performance gap between different approaches remains relatively consistent across context lengths, suggesting that either of the lengths can serve as a reliable metric for comparing methods. However, as expected, longer contexts generally lead to lower perplexity, likely because having more preceding tokens for LLMs to attend to improves prediction accuracy. Therefore, we emphasize that when using perplexity as a comparison metric, it is crucial to maintain consistent settings to ensure fair and meaningful comparisons.
+
+\subsection{The Effect of Scaling without Rotation} \label{ssec: scaling without rotation}
+
+In previous experiments, we applied the scaling strategy to weights after rotation. In this section, we investigate its effect when the weights remain unrotated. We refer to this approach as SQ (Scale, then Quantize) and present the results of applying AttnCon on SQ in \Cref{fig:attncon_gptq}. Our findings indicate that the best perplexity is achieved at $r_{min} = 0.1$, which is significantly larger than the optimal value observed when weights are rotated ($r_{min} = 0.005$). This suggests that scaling is far more effective when applied to rotated weights. We leave further investigation of this phenomenon for future work.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/attncon_gptq.pdf}
+    \caption{Ablation study of AttnCon on SQ (without rotation).}
+    \label{fig:attncon_gptq}
+\end{figure}
+
+
+\section{Visualization}
+
+We visualize the token importance scores assigned by adaptive approaches for three samples and three layers (the 3rd, 11th, and 21st layers), as shown in \Cref{fig:tokenfreq_visualization,fig:actnorm_visualization,fig:actdiff_visualization,fig:tokensim_visualization,fig:attncon_visualization}. Note that we clamp the values into the range [$0.05$\text{-th quantile}, $99.95$\text{-th quantile}] for better visualization.
+
+For TokenFreq (\Cref{fig:tokenfreq_visualization}), the scores are close to one for most tokens, suggesting that many tokens in a sequence appear very less frequently. ActDiff (\Cref{fig:actdiff_visualization}) does not exhibit any clear patterns. In contrast, ActNorm (\Cref{fig:actnorm_visualization}) reveals that the first token tends to have a slightly larger norm, particularly in the 3rd and 11th layers. For TokenSim (\Cref{fig:tokensim_visualization}), we observe that the first token is significantly less similar to others in earlier layers but becomes more similar in deeper layers. Lastly, AttnCon (\Cref{fig:attncon_visualization}) consistently assigns higher scores to the initial and final tokens across all layers.
+
+\input{tables_figures/tokenfreq_visualization}
+\input{tables_figures/actnorm_visualization}
+\input{tables_figures/actdiff_visualization}
+\input{tables_figures/tokensim_visualization}
+\input{tables_figures/attncon_visualization}

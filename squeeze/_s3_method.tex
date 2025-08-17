@@ -1,0 +1,179 @@
+\section{Methodology}
+\label{sec:methodology}
+
+\subsection{Sensitivity-Based Non-uniform Quantization}
+\label{subsec:nonuniform}
+
+As in Fig.~\ref{fig:nonuniform} (Top), weight distributions in LLMs demonstrate non-uniform patterns.
+The main task for quantization is to find an optimal way to allocate distinct quantized values (e.g., 8 for 3 bits) in a way that preserves model performance.
+A widely used approach in LLM quantization works is uniform quantization, where the weight
+range is evenly divided into bins.
+This has two main issues.
+First, uniformly distributing quantized values is sub-optimal as weight distributions are typically non-uniform.
+Second, while the main advantage of uniform quantization is efficient integer computation, this does not lead to end-to-end latency improvement in memory-bound LLM inference.
+Therefore, we have chosen non-uniform quantization,
+which allows for a more flexible allocation of the representative values.
+
+
+
+
+Finding an optimal non-uniform quantization configuration translates into solving a k-means problem.
+Given a weight distribution, the goal is to determine $k$ centroids that best represent the values (e.g., $k$=8 for 3-bit). This optimization problem for non-uniform quantization can be formulated as 
+\begin{equation}
+\label{eq:l2_kmeans}
+Q(w)^* = \argmin_{Q} \lVert W - W_Q \rVert_2^2, 
+\end{equation}
+\vspace{-3mm}
+
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{figure}[t]%{0.39\textwidth}
+\centering
+\includegraphics[width=\linewidth]{figs/nonuniform.pdf}
+\vspace*{-8mm}
+ \caption{
+ (Top) The weight distribution of one output channel in LLaMA-7B.
+The top-20 sensitive values are marked in red.
+(Bottom) Weight distributions after 3-bit quantization using uniform and sensitivity-based non-uniform quantization. In the latter case, the quantized values are clustered around the sensitive values.
+}
+  \vspace{-3mm}
+  \label{fig:nonuniform}
+\end{figure}
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+where $W$ denotes the weights and $W_Q$ is the corresponding quantized weights (i.e., $[Q(w)$ for $w \in W]$), represented by $k$ distinct values $\{q_1, \cdots, q_k\}$.
+Here, the optimal solution $Q(w)^*$ can be obtained by  1-dimensional k-means clustering, which clusters the parameters into $k$ clusters and assign the centroid of each cluster as $q_j$'s.
+While this already outperforms uniform quantization, we propose an improved \textit{sensitivity-based} clustering algorithm.
+
+
+
+
+
+\noindent
+\textbf{Sensitivity-Based K-means Clustering.}
+The quantization objective is to represent the model weights with low-bit precision with minimal perturbation in the model output~\cite{dong2019hawqv2}. 
+While quantization introduces perturbations in each layer,
+we need to minimize the overall perturbation with respect to the \textit{final loss}, rather than focusing on individual layers, as it provides a more direct measure of the end-to-end performance degradation after quantization~\cite{lecun1990optimal}.
+To achieve this, we need to place the k-means centroids near the values that are more sensitive with respect to the final loss, rather than treating all weight values equally, as in Eq.~\ref{eq:l2_kmeans}. 
+To determine more sensitive values, we perform Taylor expansion to analyze how the loss changes in response to perturbations in the weights $W$:
+\vspace{-1mm}
+\begin{align}
+\scriptsize \mathcal{L}(W_Q) &\simeq \mathcal{L}(W) - g^\top (W-W_Q) \\
+&+ \frac{1}{2}(W-W_Q)^\top H (W-W_Q)
+% \notag \\
+\end{align}
+where $g$ and $H = \mathbb{E}[\frac{\partial ^2}{\partial W^2}\mathcal{L}(W)]$ are
+the gradient and Hessian of the loss at $W$.
+Assuming that the model has converged, the gradient $g$ can be approximated as zero which
+gives us the following formula for computing how much the model gets perturbed after quantization:
+\begin{equation}
+\label{eq:opt2}
+    Q(w)^* = \argmin_{Q} (W-W_Q)^\top H (W-W_Q).
+\end{equation}
+In the new optimization target, as compared to Eq.~\ref{eq:l2_kmeans}, the perturbation of each weight after quantization, i.e., $W - W_Q$, is weighted by the scaling factor introduced by the second-order derivative, $H$.
+This highlights the importance of minimizing perturbations for weights with large Hessian values, as they have a greater impact on the overall perturbation of the final output.
+In other words, the second-order derivative serves as a measure of importance for each weight value.
+
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{figure*}[t]%{0.45\textwidth}
+% \vspace{-6mm}
+\centering
+\includegraphics[width=\linewidth]{figs/dense-and-sparse.pdf}
+\vspace*{-3mm}
+ \caption{
+The illustration of the Dense-and-Sparse decomposition.
+The left figure plots the magnitude of a weight matrix ($W$) in the LLaMA 65B model, which contains a few outliers. 
+These outliers contribute to the large range of values in the original weight matrix which significantly degrades the quantization performance.
+This matrix, however, can be decomposed into a sparse matrix $S$ (Right) that contains the outliers and the remaining dense matrix $D$ (Middle). 
+The dense matrix $D$ then exhibits a significantly smaller range, making accurate quantization much easier. 
+The sparse matrix $S$ can be kept in full precision with minimal memory and runtime overhead.
+  }
+  \label{fig:dense-and-sparse}
+\end{figure*}
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{figure}[t]%{0.45\textwidth}
+% \vspace{-6mm}
+\centering
+\includegraphics[width=\linewidth]{figs/outlier_distributions.pdf}
+\vspace*{-6mm}
+ \caption{
+The distributions of the (normalized) absolute weight values, for the output layers in MHA and the down layers in FFN across different layers in LLaMA-7B.
+Note that the distributions exhibit outlier patterns across all layers, with 99\% of the values clustered within $\sim$10\% of the entire range.
+  }
+  \label{fig:outliers}
+\end{figure}
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+Due to the cost of computing the Hessian, we use an approximation to the Hessian based on the Fisher information matrix $\mathcal{F}$, which can be calculated over a sample dataset $D$ as $H \simeq \mathcal{F} = \frac{1}{|D|}\sum_{d\in D}g_d {g_d}^\top.$
+This only requires computing gradient for a set of samples, which can be calculated efficiently with existing frameworks.
+To make the optimization objective in Eq.~\ref{eq:opt2} more feasible, 
+we further approximate the Fisher information matrix as a diagonal matrix
+by assuming that the cross-weight interactions are negligible.
+This simplifies our objective target as follows:
+
+\begin{align}
+\label{eq:fisher_kmeans}
+    Q(w)^* &\simeq \argmin_{Q} (W-W_Q)^\top \mathrm{diag}(\mathcal{F})(W-W_Q) \\
+    &= \argmin_{Q} \sum_{i=1}^{N} \mathcal{F}_{ii} \big(w_i-Q(w_i)\big)^2.
+\end{align}
+An important consequence of Eq.~\ref{eq:fisher_kmeans} is the \textit{weighted} k-means clustering setting, where the centroids will be pulled closer to these sensitive weight values.
+In  Fig.~\ref{fig:nonuniform}, we illustrate the top-20 sensitive values based on the Fisher information of the exemplary weight distribution.
+At the bottom, the quantized values assigned by uniform quantization (green) are compared to those assigned by the sensitivity-based k-means approach (purple), which achieves a better trade-off by placing centroids near sensitive values, effectively minimizing quantization error.
+With 3-bit LLaMA-7B, sensitivity-based non-uniform quantization achieves much lower perplexity of 7.75 compared to the 28.26 perplexity of round-to-nearest uniform quantization on C4 (Fig.~\ref{fig:thumbnail} and Sec.~\ref{subsec:main})
+
+
+
+
+\subsection{Dense-and-Sparse Quantization}
+\label{subsec:dense_and_sparse}
+
+Another challenge in low-bit LLM quantization is outlier values~\cite{bondarenko2021understanding, dettmersgpt3, wei2022outlier, wei2023outlier}.
+In Fig.~\ref{fig:outliers}, we plot the normalized weight distributions of different layers in LLaMA-7B, which demonstrate that $\sim$99.9\% of the weights are concentrated in a narrow range of $\sim$10\% of the entire distribution.
+Naively quantizing the weights with a large range will significantly degrade performance, especially at low precisions.
+However, this also implies opportunity as the range of the weight values can be contracted by a factor of 10 simply by removing a small number of outlier values (e.g., 0.1\%), yielding a significant improvement in quantization resolution.
+This will then help the sensitivity-based k-means centroids to focus more on the sensitive values rather than a few outliers.
+
+
+
+Motivated by this, we introduce a method to filter out outliers from the weight matrix $W$ by performing a simple yet effective decomposition into a sparse matrix ($S$) containing the outliers and the remaining dense matrix ($D$)
+that can be quantized much more effectively thanks to its significantly
+reduced range of values.
+That is, $W = D + S$ where $D = W[T_\mathrm{min} \le w \le T_\mathrm{max}]$ and $S = W[w < T_\mathrm{min} \enspace \mathrm{or} \enspace w > T_\mathrm{max}]$.
+Here, $T_\mathrm{min/max}$ are thresholds that define outliers based on the percentile of the distribution.
+This Dense-and-Sparse decomposition process is visually illustrated in Fig.~\ref{fig:dense-and-sparse}.
+
+Importantly, the overhead of this decomposition is minimal, since the number of outlier values is small (e.g., $0.5\%$ of the entire values). 
+Therefore, the sparse matrix can be stored efficiently using methods like the compressed sparse row (CSR) format.
+Inference is also straightforward with the decomposition
+as in $WX = DX + SX$, two kernels for dense and sparse multiplication can be overlapped, and the sparse part ($SX$) can benefit from sparse kernels (Sec.~\ref{subsec:dense_and_sparse_kernels}).
+
+\noindent
+\textbf{Sensitivity-Based Sparse Matrix.}
+In addition to isolating outliers into a sparse matrix, we've also discovered the advantage of precisely representing a small number of highly sensitive weight matrix values.
+These values can be easily identified based on the Fisher information 
+ (Sec.~\ref{subsec:nonuniform}). 
+This not only maintains sensitive values with FP16 to avoid their impact on the model output, 
+but also prevents the centroids of Eq. \ref{eq:fisher_kmeans} from skewing towards the sensitive values.
+We have observed that extracting only 0.05\% of these sensitive values across layers substantially enhances quantization performance (Appendix~\ref{subsec:ablation}).
+Altogether, with 3-bit LLaMA-7B, extracting 0.45\% of outlier and sensitive values further reduces the perplexity from 7.67 to 7.56 (Fig.~\ref{fig:thumbnail} and Sec.~\ref{subsec:main}). 
+
+
+
+\subsection{Dense-and-Sparse Kernel Implementation}
+\label{subsec:dense_and_sparse_kernels}
+To efficiently process non-uniformly quantized values,
+we implement 3/4-bit CUDA LUT-based kernels for matrix-vector multiplication between compressed weight matrices and uncompressed activation vectors. 
+These kernels load the compressed weights and dequantize them piece-by-piece to minimize memory bandwidth utilization. 
+The compressed matrices store 3/4-bit indices, which correspond to LUT entries containing FP16 values associated with the bins obtained from non-uniform quantization.
+After dequantization, all arithmetic is performed in FP16. 
+
+To optimize the handling of our Dense-and-Sparse representation, we develop kernels for sparse matrix-vector multiplication that load a matrix in CSR format and a dense activation vector, inspired by~\cite{spmv-blog}. 
+Since the non-zero entry distributions are highly skewed across rows (Appendix~\ref{subsec:data_skew}), assigning a single thread per row can be inefficient due to uneven workload distribution among threads.
+Thus, we implement \textit{balanced hybrid kernels} based on \cite{flegar2017balanced}
+by assigning an equal number of nonzeros per thread; this leads to additional synchronization across threads due to rows being processed by multiple threads, but leads to a more balanced work assignment. 
+We set the number of threads such that there were 10 nonzeros per thread.
+The dense non-uniform kernel and balanced sparse kernels are launched in one call to avoid overhead from summing the outputs from these separate operations.
+

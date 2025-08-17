@@ -1,0 +1,112 @@
+\begin{table*}[t!]
+\renewcommand\arraystretch{0.8}
+\centering
+\caption{\small Complete omparison of the perplexity score on WikiText2 and averaged accuracy on Zero-shot Common Sense Reasoning tasks on \textbf{LLaMA-3}.}
+\vspace{-4em}
+\label{tab:appendix_main_llama3}
+\setlength{\tabcolsep}{1mm}
+{\resizebox{0.9\textwidth}{!}{
+\begin{tabular}{c|c|l|ccccccccc|c}
+& & & & & & & & & & &\\
+& & & & & & & & & & &\\
+& & & & & & & & & & &\\
+& & & & & & & & & & &\\
+& & & & & & & & & & &\\
+\noalign{\vspace{0.2em}}\hline\noalign{\vspace{0.1em}}
+\noalign{\vspace{0.1em}}\hline\noalign{\vspace{0.2em}}
+\multirow{2}{*}{\textbf{Model}} & \textbf{\#Bits} & \multirow{2}{*}{\textbf{Method}} & \textbf{ARC-e} & \textbf{ARC-c} & \textbf{BoolQ} & \textbf{PIQA} & \textbf{SIQA} & \textbf{HellaS.} & \textbf{OBQA} & \textbf{WinoG.} & \textbf{Avg.}  & \textbf{Wiki2} \\ 
+& W-A-KV & & ($\uparrow$) & ($\uparrow$) & ($\uparrow$) & ($\uparrow$) & ($\uparrow$) & ($\uparrow$) & ($\uparrow$) & ($\uparrow$) & ($\uparrow$) & ($\downarrow$) \\
+\noalign{\vspace{0.2em}}\hline\noalign{\vspace{0.2em}}
+ & 16-16-16 & Full Precision & 65.2 & 38.7 & 69.5 & 75.3 & 44.8 & 60.7 & 40.2 & 60.9 & 56.9 & 13.4 \\
+\noalign{\vspace{0.1em}}\cdashline{2-13}\noalign{\vspace{0.1em}}
+ & \multirow{6}{*}{4-8-16} & RTN & 62.4 & 39.7 & 66.3 & 72.1 & 44.6 & 56.6 & 42.8 & 58.6 & 55.4 & 20.7 \\
+ &  & SmoothQuant & 47.6 & 30.7 & 59.6 & 64.9 & 41.7 & 47.6 & 31.5 & 52.9 & 47.1 & 108.2 \\
+ &  & LLM-QAT & 59.6 & 37.8 & 61.7 & 72.5 & 43.1 & 57.2 & 37.1 & 56.2 & 53.2 & 21.0 \\
+ &  & GPTQ & 61.7 & 38.5 & 65.6 & 71.4 & 43.9 & 56.4 & 44.1 & 58.7 & 55.0 & 17.3 \\
+ \rowcolor{gray!20} \cellcolor{white} & \cellcolor{white} & $\ourse{}$ & 60.9 & 39.5 & 65.9 & 73.2 & 46.1 & 57.7 & 44.3 & 60.3 & 56.0 & 15.3 \\
+ \rowcolor{gray!20} \cellcolor{white} & \cellcolor{white} & $\oursh{}$ & 60.8 & 39.8 & 66.5 & 73.9 & 44.7 & 59.0 & 46.9 & 60.8 & 56.5 & 14.4 \\
+\noalign{\vspace{0.1em}}\cdashline{2-13}\noalign{\vspace{0.1em}}
+ & \multirow{6}{*}{4-8-8} & RTN & 62.6 & 40.0 & 66.7 & 72.2 & 44.4 & 56.6 & 43.0 & 59.9 & 55.7 & 20.7 \\
+ &  & SmoothQuant & 48.2 & 31.5 & 59.1 & 65.4 & 41.7 & 47.2 & 31.5 & 52.0 & 47.1 & 108.6 \\
+ &  & LLM-QAT & 60.0 & 36.7 & 62.2 & 73.1 & 43.0 & 57.0 & 37.7 & 55.2 & 53.1 & 21.0 \\
+ &  & GPTQ & 61.7 & 38.0 & 65.4 & 71.4 & 43.5 & 56.1 & 45.3 & 57.0 & 54.8 & 17.3 \\
+ \rowcolor{gray!20} \cellcolor{white} & \cellcolor{white} & $\ourse{}$ & 61.2 & 40.6 & 64.9 & 72.7 & 45.1 & 58.3 & 43.2 & 59.9 & 55.7 & 15.3 \\
+ \rowcolor{gray!20} \cellcolor{white} 1B & \cellcolor{white} & $\oursh{}$ & 59.2 & 37.3 & 66.4 & 73.6 & 44.9 & 59.1 & 46.3 & 59.2 & 55.8 & 14.3 \\
+\noalign{\vspace{0.1em}}\cdashline{2-13}\noalign{\vspace{0.1em}}
+ & \multirow{6}{*}{4-4-16} & RTN & 37.8 & 28.3 & 51.2 & 56.4 & 40.0 & 35.9 & 28.9 & 51.4 & 41.2 & 137.5 \\
+ &  & SmoothQuant & 32.3 & 26.4 & 46.3 & 54.7 & 39.7 & 28.7 & 27.0 & 48.0 & 37.9 & 2,027.8 \\
+ &  & LLM-QAT & 39.3 & 28.5 & 55.6 & 58.9 & 40.9 & 32.7 & 28.1 & 52.0 & 42.0 & 62.1 \\
+ &  & GPTQ & 36.8 & 27.1 & 56.0 & 56.6 & 41.2 & 36.0 & 27.9 & 51.5 & 41.6 & 107.6 \\
+ \rowcolor{gray!20} \cellcolor{white} & \cellcolor{white} & $\ourse{}$ & 44.8 & 29.7 & 61.2 & 59.7 & 40.2 & 41.0 & 32.4 & 49.8 & 44.8 & 48.4 \\
+ \rowcolor{gray!20} \cellcolor{white} & \cellcolor{white} & $\oursh{}$ & 59.3 & 37.1 & 64.6 & 69.9 & 44.4 & 55.4 & 41.2 & 56.0 & 53.5 & 15.3 \\
+\noalign{\vspace{0.1em}}\cdashline{2-13}\noalign{\vspace{0.1em}}
+ & \multirow{6}{*}{4-4-4} & RTN & 37.6 & 27.6 & 49.3 & 56.4 & 40.7 & 35.1 & 27.0 & 51.5 & 40.6 & 160.4 \\
+ &  & SmoothQuant & 30.0 & 26.3 & 41.8 & 51.6 & 39.0 & 26.9 & 26.8 & 49.5 & 36.5 & 2,599.6 \\
+ &  & LLM-QAT & 37.7 & 26.7 & 55.7 & 57.9 & 40.6 & 32.0 & 31.3 & 50.5 & 41.5 & 76.2 \\
+ &  & GPTQ & 37.8 & 29.0 & 53.9 & 56.8 & 39.9 & 34.7 & 29.7 & 51.3 & 41.6 & 124.6 \\
+ \rowcolor{gray!20} \cellcolor{white} & \cellcolor{white} & $\ourse{}$ & 45.4 & 30.7 & 59.2 & 60.7 & 41.4 & 40.8 & 32.6 & 51.4 & 45.3 & 47.7 \\
+ \rowcolor{gray!20} \cellcolor{white} & \cellcolor{white} & $\oursh{}$ & 59.4 & 39.4 & 64.4 & 68.9 & 43.4 & 54.6 & 41.4 & 55.9 & 53.4 & 15.9 \\
+\noalign{\vspace{0.2em}}\hline\noalign{\vspace{0.2em}}
+ & 16-16-16 & Full Precision & 68.9 & 47.6 & 79.0 & 76.0 & 52.1 & 71.0 & 50.2 & 66.6 & 63.9 & 10.7 \\
+\noalign{\vspace{0.1em}}\cdashline{2-13}\noalign{\vspace{0.1em}}
+ & \multirow{6}{*}{4-8-16} & RTN & 60.2 & 42.6 & 70.9 & 72.6 & 49.7 & 66.2 & 43.6 & 62.7 & 58.6 & 29.0 \\
+ &  & SmoothQuant & 59.8 & 40.7 & 59.2 & 73.8 & 46.9 & 65.5 & 40.7 & 58.5 & 55.6 & 288.5 \\
+ &  & LLM-QAT & 64.7 & 46.1 & 74.1 & 75.4 & 49.3 & 69.9 & 45.3 & 61.4 & 60.8 & 41.1 \\
+ &  & GPTQ & 60.8 & 41.4 & 71.9 & 73.6 & 47.7 & 65.9 & 43.4 & 65.0 & 58.7 & 25.2 \\
+ \rowcolor{gray!20} \cellcolor{white} & \cellcolor{white} & $\ourse{}$ & 65.9 & 44.2 & 74.9 & 74.8 & 48.2 & 68.3 & 48.8 & 65.9 & 61.4 & 11.6 \\
+ \rowcolor{gray!20} \cellcolor{white} & \cellcolor{white} & $\oursh{}$ & 66.8 & 47.2 & 78.4 & 76.0 & 50.8 & 69.2 & 50.2 & 66.7 & 63.2 & 11.5 \\
+\noalign{\vspace{0.1em}}\cdashline{2-13}\noalign{\vspace{0.1em}}
+ & \multirow{6}{*}{4-8-8} & RTN & 60.2 & 41.3 & 71.3 & 73.1 & 49.6 & 66.2 & 42.6 & 63.0 & 58.4 & 28.8 \\
+ &  & SmoothQuant & 59.5 & 39.3 & 57.9 & 73.5 & 46.6 & 65.3 & 41.9 & 60.1 & 55.5 & 281.3 \\
+ &  & LLM-QAT & 65.2 & 45.1 & 74.5 & 76.1 & 49.1 & 69.6 & 43.9 & 60.7 & 60.5 & 39.3 \\
+ &  & GPTQ & 61.0 & 42.0 & 72.5 & 72.7 & 47.9 & 66.3 & 43.4 & 63.6 & 58.7 & 24.1 \\
+ \rowcolor{gray!20} \cellcolor{white} & \cellcolor{white} & $\ourse{}$ & 65.2 & 45.7 & 76.1 & 75.8 & 48.7 & 69.4 & 47.9 & 65.5 & 61.8 & 11.7 \\
+ \rowcolor{gray!20} \cellcolor{white} 3B & \cellcolor{white} & $\oursh{}$ & 67.2 & 46.4 & 78.4 & 76.5 & 51.0 & 69.5 & 50.6 & 66.0 & 63.2 & 11.2 \\
+\noalign{\vspace{0.1em}}\cdashline{2-13}\noalign{\vspace{0.1em}}
+ & \multirow{6}{*}{4-4-16} & RTN & 41.0 & 29.8 & 43.8 & 57.3 & 41.8 & 41.4 & 31.1 & 50.9 & 42.1 & 741.9 \\
+ &  & SmoothQuant & 43.6 & 30.5 & 52.8 & 58.0 & 40.4 & 37.7 & 33.1 & 52.9 & 43.6 & 372.3 \\
+ &  & LLM-QAT & 47.3 & 30.9 & 60.8 & 63.8 & 42.4 & 43.2 & 35.9 & 51.1 & 46.9 & 37.6 \\
+ &  & GPTQ & 42.0 & 30.0 & 44.8 & 60.1 & 41.2 & 44.7 & 34.0 & 50.5 & 43.4 & 264.4 \\
+ \rowcolor{gray!20} \cellcolor{white} & \cellcolor{white} & $\ourse{}$ & 54.6 & 37.7 & 65.7 & 66.7 & 43.3 & 56.3 & 41.8 & 56.9 & 52.9 & 22.4 \\
+ \rowcolor{gray!20} \cellcolor{white} & \cellcolor{white} & $\oursh{}$ & 66.3 & 43.9 & 74.2 & 75.0 & 48.9 & 67.2 & 47.1 & 65.5 & 61.0 & 11.1 \\
+\noalign{\vspace{0.1em}}\cdashline{2-13}\noalign{\vspace{0.1em}}
+ & \multirow{6}{*}{4-4-4} & RTN & 38.4 & 26.9 & 41.3 & 58.3 & 39.9 & 40.0 & 32.2 & 52.9 & 41.2 & 799.7 \\
+ &  & SmoothQuant & 36.4 & 26.2 & 50.4 & 55.8 & 39.0 & 30.3 & 30.2 & 52.2 & 40.0 & 553.2 \\
+ &  & LLM-QAT & 44.4 & 29.7 & 61.5 & 62.0 & 42.3 & 41.2 & 33.8 & 52.4 & 45.9 & 42.0 \\
+ &  & GPTQ & 38.2 & 25.1 & 42.0 & 56.6 & 41.5 & 44.1 & 31.1 & 50.5 & 41.1 & 352.6 \\
+ \rowcolor{gray!20} \cellcolor{white} & \cellcolor{white} & $\ourse{}$ & 58.0 & 36.0 & 67.2 & 66.9 & 43.3 & 56.8 & 40.4 & 54.5 & 52.9 & 22.4 \\
+ \rowcolor{gray!20} \cellcolor{white} & \cellcolor{white} & $\oursh{}$ & 66.0 & 43.2 & 76.4 & 74.6 & 47.0 & 67.7 & 45.1 & 64.2 & 60.5 & 11.4 \\
+\noalign{\vspace{0.2em}}\hline\noalign{\vspace{0.2em}}
+ & 16-16-16 & Full Precision & 77.6 & 57.7 & 83.3 & 80.7 & 48.7 & 79.6 & 55.8 & 73.7 & 69.6 & 6.1 \\
+\noalign{\vspace{0.1em}}\cdashline{2-13}\noalign{\vspace{0.1em}}
+ & \multirow{6}{*}{4-8-16} & RTN & 73.2 & 48.1 & 76.3 & 77.1 & 46.6 & 75.5 & 54.3 & 72.5 & 65.5 & 8.2 \\
+ &  & SmoothQuant & 67.5 & 41.0 & 71.9 & 74.9 & 46.6 & 70.8 & 45.8 & 69.1 & 61.0 & 10.7 \\
+ &  & LLM-QAT & 77.6 & 50.6 & 81.2 & 79.0 & 47.5 & 76.0 & 53.5 & 72.4 & 67.2 & 7.7 \\
+ &  & GPTQ & 71.5 & 46.8 & 76.1 & 76.6 & 47.9 & 73.9 & 52.1 & 70.7 & 64.5 & 7.2 \\
+ \rowcolor{gray!20} \cellcolor{white} & \cellcolor{white} & $\ourse{}$ & 77.8 & 55.4 & 80.6 & 79.9 & 48.9 & 77.5 & 55.5 & 73.3 & 68.6 & 6.7 \\
+ \rowcolor{gray!20} \cellcolor{white} & \cellcolor{white} & $\oursh{}$ & 76.5 & 54.0 & 81.5 & 79.6 & 48.6 & 78.1 & 56.4 & 72.4 & 68.4 & 6.5 \\
+\noalign{\vspace{0.1em}}\cdashline{2-13}\noalign{\vspace{0.1em}}
+ & \multirow{6}{*}{4-8-8} & RTN & 73.7 & 49.1 & 76.5 & 77.1 & 46.7 & 75.5 & 50.8 & 73.4 & 65.3 & 8.2 \\
+ &  & SmoothQuant & 66.6 & 41.8 & 73.2 & 74.1 & 45.9 & 71.1 & 48.2 & 66.5 & 60.9 & 10.7 \\
+ &  & LLM-QAT & 77.2 & 50.6 & 81.5 & 79.3 & 47.7 & 76.3 & 52.0 & 70.6 & 66.9 & 7.6 \\
+ &  & GPTQ & 71.5 & 46.9 & 76.6 & 76.2 & 48.5 & 73.7 & 52.1 & 71.0 & 64.6 & 7.2 \\
+ \rowcolor{gray!20} \cellcolor{white} & \cellcolor{white} & $\ourse{}$ & 77.2 & 56.2 & 81.5 & 79.2 & 48.8 & 77.2 & 56.1 & 72.9 & 68.6 & 6.7 \\
+ \rowcolor{gray!20} \cellcolor{white} 8B & \cellcolor{white} & $\oursh{}$ & 77.6 & 57.4 & 81.3 & 80.2 & 48.6 & 78.1 & 55.5 & 72.0 & 68.8 & 6.5 \\
+\noalign{\vspace{0.1em}}\cdashline{2-13}\noalign{\vspace{0.1em}}
+ & \multirow{6}{*}{4-4-16} & RTN & 42.7 & 29.5 & 54.0 & 57.8 & 39.9 & 41.2 & 36.9 & 49.4 & 43.9 & 241.6 \\
+ &  & SmoothQuant & 36.3 & 26.3 & 50.6 & 54.1 & 40.3 & 31.4 & 30.6 & 52.9 & 40.3 & 867.5 \\
+ &  & LLM-QAT & 44.1 & 29.7 & 58 & 61.5 & 42.1 & 39.9 & 33 & 51.3 & 44.9 & 42.9 \\
+ &  & GPTQ & 39.7 & 27.6 & 40.8 & 58.5 & 41.7 & 31.9 & 32.0 & 53.1 & 40.6 & 187.9 \\
+ \rowcolor{gray!20} \cellcolor{white} & \cellcolor{white} & $\ourse{}$ & 56.5 & 35.3 & 53.3 & 68.0 & 44.5 & 59.9 & 37.5 & 59.7 & 51.9 & 18.6 \\
+ \rowcolor{gray!20} \cellcolor{white} & \cellcolor{white} & $\oursh{}$ & 75 & 50.9 & 78.9 & 77.5 & 47.2 & 75.9 & 52.9 & 68.5 & 65.8 & 7.1 \\
+\noalign{\vspace{0.1em}}\cdashline{2-13}\noalign{\vspace{0.1em}}
+ & \multirow{6}{*}{4-4-4} & RTN & 39.5 & 27.5 & 54.6 & 57.7 & 41.4 & 39.4 & 32.6 & 51.9 & 43.1 & 260.9 \\
+ &  & SmoothQuant & 33.5 & 25.1 & 49.6 & 53.1 & 40.3 & 28.8 & 29.6 & 49.6 & 38.7 & 1,530.50 \\
+ &  & LLM-QAT & 40.5 & 26.6 & 52.7 & 59.9 & 42.3 & 37.5 & 33.6 & 52.7 & 43.2 & 52.5 \\
+ &  & GPTQ & 40.6 & 26.5 & 40.9 & 58.0 & 41.5 & 31.9 & 33.0 & 51.8 & 40.5 & 195.8 \\
+ \rowcolor{gray!20} \cellcolor{white} & \cellcolor{white} & $\ourse{}$ & 58.4 & 37.1 & 54.7 & 67.7 & 43.4 & 60.1 & 41.2 & 57.9 & 52.6 & 18.6 \\
+ \rowcolor{gray!20} \cellcolor{white} & \cellcolor{white} & $\oursh{}$ & 75.1 & 51.2 & 77.2 & 77.3 & 47.6 & 75.2 & 54.1 & 66.2 & 65.5 & 7.3 \\
+\noalign{\vspace{0.2em}}\hline\noalign{\vspace{0.2em}}
+\hline
+\end{tabular}}}
+\end{table*}

@@ -1,0 +1,46 @@
+\begin{table*}[ht]
+\begin{floatrow}
+    \capbtabbox{%
+        \vspace{-20.5em}
+        \resizebox{0.4\textwidth}{!}{%
+            \begin{tabular}{ll}
+                \toprule
+                Alias & \multicolumn{1}{c}{Location} \\
+                \midrule  
+                \q{ao} & Attention output \\
+                \q{ap} & Attention probabilities \\
+                \q{aw} & Attention weights \\
+                \q{d} & Down projection output \\
+                \q{g} & Gate projection output \\
+                \q{gs} & SiLU output \\
+                \q{k} & Key projection output \\
+                \q{ke} & Key RoPE-embedded \\
+                \q{mm} & Gate $\odot$ up multiplication \\
+                \q{na} & Norm self-attention \\
+                \q{nm} & Norm MLP/FFN \\
+                \q{o} & Output projection output \\
+                \q{q} & Query projection output \\
+                \q{qe} & Query RoPE-embedded \\
+                \q{ra} & Residual addition self-attention \\
+                \q{rm} & Residual addition MLP/FFN \\
+                \q{u} & Up projection output \\
+                \q{v} & Value projection output \\
+                \bottomrule
+            \end{tabular}
+        }  % // end resizebox
+    } % // end capbtabbox
+    % 
+    % \hspace{-3pt}
+    % 
+    \quad
+    % 
+    \includegraphics[width=0.525\textwidth]{figures/A_act_quantizers.png}
+    % \hspace{-6pt}
+    % 
+    \captionlistentry[figure]{}
+    \label{fig:A_act_quantizers}
+    \captionsetup{labelformat=andfigure,position=top}
+    \caption{\textbf{Activation quantizers}: aliases and locations.}
+    \label{tbl:A_act_quantizers}
+\end{floatrow}
+\end{table*}

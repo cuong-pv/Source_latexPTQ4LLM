@@ -1,0 +1,26 @@
+\section{Experiments}
+\subsection{Experimental Setup}
+%\paragraph{Quantization.} 
+We apply per-group weight quantization under an INT3/INT4, where each group consists of 128 channels. Similar to AWQ\cite{awq}, we use a small calibration set from the Pile dataset\cite{pile} to prevent overfitting to any specific downstream domain. For LLMs, we employ open-source models, including the LLaMA2 and LLaMA3 \cite{llama2, llama3} and Qwen-2 \cite{qwen2} model families.
+
+To evaluate the quantized LLMs, we report perplexity (PPL) on the WikiText-2 dataset\cite{wikitext2} and use standard evaluation metrics for zero-shot Common Sense Reasoning tasks and zero-shot MMLU benchmark\cite{mmlu}.
+
+We compare ROSAQ with the existing quantization methods, such as \textbf{GPTQ},  \cite{gptq}, \textbf{SpinQuant} \cite{spinquant}, and \textbf{AWQ} \cite{awq}. We also report the ``rotation-less'' baseline run, denoted as \textbf{Mixed} which select salient channels according to the activation magnitudes on the original feature space (i.e., ${\mathbf{R}}=  {\mathbf{I}}$ in Eq. (\ref{eq_weight_quantization_mixed_precision_linear_layer})). 
+
+
+\begin{comment}
+\begin{itemize}
+    % \item \textbf{RTN:} Quantizes weights by rounding them to the nearest available quantized value, without considering their importance.
+    \item \textbf{GPTQ} \cite{GPTQ} uses approximate second-order information, enabling LLMs to be quantized with minimal accuracy loss.
+    \item \textbf{SpinQuant} \cite{liu2024spinquantllmquantizationlearned} Utilizes learned rotations through Cayley optimization to reduce outliers in activations and weights, improving quantization accuracy while maintaining minimal accuracy loss.
+    \item \textbf{AWQ} \cite{AWQ} uses activation-aware per-channel scaling to protect the salient features of weights, thereby reducing quantization errors and improving LLM performance.
+    \item \textbf{Mixed} saves salient features in high-precision based on activation-awareness principle to improve quantization accuracy. 
+\end{itemize}
+\end{comment}
+
+\subsection{Main Results}
+Table \ref{tab:main-4bit} presents the performances of quantized models in INT4, in terms of the perplexity on WikiText2 and the zero-shot accuracies on Common Sense Reasoning tasks and zero-shot MMLU.
+
+As seen in Table \ref{tab:main-4bit}, ROSAQ exhibits slightly superior to GPTQ\cite{gptq}, SpinQuant\cite{spinquant} and AWQ\cite{awq} except perplexity. Notably in Table \ref{tab:Llama3-total} which is more aggressive 3bit setting, ROSAQ outperforms other methods achieving the highest MMLU results across the various categories. 
+
+Detailed results are presented in Appendix \ref{Appendix:Detailed Task Results}, \ref{Appendix:Kernel Fusion}. In particular, Table \ref{tab:speedup} compares inference throughputs, reporting that ROSAQ achieves approximately 2.3x speedup over FP16 when generating 256 tokens with a batch size of 64.

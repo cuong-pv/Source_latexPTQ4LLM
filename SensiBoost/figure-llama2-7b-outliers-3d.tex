@@ -1,0 +1,27 @@
+%!TEX root = paper.tex
+
+\begin{figure*}[t]
+  \centering
+\begin{subfigure}[t]{0.48\textwidth}
+\includegraphics[width=\textwidth]{Llama-2-7b-outlier-31_self_attn_o_proj.jpg}
+\caption[3D illustration of weights in last layer]{
+This figure demonstrates the subset of the weights (the $512 \times 512$
+sub-region centered at $(2533, 3037)$) in the second layer of self-attention output
+projection module of the Llama-2-7B model. The presence of extensive long
+spikes indicates significant outliers inside the layer of the self attention
+output projection module.
+}
+\label{fig:llama-7b-o-proj-32}
+\end{subfigure}
+~
+\begin{subfigure}[t]{0.48\textwidth}
+\includegraphics[width=\textwidth]{Llama-2-7b-outlier-1_self_attn_o_proj.jpg}
+\caption[3D illustration of weights in second layer]{
+This figure shows a flat plane of subset of the weights (the $512 \times 512$
+sub-region centered at $(2533, 3037)$) in the second layer of self-attention output
+projection module of the Llama-2-7B model.
+}
+\label{fig:llama-7b-o-proj-2}
+\end{subfigure}
+
+\end{figure*}

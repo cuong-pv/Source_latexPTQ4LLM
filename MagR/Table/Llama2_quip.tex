@@ -1,0 +1,30 @@
+\begin{table}[th]
+    \setlength{\tabcolsep}{9pt}
+    \small
+    \centering
+    \caption{\textbf{Perplexity of MagR+QuIP for LLaMA2 models on Wikitext2 and C4}.}
+    \label{table:llama2_quip}
+    \renewcommand{\arraystretch}{1.1}
+    \begin{tabular}{l|l|cc|cc}
+        \hline
+        \multicolumn{2}{l}{\textbf{Datasets}} & \multicolumn{2}{c}{Wikitext2} & \multicolumn{2}{c}{C4}  \\ 
+        \hline
+          \multicolumn{2}{l}{\textbf{LLaMA / PPL}$\downarrow$} & 2-7B & 2-13B & 2-7B & 2-13B \\  \hline
+        \texttt{FP16} & Baseline  & 5.47 & 4.88 & 6.97 & 6.46 \\ 
+        \hline
+        \multirow{2}{*}{\shortstack{W2A16}}
+         & QuIP & 27.13 & 10.09 & 31.33 & 13.13  \\
+         & MagR+QuIP  & 13.31 & 9.40 & 14.49 & 11.07 \\
+        \hline
+        \multirow{2}{*}{\shortstack{W3A16}}
+         & QuIP & 6.50 & 5.34 & 8.74 & 7.34  \\
+         & MagR+QuIP  & 6.25 & 5.29 & 7.88 & 7.02 \\
+         \hline
+        \multirow{2}{*}{\shortstack{W4A16}}
+         & QuIP & 5.94 & 5.01 & 8.01 & 6.88  \\
+         & MagR+QuIP  & 5.74 & 4.99 & 7.25 & 6.63 \\
+         \hline
+    \end{tabular}
+    \label{tab:llama2_weight_only}
+    % \vspace{-2em}
+\end{table}

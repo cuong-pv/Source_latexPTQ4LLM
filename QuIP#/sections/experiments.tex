@@ -1,0 +1,112 @@
+\section{Experiments}
+
+%\jerry{Put implementation details somewhere}
+%\albert{I made a section in the appendix}
+
+\input{tab/ppl_2048.tex}
+\input{tab/llama2_zeroshot.tex}
+\input{tab/ppl_4096.tex}
+\input{tab/genspeed.tex}
+
+\begin{figure}
+\includegraphics[width=0.9\linewidth]{fig/llama1_scaling_ft.pdf}
+\vspace{-0.25cm}
+\caption{\qss scaling, Llama 1. Like Llama 2, \qss 3 bit scales better than \qss 4 bit for Llama 1 models and \qss 2 bit scales similarly to higher bitrates.}
+\vspace{-0.5cm}
+\label{fig:llama1scale}
+\end{figure}
+
+Our main experiments show the performance of \qss on the Llama 1 \cite{llama1} and 2 \cite{llama2} family of models.
+These models range in size from 7 billion to 70 billion parameters and offer good performance, making them suitable for understanding how quantization methods perform and scale.
+Additional results for other models are available in the Appendix.
+
+In Section \ref{sec:qss_llama}, we compare \qss with recently published weight-only PTQ methods.
+AWQ scales weights by activation magnitudes \textit{before} quantizing to reduce outliers \cite{awq}.
+OmniQuant learns model-preserving layerwise transformations that reduce outliers per transformer block \cite{omniquant}.
+AQLM uses vector quantization with learnable unstructured 8D codebooks \cite{aqlm}\footnote{We report results from the Jan 11, 2024 ArXiv version.}.
+We report AQLM's ``$1 \times 16$'' numbers, which amounts to using a single codebook with $2^{16}$ entries $\in \mathbb{R}^8$ \textit{per linear layer}. 
+These codebooks each take up 1MiB of space, making them too large to fit in the L1 cache of any current GPU and thus preventing fast inference (see Table \ref{tab:genspeedaqlm}).
+Finally, we include QuIP \cite{chee2023quip} as a baseline for the improvements in \qs.
+
+We report W$x$A16 numbers for AWQ and OmniQuant from the OmniQuant paper and AQLM numbers from AQLM.
+We note that there are currently 2 methods for evaluating perplexity: using the Llama 1 context length of 2048 or using the model's native context length (e.g. 4096 for Llama 2).
+OmniQuant and AWQ use 2048 for Llama 2 while AQLM uses 4096; we report both sets of numbers.
+We also note that AQLM paper reports \qss numbers from an outdated version of \qs; the numbers here represent the latest \qss numbers.
+Finally, we \textbf{bold} numbers in our tables when they are clearly better, such as a smaller model matching or outperforming a larger model or a similar sized model significantly outperforming another model.
+
+\subsection{\qss on Llama Models}
+\label{sec:qss_llama}
+
+%\input{tab/ppl_2048.tex}
+%\input{tab/llama2_zeroshot.tex}
+%\input{tab/ppl_4096.tex}
+
+
+%\jerry{Is anyone else seeing this as Table 7? It's the wrong number for me.}
+Table \ref{tab:ppl2048} shows a comparison of \qss with OmniQuant, AWQ, and \qss without fine tuning and E8P, with context length 2048.
+\qss offers a paradigm shift in quantization quality over OmniQuant and AWQ.
+Notably, while AWQ falls apart at even 2.15 bits \cite{omniquant} and OmniQuant produces unusable models at 2 bits, \qss produces high quality models that are close to OmniQuant 3 bit models.
+Table \ref{tab:ppl2048} also shows the importance of incoherence processing.
+\qss without fine-tuning or lattice codebooks significantly outperforms OmniQuant and AWQ, which both rely on heuristics to reduce model outliers during quantization. 
+
+Table \ref{tab:ppl4096} shows a comparison of \qss with AQLM with context length 4096.
+At 2 and 3 bits, \qss either significantly outperforms similar-sized AQLM models or achieves similar performance with a smaller model\footnote{In our experience, at extreme quantization levels, even 0.1 bits can make a significant difference in quantization quality.}.
+At 4 bits, both methods perform similarly.
+This is not surprising as \sota 4 bit models are all very close to FP16 performance.
+Furthermore, the \qss 3 and 4 bit results presented in this paper use residual vector quantization; one could potentially achieve better numbers with more advanced multi-codebook quantization approaches.
+
+Table \ref{tab:zeroshot} shows zeroshot results for \qs, AQLM, and OmniQuant.
+Both AQLM and \qss signficantly outperform OmniQuant, which correlates with the perpelxity results.
+AQLM and \qss both perform very close to FP16 at higher bitrates and for larger models, but \qss tends to outperform AQLM at lower bitrates and model sizes.
+We note that zeroshot tasks have an element of randomness and even FP16 numbers can disagree by up to $0.5\%$.
+%\jerry{I don't think this is because of lmeval, I think it's due to the nature of the task}
+
+\subsection{\qss Bit Scaling}
+
+% \begin{figure}
+% \includegraphics[width=0.9\linewidth]{fig/llama1_scaling_ft.pdf}
+% \vspace{-0.2cm}
+% \caption{\qss scaling, Llama 1.}
+% \vspace{-0.5cm}
+% \label{fig:llama1scale}
+% \end{figure}
+
+Figures \ref{fig:llama2scale} (first page) and \ref{fig:llama1scale} show how \qss scales on the Llama family of models and Wikitext2.
+On both Llama 1 and 2, \qss 3 bit outperforms \qss 4 bit and \qss 2 bit offers similar scaling to 3 and 4 bit models.
+Furthermore, on Llama 2, \qss 3 bit outperforms a theoretical lossless 4 bit model (FP16 at 4 bits).
+To the best of our knowledge, this is the first time a 3 bit PTQ method has outperformed a theoretical lossless 4 bit model and also the first time a 2 bit PTQ method has offered similar scaling to higher bitrates.
+%\jerry{cite dettemers?}
+%\albert{well I drew this conclusion since aqlm 2 bit doesn't scale like 3 and 4 and they're the second best}
+
+\subsection{Efficient Inference with \qs}
+
+%\input{tab/genspeed.tex}
+One of the key benefits of PTQ is to increase the maximum possible inference throughput on a given device.
+Since small-batch autoregressive decoding is usually memory bound, a smaller model requires less data to be read and can therefore be served faster.
+However, achieving an actual speedup requires a quantization method with low decoding overhead, or inference will be bottlenecked by decoding.
+For example, the AQLM models in the experiment tables use a different $2^{16} \times 8$ codebook for every linear layer. 
+Each entry in these codebooks takes 2 bytes, meaning that each codebook is 1MiB. 
+During inference, weights are read from these codebook in an essentialy random access pattern, meaning that the entire codebook must fit in L1 cache to enable fast inference (even L2 cache is too slow).
+However, 1MiB is larger than any current GPU's L1 cache (the H100 has 256KB), so AQLM inference suffers from high cache miss rates and is actually \textit{slower than FP16} on modern GPUs (Table \ref{tab:genspeedaqlm}).
+
+In contrast, \qss was designed around fast inference. 
+The RHT can be computed in essentially $O(n \log n)$ time and E8P only requires 1KiB and can be decoded from with very few ($<5$) instructions per weight.
+Table \ref{tab:genspeed} shows \qs's generation speed as measured with the FlashAttention library's \cite{dao2022flashattention, dao2023flashattention2} implementation of Llama.
+\qss is able to achieve over 50\% of peak memory bandwidth with a 2 bit model even with minimal kernel fusion in the RHT, validating our design choices.
+We note that since these ``fast inference design choices'' essentially amount to restrictions on what can be done during quantization, it should be entirely possible to achieve even better quantization quality at the expense of inference speed.
+
+Finally, if we look at the speed-quality tradeoffs of different quantization methods, we also find that \qss enables new frontiers of PTQ performance. 
+Compared to QuIP's published throughput numbers (measured on an A6000), \qss on an A6000 achieves roughly twice the inference throughput at the same bitrate, making \qss strictly better. 
+Compared to existing ``fast inference'' quantization methods such as SpQR \cite{dettmers2023spqr} and SqueezeLLM \cite{kim2023squeezellm}, we again find that \qss offers significantly higher throughput ($>40\%$) at the same or better quantization quality.
+
+\subsection{Ablations}
+
+\label{sec:ablations}
+
+Table \ref{tab:ppl4096} also contains an ablation on the various components of \qs. 
+The ``no FT'' row shows \qss without fine-tuning and the ``no $E_8$'' row shows \qss without fine-tuning and lattice codebooks.
+For the latter, we round to the 1-dimensional half-integer grid.
+We also include QuIP numbers as reported by AQLM.
+At all bitrates, each component of \qss brings additional performance gains.
+The difference between QuIP and \qss without fine-tuning and lattice codebooks also shows the difference between QuIP's Kronecker factorization and \qs's RHT.
+The RHT offers stronger incoherence properties than the Kronecker factorization (Section \ref{sec:RHT}), which improves performance.

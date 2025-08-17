@@ -1,0 +1,18 @@
+\subsection{No Access to The Original Training Data}
+\label{sec:no_original_training_data}
+
+As mentioned in previous sections, the original training data are oftentimes hard to access due to the privacy and/or confidential issues. 
+Therefore, we here study the performance of our \lwd when there is no direct access to the original training data. 
+As the distillation objective of our \lwd does not depend on the label, the training data used for \lwd can be very flexible. 
+
+We compare the performance of \gpttf on W4/8A8 quantization scheme using three different training data resources, i.e., random data (using random integer number to generate token ids), Wikipedia (using Huggingface to get the data\footnote{\url{https://huggingface.co/datasets/wikipedia}}), and original PILE dataset. 
+
+The results are shown in~\tref{tab:gpt3_350_data_abalation_study}. 
+Compared to \OURS, \lwd using random data can boost the accuracy by 1.1\% and reduce the PPL from 92.1 to 40.6. 
+The reason why random data can still significantly improve the performance is that \lwd does not optimize the end-to-end pipeline and it only layer-by-layer learns the internal dependency from the teacher model. 
+Therefore, random data can also provide meaningful information.
+%
+Using Wikipedia data from Huggingface can further improve the accuracy to 36.2 and reduce the PPL to 30.4, which is comparable to the results using the original data. 
+This indicates that a clean text dataset can be used for \lwd when we do not have access to the original full dataset. 
+
+

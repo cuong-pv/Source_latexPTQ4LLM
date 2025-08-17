@@ -1,0 +1,313 @@
+\section{Experiments}
+
+\subsection{Experimental setup}
+\paragraph{Datasets and network architectures}
+\begin{itemize}
+    \item CIFAR-10 32x32  
+    \item LSUN-Bedrooms 256x256 (LDM-4 steps=200)
+  %  \item LSUN-Churches 256x256 (LDM-8 steps=200)
+  %  \item CelebA-HQ 256x256
+    \item ImageNet 256x256
+  %  \item FFHQ 256x256
+  %  \item MS-COCO 
+\end{itemize}
+\paragraph{Implementation details}
+\paragraph{Evaluation metrics}
+
+\subsection{Ablation studies}
+\paragraph{Effect of instance-aware grouping}
+\paragraph{Effect of number of time step groups}
+\paragraph{Effect of reweighting}
+
+\subsection{Comparsion with the state-of-the-art methods}
+
+
+% CIFAR10 32x32
+\begin{table}
+    \centering
+    \caption{CIFAR10 32$\times$32}
+    \begin{tabular}{l c c c c}
+        \toprule
+        \multirow{2}{*}{\bfseries Methods} & 
+        \multirow{2}{*}{\bfseries Bits (W/A)} &
+        \multicolumn{2}{c}{\bfseries CIFAR10 32$\times$32} \\
+        \cmidrule{3-4}
+        &  & \bfseries IS & \bfseries FID \\
+        \midrule
+        Full Prec. & 32/32 & 9.04 & 4.23  \\
+        \midrule
+        PTQ4DM & \multirow{6}{*}{8/8} & 9.02 & 19.59 \\
+        Q-Diffusion & & 8.89 & 4.78 \\
+        TDQ & & 8.85 & 5.99 \\
+        TFMQ-DM & & 9.04 & 4.24 \\
+        APQ-DM & & 9.07 & 4.24 \\
+        Ours & & \textbf{9.40} & \textbf{3.70} \\
+        \midrule
+        PTQ4DM & \multirow{6}{*}{4/8} & 8.93 & 5.14 \\
+        Q-Diffusion & & 9.12 & 4.98 \\
+     %   TDQ & & - & - \\
+        TFMQ-DM & & 9.13 & 4.78 \\
+    %    QuEST & & - & - \\
+        Ours & & \textbf{9.36} & \textbf{4.31} \\
+        \midrule
+        PTQ4DM & \multirow{4}{*}{6/6} & 8.72 & 11.28 \\
+        Q-Diffusion & & 8.76 & 9.19 \\
+        APQ-DM & & 9.06 & \textbf{6.57} \\
+        Ours & & \textbf{9.19} & 6.62 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+% Results on LSUN-Bedrooms 256x256
+% Results on LSUN-Bedrooms 256x256
+% \begin{table}[ht]
+%     \centering
+%     \caption{Results on LSUN-Bedrooms 256x256}
+%     \begin{tabular}{ccccc}
+%         \hline
+%         Methods & Bits (W/A) & FID & sFID & IS \\
+%         \hline
+%         Full Prec. & 32/32 & 2.98 & 7.09 & 10.16 \\
+%         \hline
+%         PTQ4DM & \multirow{4}{*}{4/32} & 4.83 & 7.94 & 14.72 \\
+%         Q-Diffusion & & 4.86 & 7.66 & 12.00 \\
+%         PTQD & & 4.42 & 7.88 & 12.21 \\
+%         TFMQ-DM & & \textbf{3.60} & 7.61 & 11.41 \\
+%         \hline
+%         PTQ4DM & \multirow{6}{*}{8/8} & 4.75 & 9.59 & 15.06 \\
+%         Q-Diffusion & & 4.51 & 8.17 & 12.85 \\
+%         PTQD & & 3.75 & 9.89 & 13.54 \\
+%         TFMQ-DM & & 3.14 & 7.26 & 10.18 \\
+%   %      QuEST & & \textbf{3.07} \\
+%       %  APQ-DM & & 3.88 \\
+%         \hline
+%         PTQ4DM & \multirow{5}{*}{4/8} & 20.72 & 54.30 & 17.48 \\
+%         Q-Diffusion & & 5.32 & 17.93 & 16.86 \\
+%         PTQD & & 5.94 & 15.16 & 17.38 \\
+%         TFMQ-DM & & \textbf{3.68} & 7.65 & 10.26 \\
+        
+%         \hline
+%     \end{tabular}
+% \end{table}
+
+\begin{table}[ht]
+    \centering
+    \caption{Results on LSUN-Bedrooms 256$\times$256}
+    \begin{tabular}{ccccc}
+        \hline
+        Methods & Bits (W/A) & FID & sFID & IS \\
+        \hline
+        Full Prec. & 32/32 & 2.98 & 7.09 & - \\
+        \hline
+        PTQ4DM & \multirow{5}{*}{4/32} & 4.83 & 7.94 & - \\
+        Q-Diffusion & & 4.20 & 7.66 & - \\
+        PTQD & & 4.42 & 7.88 & - \\
+        TFMQ-DM & & \textbf{3.60} & \textbf{7.61} & - \\
+        Ours & & - & - & - \\
+      %  QuEST & & - & - & - \\
+        \hline
+        PTQ4DM & \multirow{6}{*}{8/8} & 4.75 & 9.59 & - \\
+        Q-Diffusion & & 4.51 & 8.17 & - \\
+        PTQD & & 3.75 & 9.89 & - \\
+        APQ-DM & & 3.88 & - & - \\
+        TFMQ-DM & & \textbf{3.14} & 7.26 & - \\
+       % QuEST & & \textbf{3.07} & - & - \\
+       
+        Ours & & - & - & - \\
+        \hline
+        PTQ4DM & \multirow{5}{*}{4/8} & 20.72 & 54.30 & - \\
+        Q-Diffusion & & 6.40 & 17.93 & - \\
+        PTQD & & 5.94 & 15.16 & - \\
+        TFMQ-DM & & \textbf{3.68} & 7.65 & - \\
+     %   QuEST & & \textbf{3.26} & - & - \\
+        Ours + Reweighting & & 4.90 & - & - \\
+        Ours & & 4.15 & - & - \\
+        \hline
+    \end{tabular}
+\end{table}
+
+
+
+% Ablation study on CIFAR10 32x32 
+\begin{table}
+    \centering
+    \caption{Ablation study on CIFAR10 32$\times$32}
+    \begin{tabular}{ccccc}
+        \hline
+        \multirow{2}{*}{Methods} & 
+        \multirow{2}{*}{Bits (W/A)} &
+        \multicolumn{2}{c}{CIFAR10 32$\times$32} \\
+        &  & IS & FID \\
+        \hline
+        Full Prec. & 32/32 & 9.04 & 4.23  \\
+        \hline
+        PTQ4DM & \multirow{8}{*}{4/8} & 8.93 & 5.14 \\
+        Q-Diffusion & & 9.12 & 4.98 \\
+        TDQ & & - & - \\
+        TFMQ-DM & & 9.13 & 4.78 \\
+        QuEST & & - & - \\
+        Ours + Reweighting & & 9.35 & 4.47 \\
+
+        Ours + Reweighting (domain generalization) & & 9.19 & 4.60 \\
+        Ours + Instance-aware & & 9.28 & 4.58 \\
+        Ours + Reweighting + Instance-aware & & \textbf{9.36} & \textbf{4.31} \\
+        \hline
+    \end{tabular}
+\end{table}
+
+
+
+
+
+% Note: often do ablation studies on LSUN-Bedroom 256x256
+
+% \begin{table}[ht]
+%     \centering
+%     \caption{Summary of results}
+%   %  \resizebox{\columnwidth}{!}{
+%     \begin{tabular}{cccccccccc}
+%     \hline
+%         \multirow{2}{*}{Methods} & 
+%         \multirow{2}{*}{Bits (W/A)} &
+%        \multicolumn{2}{c}{LSUN-Bedrooms} & \multicolumn{2}{c}{LSUN-Churches} &  \multicolumn{2}{c}{CelebA-HQ} & \multicolumn{2}{c}{FFHQ} \\
+
+%         &  & FID & sFID & FID & sFID & FID & sFID   & FID & sFID \\
+%     \hline
+%     Full Prec. & 32/32 & 2.98 & 7.09 & 4.12 & 10.89 & 8.74 & 10.16 & 9.36 & 8.67 \\
+%     \hline
+%     PTQ4DM \cite{PTQ} & \multirow{5}{*}{4/32} & 4.83 & 7.94 & 4.92 & 13.94 & 13.67 & 14.72 & 11.74 & 12.18 \\
+%     Q-Diffusion & & 4.20 & 7.66 & 4.55 & 11.90 & 11.09 & 12.00 & 11.60 & 10.30 \\
+%     PTQD & & 4.42 & 7.88 & 4.67 & 13.68 & 11.06 & 12.21 & 12.01 & 11.12 \\
+%     TFMQ-DM & & \textbf{3.60} & \textbf{7.61} & \textbf{4.07} & \textbf{11.41} & \textbf{8.74} & \textbf{10.18} & \textbf{9.89} & \textbf{9.06} \\
+%     QuEST & &  &  &  &  &  &  &  & \\
+%     \hline
+%     PTQ4DM & \multirow{5}{*}{8/8} &  4.75& 9.59 & 4.80 & 13.48 & 14.42 & 15.06 & 10.73 & 11.65 \\
+%     Q-Diffusion & & 4.51 & 8.17 & 4.41 & 12.23 & 12.85 & 14.16 & 10.87 & 10.01\\
+%     PTQD & & 3.75 & 9.89 & 4.89 & 14.89 & 12.76  & 13.54 & 10.69 & 10.97\\
+%     TFMQ-DM & & 3.14 & 7.26 & 4.01 & 10.98 & 8.71 & 10.20 & 9.46 & 8.73\\
+%     QuEST & & \textbf{3.07} &  & 6.55 &  &  &  &  & \\
+
+%     APQ-DM~\cite{APQ-DM} & & 3.88 &  & 4.02 &  &  &  &  & \\
+
+%     \hline
+%     PTQ4DM & \multirow{5}{*}{4/8} & 20.72 & 54.30 & 4.97 & 14.87 & 17.08 & 17.48 & 11.83 & 12.91\\
+%     Q-Diffusion & & 6.40 & 17.93 & 4.66 & 13.94 & 15.55 & 16.86 & 11.45 & 11.15\\
+%     PTQD & & 5.94 & 15.16 & 5.10 & 13.23 & 15.47 & 17.38 & 11.42 & 11.43\\
+%     TFMQ-DM & &3.68 & 7.65 & 4.14 & 11.46 & 8.76 & 10.26 & 9.97 &  9.14\\
+%     QuEST & & \textbf{3.26} &  & \textbf{7.33} &  &  &  &  & \\
+
+%     \hline
+%     PTQ4DM & \multirow{5}{*}{4/4} &  &  &  &  &  &  &  & \\
+%     Q-Diffusion & &  &  &  &  &  &  &  & \\
+%     PTQD & &  &  &  &  &  &  &  & \\
+%     TFMQ-DM & &  &  &  &  &  &  &  & \\
+%     QuEST & & 5.64 &  & 11.76 &  &  &  &  & \\
+%     \hline
+% \end{tabular}
+% \end{table}
+
+% ImageNet 256x256
+% \begin{table}
+%     \centering
+%     \caption{ImageNet 256x256}
+%     \begin{tabular}{cccccc}
+%         \hline
+%         \multirow{2}{*}{Methods} & 
+%         \multirow{2}{*}{Bits (W/A)} &
+%         \multicolumn{3}{c}{ImageNet 256x256} \\
+%         &  & IS & FID & sFID \\
+%         \hline
+%         Full Prec. & 32/32 & 235.64 & 10.91 & 7.67 \\
+%         \hline
+%         PTQ4DM & \multirow{5}{*}{4/32} &  & &  \\
+%         Q-Diffusion & & 213.56 & 11.87 & 8.76\\
+%         PTQD & & 201.78 & 11.65 & 9.06\\
+%         TFMQ-DM & & 223.81 & 10.50 & 7.98 \\
+%         QuEST & &  &  \\
+%         \hline
+%         PTQ4DM & \multirow{5}{*}{8/8} & 161.75 & 12.59 & - \\
+%         Q-Diffusion & & 187.65 & 12.80 & 9.87\\
+%         PTQD & & 153.92 & 11.94 & 8.03\\
+%         TFMQ-DM & & 198.86& 10.79 & 7.65\\
+%         QuEST & &  & & \\
+%         \hline
+%         PTQ4DM & \multirow{5}{*}{4/8} & &&\\
+%         Q-Diffusion & & 212.51 & 10.68 & 14.85\\
+%         PTQD & & 214.73 & 10.40 & 12.63\\
+%         TFMQ-DM & & 221.82 &  10/29 & 7.35\\
+%         QuEST & & 7.33 &  \\
+%         \hline
+%         PTQ4DM & \multirow{5}{*}{4/4} &  &  \\
+%         Q-Diffusion & &  &  \\
+%         PTQD & &  &  \\
+%         TFMQ-DM & &  &  \\
+%         QuEST & & 11.76 &  \\
+%         \hline
+%     \end{tabular}
+% \end{table}
+
+\begin{table}
+    \centering
+    \caption{ImageNet 256$\times$256}
+    \begin{tabular}{cccccc}
+        \hline
+        \multirow{2}{*}{Methods} & 
+        \multirow{2}{*}{Bits (W/A)} &
+        \multicolumn{3}{c}{ImageNet 256$\times$256} \\
+        &  & FID & sFID & IS \\
+        \hline
+        Full Prec. & 32/32 & 10.91 & 7.67 & 235.64 \\
+        \hline
+        Q-Diffusion & \multirow{4}{*}{4/32}  & 11.87 & 8.76 & 213.56 \\
+        PTQD & & 11.65 & 9.06 & 201.78 \\
+        TFMQ-DM & & 10.50 & 7.98 & 223.81 \\
+        Ours & &  &  &  \\
+        \hline
+        PTQ4DM & \multirow{5}{*}{8/8} & 12.59 & - & 161.75 \\
+        Q-Diffusion & & 12.80 & 9.87 & 187.65 \\
+        PTQD & & 11.94 & 8.03 & 153.92 \\
+        TFMQ-DM & & 10.79 & 7.65 & 198.86 \\
+        Ours & &  &  &  \\
+        \hline
+      %  PTQ4DM & \multirow{5}{*}{4/8} & & & \\
+        Q-Diffusion & \multirow{4}{*}{4/8} & 10.68 & 14.85 & 212.51 \\
+        PTQD & & 10.40 & 12.63 & 214.73 \\
+        TFMQ-DM & & 10.29 & 7.35 & 221.82 \\
+        Ours & &  &  &  \\
+        \hline
+    \end{tabular}
+\end{table}
+
+% Text-to-image COCO2014
+% \begin{table}
+%     \centering
+%     \caption{MS COCO}
+%     \begin{tabular}{cccccc}
+%         \hline
+%         \multirow{2}{*}{Methods} & 
+%         \multirow{2}{*}{Bits (W/A)} &
+%         \multicolumn{3}{c}{ImageNet 256x256} \\
+%         &  & FID & sFID & CLIP \\
+%         \hline
+%         Full Prec. & 32/32 & 13.15 & 19.31 & 0.3146 \\
+%         \hline
+%         Q-Diffusion & \multirow{3}{*}{4/32}  & 13.58 & 19.50 & 0.3143\\
+%         TFMQ-DM & & 13.21 & 19.03 & 0.3144 \\
+%         QuEST & &  &  \\
+%         \hline
+%         Q-Diffusion & \multirow{3}{*}{8/8}  & 13.31 & 20.54 & 0.3134\\
+%         TFMQ-DM & & 13.09 & 19.91 & 0.3144 \\
+%         QuEST & &  & 0.3147 \\
+%         \hline
+%         Q-Diffusion & \multirow{3}{*}{4/8}  & 14.49 & 20.43 & 0.3121\\
+%         TFMQ-DM & & 13.36 & 20.14 & 0.3128 \\
+%         QuEST & &  & 0.3150 \\
+%         \hline
+%         PTQ4DM & \multirow{5}{*}{4/4} &  &  \\
+%         Q-Diffusion & &  &  \\
+%         PTQD & &  &  \\
+%         TFMQ-DM & &  &  \\
+%         QuEST & &  & 28.85 \\
+%         \hline
+%     \end{tabular}
+% \end{table}

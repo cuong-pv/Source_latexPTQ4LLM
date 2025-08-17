@@ -1,0 +1,392 @@
+\pdfoutput=1
+\documentclass[11pt]{article}
+\usepackage[final]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{multirow}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+
+
+\title{DL-QAT: Weight-Decomposed Low-Rank Quantization-Aware Training for Large Language Models}
+
+\author{Wenjin Ke, Zhe Li, Dong Li, Lu Tian, Emad Barsoum \\
+  Advanced Micro Devices, Inc., Beijing, China \\
+  \texttt{\{wenjing.ke, z.li, d.li, lu.tian, emad.barsoum\}@amd.com} \\
+  }
+
+\begin{document}
+\maketitle
+\begin{abstract}
+%In the field of large language models (LLMs), two critical research areas are how to perform post-training quantization (PTQ) to save inference computational costs and how to use parameter-efficient methods for rapid model fine-tuning. Our method aims to combine parameter-efficient fine-tuning (PEFT) and quantization to develop a rapid, parameter-efficient quantization-aware training (QAT) method. We propose a novel approach called DL-QAT: Weight-\textbf{D}ecomposed \textbf{L}ow-Rank \textbf{Q}uantization-\textbf{A}ware \textbf{T}raining. Specifically, we introduce a group-specific quantization magnitude to adjust the overall scale of each quantization group. Within each quantization group, we use LoRA matrices to update the weight size and direction in the quantization space.
+Improving the efficiency of inference in Large Language Models (LLMs) is a critical area of research. Post-training Quantization (PTQ) is a popular technique, but it often faces challenges at low-bit levels, particularly in downstream tasks. Quantization-aware Training (QAT) can alleviate this problem, but it requires significantly more computational resources. To tackle this, we introduced Weight-\textbf{D}ecomposed \textbf{L}ow-Rank \textbf{Q}uantization-\textbf{A}ware \textbf{T}raining (DL-QAT), which merges the advantages of QAT while training only less than $1\%$ of the total parameters. Specifically, we introduce a group-specific quantization magnitude to adjust the overall scale of each quantization group. Within each quantization group, we use LoRA matrices to update the weight size and direction in the quantization space. We validated the effectiveness of our method on the LLaMA and LLaMA2 model families. The results show significant improvements over our baseline method across different quantization granularities. For instance, for LLaMA-7B, our approach outperforms the previous state-of-the-art method by $4.2\%$ in MMLU on 3-bit LLaMA-7B model. Additionally, our quantization results on pre-trained models also surpass previous QAT methods, demonstrating the superior performance and efficiency of our approach.
+\end{abstract}
+
+
+\section{Introduction}
+Large language models (LLMs) have demonstrated exceptional performance across a variety of natural language processing (NLP) tasks. With the growing deployment and use of these models, quantization has become an essential method for reducing memory usage and enhancing computational efficiency. In LLM compression, a range of post-training quantization (PTQ) techniques have been developed, such as weight-only and weight-activation quantization. These techniques generally use a small calibration dataset and apply learning or optimization strategies to quickly transform a pre-trained floating-point model into a quantized version. However, PTQ methods struggle in low-bit quantization, especially in the downstream tasks. Despite the potential benefits, the development of quantization-aware training (QAT) algorithms has been constrained. This is primarily due to the significant data and computational resources required for comprehensive model fine-tuning, making it a costly endeavor.
+%In the field of model compression for LLMs, numerous post-training quantization (PTQ) algorithms have emerged, including weight-only quantization and weight-activation quantization algorithms. These algorithms typically leverage a small calibration dataset and employ learning or optimization methods to rapidly convert a pretrained floating-point model into a quantized model. However, research on quantization-aware training (QAT) algorithms has been relatively sparse, primarily constrained by the requirement for extensive data to perform full fine-tuning of the model, which is often prohibitively expensive.
+
+% To address the high cost of training LLMs, Parameter Efficient Fine-Tuning (PEFT) method has been introduced. PEFT requires fine-tuning only a small number of (extra) model parameters instead of all the model's parameters, enabling efficient adaptation of large pre-trained models to various downstream applications. Recent state-of-the-art PEFT technique, Low-Rank Adaptation (LoRA)\cite{hu2021lora}, achieves performance comparable to fully fine-tuned models for downstream tasks, without modifying the model's inference architecture. The prevalent approach to generating a quantized model for downstream tasks typically involves two stages: (1) Fine-tune the floating-point model on downstream tasks; (2) Apply PTQ method on the fine-tuned model. The entire process is cumbersome and may lead to significant accuracy loss. Directly performing QAT methods results in excessively high training costs due to the need for end-to-end fine-tuning all the model's parameters. Our goal is to create a seamless end-to-end process that yields a directly parameter efficient fine-tuned, quantized model.
+To address the high computational expense associated with training LLMs, the Parameter-Efficient Fine-Tuning (PEFT) methodology has been introduced. PEFT entails fine-tuning only a fraction of the model's parameters, as opposed to the entirety, thereby enabling the efficient adaptation of pre-trained models to a diverse range of downstream applications. Notably, the Low-Rank Adaptation (LoRA) \cite{hu2021lora} technique, which represents the current state-of-the-art in PEFT, has been shown to achieve performance on par with fully fine-tuned models across various downstream tasks, without necessitating alterations to the model's inference architecture. The conventional approach to generating a quantized model for downstream tasks involves a two-step process: first, the floating-point model is fine-tuned on the downstream tasks; second, PTQ is applied to the fine-tuned model. However, this methodology is not without its drawbacks, as it can be cumbersome and may result in a substantial loss of accuracy. Conversely, directly employing QAT methods can lead to prohibitively high computational costs due to the requirement of end-to-end fine-tuning of all the model's parameters. The objective of our research is to devise a seamless, end-to-end process that yields a quantized model with parameter-efficient fine-tuning, thereby mitigating the aforementioned challenges and enhancing the overall efficiency and effectiveness of model adaptation for downstream tasks.
+% Motivated by these findings, we propose a parameter-efficient, quantization-aware fine-tuning strategy that incorporates LoRA-based methods.
+% initially fine-tuning the floating-point model, followed by post-training quantization (PTQ), which can lead to a degradation in accuracy. Our goal is to create a seamless end-to-end process that yields a directly fine-tuned, quantized model.
+
+%Parameter-efficient fine-tuning (PEFT) techniques, particularly those based on Low-Rank Adaptation (LoRA)\cite{hu2021lora}, have been the subject of extensive research. LoRA-based fine-tuning methods are notable for achieving accuracy on par with full fine-tuning for downstream tasks, without modifying the model's inference architecture. Motivated by these findings, we propose a parameter-efficient, quantization-aware fine-tuning strategy that incorporates LoRA-based methods. The prevalent approach to generating a quantized model for downstream tasks typically involves two distinct phases: initially fine-tuning the floating-point model, followed by post-training quantization (PTQ), which can lead to a degradation in accuracy. Our goal is to create a seamless end-to-end process that yields a directly fine-tuned, quantized model.
+%Concurrently, parameter-efficient fine-tuning (PEFT) techniques have been extensively studied, especially methods based on LoRA (Low-Rank Adaptation). LoRA-based fine-tuning methods have been shown to achieve accuracy comparable to full fine-tuning on downstream tasks without altering the model’s inference structure. Inspired by this, we conceived a parameter-efficient quantization-aware fine-tuning approach leveraging LoRA-based methods. Additionally, the current practice of creating a quantized model for downstream tasks often involves two separate steps: first fine-tuning the floating-point model and then applying PTQ. This disjointed process can result in accuracy loss. We aim to develop an end-to-end method to directly obtain a fine-tuned, quantized model.
+
+Building upon these considerations, we propose Weight-\textbf{D}ecomposed \textbf{L}ow-Rank \textbf{Q}uantization-\textbf{A}ware \textbf{T}raining (DL-QAT), a novel end-to-end method designed to enhance the efficiency and effectiveness of model quantization for downstream tasks. DL-QAT decomposes the optimization of quantized weights into two processes: group-specific magnitude training and weight fine-tuning within a predefined quantization space. By incorporating a magnitude term, we calibrate the overall scale for each quantization group, ensuring a more precise representation of the model's parameters. Furthermore, we leverage low-rank matrices $A$ and $B$ to refine the quantized weights, thereby enhancing the model's adaptability to the specific requirements of the downstream tasks. To validate the efficacy of our approach, we conducted comprehensive experiments on the LLaMA and LLaMA2 model families. The results demonstrate a significant improvement over the baseline method, QA-LoRA \cite{xu2023qalora}, across various quantization granularities. Specifically, our method surpasses QA-LoRA by $+4.2\%$ on the MMLU benchmark \cite{hendrycks2020mmlu} and by $+5.5\%$ on the LM-Eval benchmark \cite{eval-harness}. Additionally, when compared to the previous state-of-the-art LLM-QAT method \cite{liu2023llmqat}, our approach achieves lower perplexity on the WikiText-2 dataset \cite{merity2016wikitext2ppl} and higher accuracy on the LM-Eval benchmark, underscoring the superior performance of DL-QAT. LLM-QAT requires fine-tuning the entire model parameters, while we only need to fine-tune less than $1\%$ of the parameters to achieve better results. These findings not only highlight the effectiveness of DL-QAT in achieving competitive accuracy levels but also emphasize its efficiency in terms of both parameters and memory usage. By requiring minimal parameter modifications, DL-QAT offers a compelling alternative to traditional quantization methods, particularly for scenarios where computational resources are limited or where the need for rapid model adaptation is paramount.
+
+%We employ a magnitude term to calibrate the overall scale for each quantization group and utilize low-rank matrices $A$ and $B$ to refine the quantized weights. We validated the effectiveness of our method on the LLaMA and LLaMA2 model families. Our results show significant improvements over the baseline method QA-LoRA \cite{xu2023qalora} across different quantization granularities, surpassing it by $+5.5\%$ on MMLU \cite{hendrycks2020mmlu} and $+4.2\%$ on LM-Eval \cite{eval-harness}. Additionally, compared to the previous LLM-QAT \cite{liu2023llmqat}, our method achieves lower perplexity on WikiText-2 \cite{merity2016wikitext2ppl} and higher accuracy on LM-Eval. These findings affirm that DL-QAT, being both parameter and memory efficient, can attain an accuracy on par with complete quantization fine-tuning while requiring minimal data and parameter modifications.
+
+%Based on these considerations, we propose our method: Weight-Decomposed Low-Rank Quantization-Aware Training (DL-QAT). Based on these considerations, we propose a novel method: Weight-Decomposed Low-Rank Quantization-Aware Training (DL-QAT). We decompose the optimization of quantized weights into two parts: group-specific magnitude training and weight fine-tuning within a predefined quantization space. We introduce a magnitude term to adjust the overall scale of each quantization group and leverage low-rank $A$ and $B$ matrices to update the quantized weights. We validated the effectiveness of our method on the LLaMA and LLaMA2 model families. Our results show significant improvements over the baseline method QA-LoRA \cite{xu2023qalora} across different quantization granularities, surpassing it by $+5.5\%$ on MMLU \cite{hendrycks2020mmlu} and $+4.2\%$ on LM-Eval \cite{eval-harness}. Additionally, compared to the previous LLM-QAT \cite{liu2023llmqat}, our method achieves lower perplexity on WikiText-2 \cite{merity2016wikitext2ppl} and higher accuracy on LM-Eval. These results demonstrate that our QAT method, which is both parameter and memory efficient, can achieve accuracy comparable to full quantization fine-tuning with minimal data and parameter adjustments.
+
+\section{Related work}
+\textbf{Parameter-Efficient Fine-Tuning.}
+LoRA (Low-Rank Adaptation) is a key method in Parameter-Efficient Fine-Tuning (PEFT), training a small number of parameters without altering the model inference process. To enhance its capabilities, variants like AdaLoRA\cite{zhang2023adalora} and Pissa\cite{meng2024pissa} enhance rank via Singular Value Decomposition (SVD), while PLoRA\cite{meng2024periodiclora} accumulates low-rank updates progressively. Further, studies like \cite{zhu2024asymmetry} and LoRA+ \cite{hayou2024lora+} delve into the update mechanisms of LoRA’s $A$ and $B$ matrices. DoRA \cite{liu2024dora} proposed a new optimization approach for LoRA, which decomposes LoRA updates into separate magnitude and direction updates to improve accuracy. Inspired by this idea, we further decompose LoRA quantization-aware training into fine-tuning the magnitude for quantization groups and fine-tuning the weights within the quantization space.
+
+
+\textbf{Quantization of LLM.} Quantization has been widely used in LLM. Based on whether training is required, quantization can be classified into Post-Training Quantization(PTQ) and Quantization-Aware Training(QAT). PTQ methods requires only a small amount of calibration data to update the quantized weights. For instance, GPTQ ~\cite{frantar2022gptq} utilizes merely 128 data samples to approximate second-order information and achieve the quantized weight. As outliers are crucial for LLM, considerable research is dedicated to addressing outlier issues. SmoothQuant ~\cite{xiao2023smoothquant} effectively shifts the quantization challenge from activations to weights through a mathematically equivalent transformation. QuaRot ~\cite{ashkboos2024quarot} employs Hadamard transformations on the weight matrices and attention modules to mitigate outlier effects. Compared with PTQ methods, QAT methods require more training data and resources, but generally achieve better performance. LLM-QAT ~\cite{liu2023llmqat} leverages data generated by pre-trained LLMs and achieves better performance compared with GPTQ. However, LLM-QAT requires significant training resources.
+
+\textbf{Methods combining LoRA and quantization.}
+% Building upon LoRA, QLoRA improves efficiency by quantizing pre-trained model weights to 4-bit precision and propagating gradients through LoRA, thereby reducing memory requirements while preserving full precision performance \cite{dettmers2024qlora}. QA-LoRA introduces a quantization-aware low-rank adaptation approach, employing group-wise operators to balance the degrees of freedom between quantization and adaptation, effectively reducing both time and memory consumption without compromising accuracy \cite{xu2023qalora}.
+% 基于lora，Qlora首个提出memory-efficient的finetune方法，将pretrain model做低比特量化、finetune一个high-precision的lora component，从而实现在有效的memory资源上对大模型的finetune;之后的方法loftq/lq-lora进一步优化了lora component的初始化方法、降低quantized pretrain model需要的memory ，但是这种低比特pretrain model和high-precision lora component的组合方法在weight merge后依然weight仍然是hign-precision的，对inference没有起到加速效果。 针对这个问题，qa-lora在qlora上进行了进一步的改进，qalora将finetuned model表示成quanzatized pretrain model 和high-precision group-wise lora-learned offset加和的形式，effectively reducing both time and memory consumption without compromising accuracy。但是qa-lora只能进行group-wise的微调，在量化粒度增大的时候会有明显精度降低。
+Building upon LoRA, QLoRA\cite{dettmers2024qlora} was the first to propose a memory-efficient fine-tuning method by quantizing the pretrained model to low-bit and fine-tuning a high-precision LoRA component. This approach enables effective fine-tuning of LLMs within limited memory resources. Subsequent methods such as LoFTQ \cite{li2023loftq} and LQ-LoRA \cite{guo2023lqlora} further optimized the initialization of the LoRA component and reduced the memory required for the quantized pretrained model. However, the combination of a low-bit pretrained model and a high-precision LoRA component still resulted in a high-precision weight after merging, which did not improve inference speed.
+To address this issue, QA-LoRA\cite{xu2023qalora} made further improvements on QLoRA by learning an additional high-precision group-wise bias for the quantized model, effectively reducing both time and memory consumption without compromising accuracy. However, QA-LoRA could only perform group-wise fine-tuning, resulting in significant accuracy degradation when the quantization granularity increased.
+
+
+
+\section{Methodology}
+\subsection{Low-Rank Adaptation and Quantization}
+%In large language models (LLMs), a typical linear computation can be represented as \( Y = WX \), where \( W \) is a weight matrix of dimensions \( R^{out \times in} \). LoRA (Low-Rank Adaptation) fine-tunes the model by learning two low-rank matrices, \( A \) and \( B \), where \( A \in R^{r \times in} \) and \( B \in R^{out \times r}\), with \( r \) being the rank of Lora matrix and \( r \ll \text{in, out} \). After applying LoRA, the weight matrix \( W \) is updated as:
+In large language models (LLMs), a linear layer is denoted by $ Y = W \cdot X $, where $W$ represents the weight matrix with dimensions $\mathbb{R}^{C_{out} \times C_{in}}$ and $X$ is the input with dimensions $\mathbb{R}^{C_{in} \times T}$. Here, $C_{out}$ and $C_{in}$ denote the output channel and input channel, respectively, and $T$ represents the sequence length. LoRA (Low-Rank Adaptation) refines the model by introducing two low-rank matrices, \( A \) and \( B \), where \( A \in \mathbb{R}^{r \times C_{in}} \) and \( B \in \mathbb{R}^{C_{out} \times r}\), with \( r \) being the rank of LoRA matrix and \( r \ll C_{in}, C_{out} \). The weight matrix \( W \) is then modified as:
+\begin{equation}
+  \label{eq:lora}
+W = W_{0} + \alpha BA
+\end{equation}
+where \( W_0 \) represents the pretrained weight matrix that remains frozen during training, and \( \alpha \) is a scaling factor that adjusts the influence of the low-rank adaptation.
+
+% Lora equation:
+% \begin{equation}
+%   \label{eq:lora}
+% W_{ft} = W_{0} + \alpha BA
+% \end{equation}
+For a given bit level $n$, the asymmetric weight quantization and dequantization processes can be described by a specific formula:
+
+\begin{equation}
+  \label{eq:qw1}
+\tilde{w} = clip\left( \left\lfloor \frac{W - b}{s}  \right\rceil , -2^{n-1}, 2^{n-1}-1 \right)
+\end{equation}
+\begin{equation}
+\label{eq:qw2}
+W_{q} = s* \tilde{w} + b
+\end{equation}
+%where $\tilde{w}$ is the quantized value, \( W \) is the original floating-point weight, \( s \) is the scale that determines the step size between quantization levels, and \( b \) is the offset applied to the weight before scaling. $ \left\lfloor \cdot \right\rceil$ indicates the round function and the $clip$ function ensures that the quantized values are within the range of \( (-2^{n-1}, 2^{n-1} - 1) \). The dequantization process converts the quantized values back to floating-point weights. It reverses the quantization process, scaling the quantized value by the scale \( s \) and then adding the offset \( b \) to obtain the original floating-point weight.
+where \( \tilde{w} \) represents the quantized value, while \( W \) is the original floating-point weight. The scale \( s \) determines the step size between quantization levels, and \( b \) is the offset applied to the weight  before scaling. The round function is denoted by \( \left\lfloor \cdot \right\rceil \), and the $clip$ function ensures that the quantized values stay within the range \( (-2^{n-1}, 2^{n-1} - 1) \). Dequantization involves converting the quantized values back to floating-point weights by scaling the quantized value with \( s \) and adding the offset \( b \), thus retrieving the original weight.
+
+%Quantization-Aware Training (QAT) involves simulating quantization during the forward pass by replacing \( W \) with \( W_{q} \) as shown in equations \ref{eq:qw1} and \ref{eq:qw2}, and using the Straight-Through Estimator (STE) for gradient backpropagation, thereby achieving the quantization effect. In LoRA, instead of directly updating the weight matrix \( W \), the updates are applied to the LoRA matrices \( A \) and \( B \). Consequently, the quantization and de-quantization formula becomes:
+Quantization-Aware Training (QAT) simulates quantization during the forward pass by substituting \( W \) with \( W_{q} \), as depicted in equations \ref{eq:qw1} and \ref{eq:qw2}, and employs the Straight-Through Estimator (STE) for gradient backpropagation to achieve the quantization effect. In LoRA, rather than updating the weight matrix \( W \) directly, the updates are applied to the LoRA matrices \( A \) and \( B \). As a result, the quantization and de-quantization formula is modified accordingly:
+
+% \begin{equation}
+% \label{eq:qw3}
+% \tilde{w_{'}} = \text{clip}\left( \left\lfloor \frac{W_{0} + \alpha BA - b}{s} \right\rceil,\\ -2^{n-1}, 2^{n-1} - 1 \right)
+% \end{equation}
+
+\begin{multline}
+\label{eq:qw3}
+\tilde{w_{'}} = \text{clip}\left( \left\lfloor \frac{W_{0} + \alpha BA - b}{s} \right\rceil, \right. \\
+\left. -2^{n-1}, 2^{n-1} - 1 \right)
+\end{multline}
+
+\begin{equation}
+\label{eq:qw4}
+W^{'}_{q} = s * \tilde{w_{'}} + b
+\end{equation}
+
+These formulas guarantee the integration of quantization effects into the LoRA weight updates, enabling efficient and precise training with quantization.
+
+
+\subsection{Weight-Decomposed Quantization}
+% Instead of directly replacing $W$ in the quantization formula with $W^{'}_{q}$ as shown in equation \ref{eq:qw4} for QAT training, directly updating the $A$ and $B$ matrices and the quantization parameters $s$ and $b$, we decouple the combined training of LoRA and quantization into two distinct parts: group-specific magnitude fine-tuning and weight size and direction fine-tuning within each group. The quantization is reformulated as follows:
+Rather than directly substituting $W$ with $W^{'}_{q}$ in the quantization formula as indicated in equation \ref{eq:qw4} for QAT, or updating the $A$ and $B$ matrices along with the quantization parameters $s$ and $b$, we separate the joint training of LoRA and quantization into two parts: (1) group-specific magnitude training; (2) weight fine-tuning in the pre-defined quantization space. The quantization process is thus reformulated as follows:
+\begin{equation}
+  \label{eq:qw5}
+  \begin{split}
+      W_{q} &= m *  W^{'}_{q} \\
+      &= m * (W_{0}+\alpha BA)_{q} \\
+       % & = \underbrace{m} \cdot (\underbrace{s_{0}* \widetilde{(W_{0}+\alpha BA)} + b_{0}}) \\
+       % & magnitude     weight
+        &= m *  (s* \widetilde{(W_{0}+\alpha BA)} + b)
+  \end{split}
+\end{equation}
+
+% Here, $m$ is a newly introduced concept representing the group-specific magnitude, which has the same size as the number of quantization groups, identical to the size of $s$. 
+% $m$ is initialized as a matrix of all ones. \(A\) is initialized using random Gaussian initialization and \(B\) is initialized to be a zero matrix.  $s$ and $b$ are initialized to map the range $(Min(W_{0}), Max(W_{0}))$ to the endpoints of the quantization interval. Therefore, $s_{\text{init}} = \frac{Max-Min}{2^n - 1}$, and $b_{\text{init}} = \frac{{2^{(n-1)} \cdot Max} + (2^{(n-1)} - 1) \cdot Min }{2^n - 1}$.
+Here, $m$ represents a newly introduced hyper-parameter denoting the group-specific magnitude, which matches the number of quantization groups and is identical in size to $s$. The matrix $m$ is initialized as a matrix of all ones. LoRA matrix \(A\) is initialized with a random Gaussian distribution, and \( B \) is initialized as a zero matrix.  The variables \( s \) and \( b \) are initialized to map the range \( (Min(W_{0}), Max(W_{0})) \) to the endpoints of the quantization interval. Therefore, $s_{\text{init}} = \frac{Max-Min}{2^n - 1}$, and $b_{\text{init}} = \frac{{2^{(n-1)} \cdot Max} + (2^{(n-1)} - 1) \cdot Min }{2^n - 1}$.
+
+
+% At the initial stage of training, $s$ and $b$ are trained to ensure that subsequent quantization updates start from a well-initialized quantization space. Specifically, only $s$ and $b$ are updated to obtain $s_{0}$ and $b_{0}$, and once $s_{0}$ and $b_{0}$ are determined, they are frozen. In the subsequent training, the parameter optimization consists of two terms: \textbf{group-specific magnitude training} and \textbf{weight finetuning in the pre-defined quantization space}. In the first term, the magnitude term $m$ adjusts the overall scale of each quantization group. At the same time, the second-term $A$ and $B$ matrices are optimized, allowing the quantized weights to be updated within a fixed quantization space.
+During the initial training phase, the scale factors $s$ and the biases $b$ are trained to ensure that the quantization updates commence from a well-established quantization space. Specifically, updates are applied only to $s$ and $b$ to obtain their initial values $s_{0}$ and $b_{0}$, which are then frozen. Subsequent training involves parameter optimization in two parts: \textbf{group-specific magnitude training} and \textbf{weight finetuning within the predefined quantization space}. The first part involves adjusting the magnitude term $m$ to set the scale for each quantization group, while in the second part, the $A$ and $B$ matrices are fine-tuned, permitting updates to the quantized weights within the established quantization space.
+
+% \begin{equation}
+%     \text{clip}\left( \left\lfloor \frac{W_{0} + \alpha BA - b_{0}}{s_{0}} \right\rceil, -2^{n-1}, 2^{n-1} - 1 \right) \in \mathbb{Z}^{\text{in} \times \text{out}}
+% \end{equation}
+% This method guarantees that the model achieves a balance between the constraints of quantization and the optimization of weights for optimal performance. Concurrently, it leverages LoRA's efficient fine-tuning benefits to curtail training duration and resource expenditure.
+Our proposed method, DL-QAT, ensures a harmonious balance between the constraints imposed by quantization and the optimization of weights to achieve optimal model performance. By integrating the efficient fine-tuning capabilities of LoRA, DL-QAT not only streamlines the training process but also significantly reduces the associated computational costs and resource expenditure. This synergistic approach allows for the realization of state-of-the-art results while maintaining a high degree of efficiency, making it a compelling choice for scenarios where both performance and resource constraints are of paramount importance.
+
+% \begin{algorithm}
+%   \caption{Weight-Decomposed Quantization-aware training}
+%   \label{pseudo_algo}
+%   \begin{algorithmic}[1]
+%     \REQUIRE $W_{0}$ %%Require:
+    
+%   \end{algorithmic}
+% \end{algorithm}
+
+
+\section{Experiments}
+
+% In this section, we report our experimental results to demonstrate the effectiveness of DL-QAT.
+% In this section, we evaluate our method on both language generation and zero-shot few-shot tasks with open-source models LLaMA-7B/13B \cite{touvron2023llama} and LLaMA2-7B/13B \cite{touvron2023llama2} to demonstrate the effectiveness.
+In this section, we assess our approach using both language generation and zero-shot few-shot tasks with open-source models LLaMA-7B/13B \cite{touvron2023llama} and LLaMA2-7B/13B \cite{touvron2023llama2} to demonstrate its effectiveness.
+
+\begin{table*}
+\centering
+\scalebox{0.75}
+{\begin{tabular}{lcccccccccccc}
+\hline
+\multirow{2}{*}{\textbf{LLaMA}} & \multirow{2}{*}{\textbf{Method}} & \multirow{2}{*}{\textbf{Bits}} & \multicolumn{2}{c}{\textbf{MMLU}} & \multicolumn{8}{c}{\textbf{Common Sense Zero-Shot}} \\ 
+ &  & & \textbf{0-Shot} & \textbf{5-Shot} & \textbf{ARC\_C} & \textbf{ARC\_E} & \textbf{BoolQ} & \textbf{HellaSwag} & \textbf{OBQA} & \textbf{PIQA} & \textbf{Winogrande} & \textbf{Avg} \\ \hline
+\multirow{6}{*}{\textbf{1-7B}} 
+% & L4Q & 4 & 34.9 & 35.7 &&&&&&&& 62.7\\ 
+
+ & - & 16 & 32.1 & 34.6 & 38.2 & 67.3 & 72.9 & 56.3 & 28.4 & 78.2 & 67.1 & 58.3 \\  \cline{2-13}
+ & QA-LoRA* & 4 & 37.9 & 38.5 & 44.0 & 71.6 & 75.9 & 57.1 & 30.8 & 78.9 & 67.2 & 60.8 \\ 
+ & Ours & 4 & \textbf{40.5} & \textbf{39.9} & \textbf{45.0} & \textbf{75.5} & \textbf{79.8} & \textbf{57.9} & \textbf{36.2} & \textbf{78.9} & \textbf{70.2} & \textbf{63.4} \\ \cline{2-13}
+ % & L4Q & 3 & 30.6 & 31.5  &&&&&&&& 61.2 \\ 
+ & QA-LoRA* & 3 & 32.2 & 32.9 & \textbf{41.7} & 71.6 & 76.9 & 54.6 & 28.0 & 77.6 & 64.9 & 59.3 \\ 
+ & Ours & 3 & \textbf{36.4} & \textbf{33.9} & 41.0 & \textbf{73.4} & \textbf{78.2} & \textbf{55.3} & \textbf{34.2} & \textbf{78.2} & \textbf{67.5} & \textbf{61.1} \\ \hline
+\multirow{6}{*}{\textbf{2-7B}} 
+% & L4Q & 4 & - & - & &&&&&&& 63.6 \\ 
+ & - & 16 & 40.7 & 45.5 & 39.9 & 69.3 & 71.1 & 56.7 & 31.8 & 78.3 & 67.1 & 59.2 \\  \cline{2-13}
+ 
+ & QA-LoRA* & 4 & 42.5 & 44.8 & 42.7 & 71.9 & 77.6 & 56.9 & 32.6 & \textbf{79.2} & 68.3 & 61.3 \\ 
+ & Ours & 4 & \textbf{44.6} & \textbf{45.0} & \textbf{47.2} & \textbf{77.8} & \textbf{79.3} & \textbf{58.1} & \textbf{35.6} & 78.5 & \textbf{68.5} & \textbf{63.6} \\ \cline{2-13}
+ % & L4Q & 3 & - & -  &&&&&&&& 61.3 \\ 
+ & QA-LoRA* & 3 & 37.9 & 37.9 &  38.1 & 66.6 & 75.0 & 54.0 & 32.0 & 76.0 & 66.5 & 58.3 \\ 
+ & Ours & 3 & \textbf{40.5} & \textbf{39.4} & \textbf{41.2} & \textbf{74.4} & \textbf{78.0} & \textbf{54.7} & \textbf{32.2} & \textbf{77.5} & \textbf{68.8} & \textbf{60.9} \\ \hline
+\end{tabular}}
+\caption{Results of weight-only group-wise quantization with group\_size=128 on LLaMA-7B and LLaMA2-7B. The evaluation includes results for MMLU (both 0-shot and 5-shot settings) and Common Sense QA Zero-shot tasks ($acc$ is reported to maintain consistency with QA-LoRA). * indicates reproduced results. }
+\label{exp:group-wise}
+\end{table*}
+
+
+\begin{table*}[h]
+\centering
+\scalebox{0.78}{
+
+\begin{tabular}{lcccccccccc}
+\hline
+\multirow{2}{*}{\textbf{LLaMA}} & \multirow{2}{*}{\textbf{Method}} & \multirow{2}{*}{\textbf{W-A-KV}} & \textbf{Wikitext2} & \multicolumn{7}{c}{\textbf{Common Sense Zero-Shot}} \\ 
+&  &  & \textbf{ppl} ($\downarrow$)  & \textbf{ARC\_C} & \textbf{ARC\_E} & \textbf{BoolQ} & \textbf{HellaSwag} & \textbf{PIQA} & \textbf{Winogrande} & \textbf{Avg} \\
+ % &  & \textbf{ppl} ($\downarrow$) & \textbf{ARC\_C} & \textbf{ARC\_E} & \textbf{BoolQ} & \textbf{HellaSwag} & \textbf{PIQA} & \textbf{Winogrande} & \textbf{Avg} \\
+\hline
+\multirow{5}{*}{1-7B} 
+ & - & 16-16-16 & 5.68 & 48.0 & 73.0 & 76.8 & 76.1  & 79.3 & 70.0 & 70.5 \\ \cline{2-11}
+& QA-LoRA* & 3-16-16 & 16.5 & 38.4 & 51.5 & 64.3 & 64.5  & 73.7 & 60.9 & 58.9 \\
+& Ours & 3-16-16 & \textbf{9.2} & \textbf{40.1} & \textbf{61.8} & \textbf{71.2} & \textbf{67.2}  & \textbf{75.9} & \textbf{64.0} & \textbf{63.4} \\ \cline{2-11}
+& QA-LoRA* & 4-16-16 & 11.1 & 42.4 & 58.0 & 73.7 & 70.5  & 77.3 & 66.1 & 64.7 \\
+& LLM-QAT & 4-16-16 & - & \textbf{45.0} & \textbf{70.0} & 75.5 & 74.0  & \textbf{78.3} & \textbf{69.0} & 68.6 \\
+& Ours & 4-16-16 & \textbf{6.7} & 44.4 & 68.5 & \textbf{78.5} & \textbf{74.4}  & 78.1 & 68.5 & \textbf{68.7} \\ \cline{2-11}
+
+ & SmoothQuant & 4-8-8 & - & 42.8 & 67.4 & 71.0 & 67.8  & 77.6 & 66.0 & 65.2 \\
+ & LLM-QAT & 4-8-8 & - & 45.6 & 70.2 & 74.6 & 73.5  & 77.5 & 67.7 & 68.2 \\
+ & Ours & 4-8-8 & \textbf{6.7} & \textbf{46.2} & \textbf{71.3} & \textbf{78.1} & \textbf{73.6}  & \textbf{78.5} & \textbf{68.4} & \textbf{69.4} \\
+\hline
+\multirow{3}{*}{1-13B} 
+& - & 16-16-16 & 5.09 & 52.6 & 74.5 & 78.1 & 79.2  & 80.0 & 73.6 & 73.0 \\ \cline{2-11}
+& SmoothQuant & 4-8-8 & - & 43.3 & 67.4 & 72.5 & 74.3  & 77.1 & 69.5 & 67.4 \\
+ & LLM-QAT & 4-8-8 & - & \textbf{51.9} & 73.6 & 77.5 & 73.6  & 79.1 & \textbf{70.6} & 71.6 \\
+ & Ours & 4-8-8 & \textbf{5.9} & 48.8 & \textbf{74.8} & \textbf{80.5} & \textbf{77.1}  & \textbf{80.4} & 70.3 & \textbf{72.0} \\
+\hline
+\multirow{5}{*}{2-7B} 
+& - & 16-16-16 & 5.47 & 46.3 & 74.6 & 77.7 & 76.0  & 79.1 & 69.1 & 70.5 \\ \cline{2-11}
+ & QA-LoRA* & 3-16-16 & 13.7 & \textbf{36.3} & 48.2 & 70.3 & \textbf{66.3}  & 74.4 & \textbf{63.9} & 59.9 \\
+ & Ours & 3-16-16 & \textbf{9.4} & 35.9 & \textbf{58.9} & \textbf{71.1} & 63.6  & \textbf{74.8} & 60.2 & \textbf{63.7} \\ \cline{2-11}
+ & QA-LoRA* & 4-16-16 & 9.5 & 41.3 & 55.1 & 68.8 & 71.9  & 77.3 & 68.2 & 63.8 \\
+ & Ours & 4-16-16 & \textbf{6.3} & \textbf{44.6} & \textbf{71.0} & \textbf{78.5} & \textbf{74.6}  & \textbf{78.2} & \textbf{68.8} & \textbf{69.3} \\ \cline{2-11}
+ % & Ours & 4-8-8 & 6.4 & 48.2 & 78.5 & 81.3 & 74.5  & 79.4 & 69.3 & 70.9 \\
+\hline
+2-13B 
+& - & 16-16-16 & 4.88 & 49.0 & 77.4 & 80.6 & 79.4  & 80.5 & 72.2 & 73.2 \\ \cline{2-11}
+& Ours & 4-8-8 & 5.63 & 49.6 & 75.5 & 81.9 & 78.1  & 80.1 & 70.3 & 72.6 \\
+\hline
+\end{tabular}
+}
+
+\caption{Results of channel-wise quantization results on LLaMA-7B/13B and LLaMA2-7B/13B models. Evaluation metrics include perplexity (ppl) on WikiText-2 and accuracy in common sense QA zero-shot tasks. $Acc\_norm$ is reported to ensure consistency with LLM-QAT. * indicates reproduced results.}
+\label{exp:channel-wise}
+\end{table*}
+
+
+\subsection{Experiment Setup} 
+\textbf{Dataset.}
+We use Stanford-Alpaca dataset \cite{taori2023alpaca} as the fine-tuning dataset. Alpaca comprises a dataset of 52,000 instructions and demonstrations created by OpenAI's text-davinci-003 engine. This instructional data can be utilized to perform instruction-tuning on language models, enhancing their ability to follow instructions more effectively.
+
+\noindent\textbf{Training Details.}
+In all experiments, a batch size of 16 was maintained, and a constant learning rate of 2e-4 was used. The optimizer employed was \texttt{adamw\_hf}, with the default LoRA rank set at 16. For consistency with QALoRA's settings, training was conducted for 10,000 iterations, while other experimental results underwent 5,000 iterations. The training iterations for learning \(s_{0}\) and \(b_{0}\) were uniformly set at 1000. This approach ensures fair comparisons and reliable results across various models and datasets. Our experimental setup involves a quantization simulation in which all learnable parameters are represented in bf16 format. During inference, these quantized weights are dequantized back to bf16 for computation. We conducted all experiments on AMD MI-250 GPUs to maintain consistent hardware conditions.
+
+\noindent\textbf{Evaluation Tasks.}
+% The evaluation was conducted on a diverse set of benchmarks: the Massively Multitask Language Understanding (MMLU) benchmark \cite{hendrycks2020mmlu}, evaluated in both zero-shot and five-shot settings; WikiText-2, assessed for perplexity (ppl) \cite{merity2016wikitext2ppl}; and seven common sense reasoning tasks from EleutherAI LM Harness\cite{eval-harness}, evaluated for zero-shot performance.
+% The evaluation was conducted on a diverse set of benchmarks. For language generation tasks, We report the perplexity on WikiText-2 \cite{merity2016wikitext2ppl}. We also report the results on the Massively Multitask Language Understanding (MMLU) benchmark \cite{hendrycks2020mmlu} in both zero-shot and five-shot settings. we evaluate our method on seven common sense reasoning tasks from EleutherAI LM Harness\cite{eval-harness}, evaluated for zero-shot performance.
+The evaluation encompassed a broad spectrum of benchmarks. For language generation tasks, the perplexity on WikiText-2 \cite{merity2016wikitext2ppl} was reported. Additionally, results on the Massively Multitask Language Understanding (MMLU) benchmark \cite{hendrycks2020mmlu} were presented in both zero-shot and five-shot settings. The method was also assessed on seven common sense reasoning tasks from the EleutherAI LM Harness \cite{eval-harness} for zero-shot performance.
+
+% Our experiments were conducted on the open-source models LLaMA-7B/13B \cite{touvron2023llama} and LLaMA2-7B/13B \cite{touvron2023llama2}. For training, we utilized the instruction fine-tuning dataset Stanford-Alpaca dataset \cite{taori2023alpaca}. The evaluation was conducted on a diverse set of benchmarks: the Massively Multitask Language Understanding (MMLU) benchmark \cite{hendrycks2020mmlu}, evaluated in both zero-shot and five-shot settings; WikiText-2, assessed for perplexity (ppl) \cite{merity2016wikitext2ppl}; and seven common sense reasoning tasks from EleutherAI LM Harness\cite{eval-harness}, evaluated for zero-shot performance. Our experimental implementation uses quantization simulation, where all learnable parameters are represented in bf16 format. During the inference process, the quantized weights are dequantized to bf16 for actual computation. All experiments were executed on AMD MI-250 GPUs to ensure consistent hardware conditions.
+
+% In all experiments, we maintained a batch size of 16 and used a constant learning rate of 2e-4. The optimizer used was \texttt{adamw\_hf}, and the default LoRA rank was set to 16. To maintain consistency with QALoRA's settings, we trained for 10,000 iterations for the results presented in Table 1, while other experimental results were trained for 5,000 iterations. The training iterations for learning $s_{0}$ and $b_{0}$ are uniformly set to 1000. This setup ensures that our comparisons are fair and that our results are reliable across different models and datasets.
+
+
+% \begin{table*}
+% \centering
+% \scalebox{0.9}
+% {\begin{tabular}{llllll}
+% \hline
+% \multirow{2}{*}{\textbf{Setting}} & \multirow{2}{*}{\textbf{m}} & \multirow{2}{*}{\textbf{Clipping bounds}} & \multirow{2}{*}{\textbf{Learnable params}} & \multicolumn{2}{c}{\textbf{LLaMA-7B}}  \\
+% &&&& \textbf{4 bit} & \textbf{3 bit} \\
+% \hline
+% 1 & N/A & MinMax & $A,B$ & 69.7 & 67.5 \\
+% 2 & N/A & Learn then fix & $s,b$ then $A,B$ & 70.4 & 66.7 \\
+% 3 & N/A & Learn & $s,b,A,B$ &70.0 & 67.2 \\
+% \hline
+% 4 & Learn & MinMax  & $m, A,B$ & 70.4 & 67.2 \\
+% 5 & Learn & Learn then fix & $s,b$ then $m, A,B$ & \textbf{70.7} & \textbf{68.3} \\
+% 6 & Learn & Learn & $m,s,b,A,B$ & 70.0 & 67.7 \\
+% \hline
+% \end{tabular}}
+% \caption{Results with different magnitude and quantization settings on LLaMA-7B. Average $acc\_norm$ in common sense QA zero-shot tasks is reported. With a quantization granularity of group\_size=128. }
+% \label{tab:Q setting ab}
+
+% \end{table*}
+
+
+% \begin{table*}
+% \centering
+% \scalebox{0.9}
+% {\begin{tabular}{llcccc}
+% \hline
+%  \multirow{2}{*}{\textbf{LLaMA}} & \multirow{2}{*}{\textbf{Quant config}} & \multicolumn{2}{l}{\textbf{Trainable Params (M)}} & \multirow{2}{*}{\textbf{Total Params (G)}}  &\multirow{2}{*} {\textbf{Training speed (s/iter)}} \\ 
+% & & $s,b$ & $m,A,B$ && \\
+% \hline
+% \multirow{3}{*}{\textbf{7B}} 
+% & Weight-only, g128 & 50 & 71 & 6.8 &3.33 \\ 
+% & Weight-only, per-channel &1&41&6.8 &3.24 \\ 
+% & Quant W/A/KV, per-channel &1&41&6.8&3.91\\ 
+% \hline
+% \multirow{3}{*}{\textbf{13B}} 
+% & Weight-only, g128 &99&162&13.1&6.26 \\ 
+% & Weight-only, per-channel &2&65&13.1&6.09 \\ 
+% & Quant W/A/KV, per-channel &2&65&13.1&7.04 \\
+% \hline
+% \end{tabular}}
+% \caption{Training parameter count, GPU memory usage, and training speed for LLaMA-7B/13B under different quantization configurations  with a per-GPU batch size of 16. The experiments were conducted on an AMD MI250 with 64GB of GPU memory. }
+% \label{tab:training efficiency}
+% \end{table*}
+
+\subsection{Results}
+% We evaluated our method across different quantization granularities: group-wise and channel-wise quantization. For group-wise quantization, we utilize a commonly used setting with $group\_size=128$. For channel-wise quantization, we experimented with two settings: weight-only quantization and weight, activation and kv cache quantization. 
+Our evaluation spanned various quantization granularities, including group-wise and channel-wise quantization. In group-wise quantization, we employed a standard setting with a group size of 128. For channel-wise quantization, our experiments encompassed two scenarios: one with quantization applied solely to weights, and another with quantization extended to weights, activations, and the kv cache.
+
+% Our method was benchmarked against previous quantization-aware LoRA-based techniques, with QA-LoRA serving as the baseline. For a comprehensive comparison, we reproduced the QA-LoRA algorithm using group-size=128 and channel-wise quantization, maintaining its default rank of 64. The results in Table \ref{exp:group-wise} and \ref{exp:channel-wise} show that our method outperforms the baseline across various quantization bits, granularities, and datasets. Notably, we observed a $+4.2\%$ improvement in MMLU zero-shot accuracy on LLaMA-7B with 3-bit group-wise quantization and a $+5.5\%$ improvement in Common Sense QA accuracy on LLaMA2-7B with 4-bit per-channel quantization. 
+Our approach was evaluated against prior quantization-aware LoRA-based methods, using QA-LoRA as the benchmark. To ensure a thorough comparison, we replicated the QA-LoRA algorithm with a group size of 128 and channel-wise quantization, while preserving its original LoRA rank of 64. The results presented in Table \ref{exp:group-wise} and Table \ref{exp:channel-wise} demonstrate that our technique surpasses the benchmark across different quantization bits, granularities, and datasets. Remarkably, we noted a $+4.2\%$ enhancement in MMLU zero-shot accuracy on LLaMA-7B with 3-bit group-wise quantization, and a $+5.5\%$ increase in Common Sense QA accuracy on LLaMA2-7B with 4-bit per-channel quantization.
+
+% Furthermore, we compare with the PTQ method SmoothQuant \cite{xiao2023smoothquant} and the QAT method LLM-QAT\cite{liu2023llmqat} on LLaMA-7B/13B models under the W4A8KV8 setting as shown in Table \ref{exp:channel-wise}. Our method achieved lower perplexity values than LLM-QAT. In common sense QA accuracy, it significantly outperforms SmoothQuant and slightly outperforms LLM-QAT. As our method required significantly less training memory and time than LLM-QAT, the results demonstrate its training efficiency.
+Moreover, we conducted comparisons with the PTQ method SmoothQuant \cite{xiao2023smoothquant} and the QAT method LLM-QAT \cite{liu2023llmqat} on the LLaMA-7B/13B models within the W4A8KV8 framework, as depicted in Table \ref{exp:channel-wise}. Our approach yielded lower perplexity scores compared to LLM-QAT. In terms of common sense QA accuracy, it substantially surpasses SmoothQuant and LLM-QAT. Moreover, our approach necessitates significantly less training memory and time compared to LLM-QAT, proving that our DL-QAT method not only yields superior outcomes but also enhances efficiency.
+
+% 我们在不同量化粒度下进行实验：group-wise和channel-wise. group_wise我们选用的常用的setting，group_size=128. channel_wise的实验我们也进行了两种不同的量化setting: weight-only和weight/activation/kv都量化的setting。首先，我们和之前的quantization-aware lora-based的方法进行对比，我们选用qa-lora作为baseline，在不同的量化bit、量化粒度和benchmark上都明显优于baseline：例如，在3bit group_size=128 llama7b mmlu-0s上有+4.2\% 的提升，per-channel上llama2-7B common sense average +5.5\%. 这验证了我们的想法，我们扩大了量化模型的微调粒度、并且取得了很好的泛化效果。
+% 其次，我们和ptq方法smooth quant, qat方法llm-qat进行了对比了llama-7b/13b 在w4a8kv8的setting下的精度。我们的ppl值高于llm-qat, 并且在common sense qa zero-shot的精度明显由于smoothquant，精度也略好于llm-qat，但我们的训练memory和训练时长远小于llm-qat.
+\begin{table*}
+\centering
+\scalebox{0.9}
+{\begin{tabular}{llllll}
+\hline
+\multirow{2}{*}{\textbf{Setting}} & \multirow{2}{*}{\textbf{m}} & \multirow{2}{*}{\textbf{Clipping bounds}} & \multirow{2}{*}{\textbf{Learnable params}} & \multicolumn{2}{c}{\textbf{LLaMA-7B}}  \\
+&&&& \textbf{4 bit} & \textbf{3 bit} \\
+\hline
+1 & N/A & MinMax & $A,B$ & 69.7 & 67.5 \\
+2 & N/A & Learn then fix & $s,b$ then $A,B$ & 70.4 & 66.7 \\
+3 & N/A & Learn & $s,b,A,B$ &70.0 & 67.2 \\
+\hline
+4 & Learn & MinMax  & $m, A,B$ & 70.4 & 67.2 \\
+5 & Learn & Learn then fix & $s,b$ then $m, A,B$ & \textbf{70.7} & \textbf{68.3} \\
+6 & Learn & Learn & $m,s,b,A,B$ & 70.0 & 67.7 \\
+\hline
+\end{tabular}}
+\caption{Results with different magnitude and quantization settings on LLaMA-7B. Average $acc\_norm$ in common sense QA zero-shot tasks is reported. With a quantization granularity of group\_size=128. }
+\label{tab:Q setting ab}
+
+\end{table*}
+
+\begin{table*}
+\centering
+\scalebox{0.9}
+{\begin{tabular}{llcccc}
+\hline
+ \multirow{2}{*}{\textbf{LLaMA}} & \multirow{2}{*}{\textbf{Quant config}} & \multicolumn{2}{l}{\textbf{Trainable Params (M)}} & \multirow{2}{*}{\textbf{GPU Memory (G)}} &\multirow{2}{*} {\textbf{Training speed (s/iter)}} \\ 
+& & $s,b$ & $m,A,B$ && \\
+\hline
+\multirow{3}{*}{\textbf{7B}} 
+& Weight-only, g128 & 50 & 71 & 32.5 &3.33 \\ 
+& Weight-only, per-channel &1&41&31.8 &3.24 \\ 
+& Quant W/A/KV, per-channel &1&41&33.1&3.91\\ 
+\hline
+\multirow{3}{*}{\textbf{13B}} 
+& Weight-only, g128 &99&162&60.4&6.26 \\ 
+& Weight-only, per-channel &2&65&58.7&6.09 \\ 
+& Quant W/A/KV, per-channel &2&65&62.8&7.04 \\
+\hline
+\end{tabular}}
+\caption{Training parameter count, GPU memory usage, and training speed for LLaMA-7B/13B under different quantization configurations  with a per-GPU batch size of 16. The experiments were conducted on an AMD MI250 with 64GB of GPU memory. }
+\label{tab:training efficiency}
+\end{table*}
+
+\subsection{Ablation Study}
+To demonstrate the effectiveness of our introduced group-specific magnitude $m$ and our quantization update strategy, including weight fine-tuning in the pre-defined quantization space, we conducted ablation experiments as shown in Table \ref{tab:Q setting ab}. 
+
+% For quantization updates, we considered three possible settings: 1) Min-Max Clipping: Quantization values are uniformly distributed between the updated $(min(W_{0} + \alpha BA), max(W_{0} + \alpha BA) )$, with clipping always performed at these dynamic bounds. 2) Fixed Clipping Values: The clipping values are fixed by learned $s_{0}$ and $b_{0}$, ensuring that $(W_{0} + \alpha BA$ updates within a fixed quantization space. 3) Adaptive Clipping Values: Both $s$ and $b$ are continuously trained, adaptively updating the quantization space throughout the training process. For the magnitude $m$, we explored two settings: with or without the learnable magnitude term $m$.
+For quantization updates, we considered three possible settings: (1) Min-Max Clipping Values: Quantization values are uniformly distributed between the updated $\text{min}(W_{0} + \alpha BA)$ and $\text{max}(W_{0} + \alpha BA)$, with clipping always performed at these dynamic bounds. (2) Fixed Clipping Values: The clipping values are fixed by learned $s_{0}$ and $b_{0}$, ensuring that $W_{0} + \alpha BA$ updates within a fixed quantization space. (3) Adaptive Clipping Values: Both $s$ and $b$ are continuously trained, adaptively updating the quantization space throughout the training process. For the magnitude $m$, we explored two possible settings: with or without the learnable magnitude term $m$.
+
+% From the results in Table \ref{tab:Q setting ab}, it is evident that the experiments incorporating the learnable magnitude $m$ consistently outperform those without the $m$ setting. This demonstrates that using $m$ to adjust the quantization group's magnitude helps facilitate adaptive scaling. For different quantization update settings, when the learnable magnitude $m$ is not used, the accuracy across various bit settings shows variability, with no single setting being clearly superior. However, when combined with the learnable magnitude $m$, setting 2 — our proposed method of weight fine-tuning in the pre-defined quantization space — significantly outperforms the other two settings. This indicates that our strategy of decomposing the weight into two parts for updates is effective, allowing the magnitude and weight distribution to be optimized separately, which together yield excellent fine-tuning results.
+The results in Table \ref{tab:Q setting ab} show that experiments with the learnable magnitude $m$ consistently outperform those without it. This indicates that using $m$ to adjust the quantization group's magnitude aids in adaptive scaling. Without the learnable magnitude $m$, accuracy across various bit settings varies, with no single setting being clearly superior. However, when combined with the learnable magnitude $m$, setting 2 — our proposed method of weight fine-tuning in the pre-defined quantization space — significantly outperforms the other settings. This suggests that our strategy of decomposing the weight into two parts for updates is effective, allowing the magnitude and weight distribution to be optimized separately, resulting in excellent fine-tuning outcomes.
+
+% \textbf{Impact of LoRA rank.}
+
+% \subsection{Analysis of training parameters and efficiency}
+\subsection{Analysis}
+% table4中我们测试了llama7b/13b分别的训练参数量/训练gpu显存占用/训练速度。对于group-wise 量化，s,b会占据40%左右的总训练参数，但是这部分只在训练开始的时候进行优化，s和b固定后，llama7b和llama13b上 m和ab占总参数量的1.0%和1.2%。对于channel-wise, 训练参数量占总参数量的0.6%和0.5%。with batch_size=16, 我们实现的simulated量化训练，llama7b和13b分别最多占用33.1g和62.8G显存，在alpaca数据集上，每小时最多可以训练17669和9458个samples数据.
+
+% In Table \ref{tab:training efficiency}, we evaluate the training parameter count, GPU memory usage, and training speed for LLaMA-7B and 13B models. For group-wise quantization, after fixing parameters $s$ and $b$, the remaining parameters $m$ and $A, B$ account for $1.0\%$ and $1.2\%$ of the total parameters in LLaMA-7B and LLaMA-13B, respectively. For channel-wise quantization, the training parameters constitute $0.6\%$ and $0.5\%$ of the total parameters for LLaMA-7B and LLaMA-13B, respectively. With a batch size of 16, our simulated quantized training shows that LLaMA 7B and 13B use a maximum of $33.1GB$ and $62.8GB$ of GPU memory, respectively. On the Alpaca dataset, LLaMA-7B can train up to $17,669$ samples per hour, while Llama 13B can train up to $9,458$ samples per hour.
+In Table \ref{tab:training efficiency}, we evaluate the training parameter count, GPU memory usage, and training speed for LLaMA-7B and 13B models. The total parameters of LLaMA-7B and LLaMA-13B are 6.8G and 13.1G, respectively. For group-wise quantization, after fixing parameters $s$ and $b$, the remaining trainable parameters $m$ and $A, B$ account for only $1.0\%$ and $1.2\%$ of the total parameters in LLaMA-7B and LLaMA-13B, respectively. For channel-wise quantization, the training parameters constitute $0.6\%$ and $0.5\%$ of the total parameters for LLaMA-7B and LLaMA-13B, respectively. With a batch size of 16, our simulated quantized training shows that LLaMA 7B and 13B use a maximum of $33.1GB$ and $62.8GB$ of GPU memory, respectively. On the Alpaca dataset, with an AMD MI250 GPU, LLaMA-7B can train up to $17,669$ samples per hour, while LLaMA-13B can train up to $9,458$ samples per hour. Therefore, compared to the previous QAT methods, our approach takes only about one-thirtieth of the time to converge the model, significantly reducing the resources needed for training.
+
+\section{Conclusion}
+% Our method, DL-QAT, successfully integrates quantization and LoRA-based fine-tuning into a single, efficient process. By introducing group-specific quantization magnitude and leveraging LoRA matrices to update the quantized weights in a predefined quantization space, we achieve high accuracy and efficient quantization, validated on state-of-the-art models like LLaMA and LLaMA2. 
+% In this paper, we propose Weight-\textbf{D}ecomposed \textbf{L}ow-Rank \textbf{Q}uantization-\textbf{A}ware \textbf{T}raining (DL-QAT), which aims to improve the efficiency of quantization-aware training (QAT). DL-QAT optimizes quantized weights through two main processes: group-specific magnitude training and weight fine-tuning within a set quantization space. We use LoRA matrices to update the weight size and direction in the quantization space. By training less than $1\%$ of the parameters, we achieve results that outperform previous QAT methods on established NLP benchmarks.
+
+In this paper, we introduce Weight-\textbf{D}ecomposed \textbf{L}ow-Rank \textbf{Q}uantization-\textbf{A}ware \textbf{T}raining (DL-QAT), a novel end-to-end approach designed to improve the efficiency of QAT for tasks downstream of LLMs. DL-QAT optimizes quantized weights through two main processes: group-specific magnitude training and weight fine-tuning within a set quantization space. By employing Low-Rank Adaptation (LoRA) matrices, we are able to update the weight magnitude and direction within the quantization space, thereby enabling precise adjustments to the model's parameters. DL-QAT achieves remarkable results by training on less than $1\%$ of the model's parameters, outperforming previous QAT methods across established Natural Language Processing benchmarks. This efficiency in parameter utilization is a testament to the effectiveness of DL-QAT in achieving state-of-the-art performance while minimizing computational overhead.
+
+\bibliography{reference}
+
+% \appendix
+
+% \section{Example Appendix}
+% \label{sec:appendix}
+
+% This is an appendix.
+
+\end{document}

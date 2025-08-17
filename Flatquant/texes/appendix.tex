@@ -1,0 +1,349 @@
+
+\newpage
+
+\section{Related Work}
+\label{apdx:related_work}
+\paragraph{Quantization for Large Language Models. }
+Quantization is a crucial technique for reducing memory footprint and accelerating inference by employing fewer bits for storage and computation.
+Unlike pruning~\cite{ma2023llm,sun2023simple,zhang2024plug,chen2025simple}, quantization does not alter the network architecture and is usually more competitive in performance under the same compression ratio.
+Different from the previous pretrained language models~\cite{shen2020q,bai2020binarybert,bai2022towards}, LLMs are shown to exhibit outliers in activation and massive outliers in pivot tokens~\citep{wei2022outlier,dettmers2022gpt3, liu2024intactkv, sun2024massive}, which can severely degrade quantization accuracy, especially on on complex reasoning tasks~\cite{liu2025quantization}.
+To eliminate the negative impact of outliers, pre-quantization transformations have been widely adopted in weight-activation quantization~\citep{xiao2023smoothquant, wei2023outlier, shao2023omniquant, ma2024affinequant, ashkboos2024quarot, liu2024spinquant} as well as in fully quantized training~\citep{xi2023training}. Additionally, several weight-only quantization methods~\citep{lin2023awq, chee2024quip, tseng2024quip} incorporate pre-quantization transformations. 
+Searched or learnable clipping thresholds for weights or activations~\citep{lin2023awq, duanmu2024skvq, ashkboos2024quarot, liu2024spinquant, shao2023omniquant} are also explored to eliminate outliers. 
+
+\paragraph{Per-channel Scaling Transformation. }
+SmoothQuant~\citep{xiao2023smoothquant} employs per-channel scaling to shift the challenge of quantization from activations to weights in weight-activation quantization. Building on this, \citet{wei2023outlier} additionally introduces channel-wise shifting, while OmniQuant~\citep{shao2023omniquant} utilizes a differentiable approach to learn optimal scaling and shifting parameters. However, the scaling-based methods can negatively impact weight quantization and struggle in low-bit settings, such as W4A4 quantization.
+
+\paragraph{Hadamard and Orthogonal Transformation. }
+Recent research~\citep{xi2023training, tseng2024quip, ashkboos2024quarot} has shown that the Hadamard transformation is effective in eliminating outliers and lowering the quantization error by redistributing outliers across all channels through matrix multiplication.  QuaRot~\citep{ashkboos2024quarot} is the first to apply Hadamard transformation in the LLM W4A4 PTQ setting, while SpinQuant~\citep{liu2024spinquant} exploits learnable orthogonal matrices with model-level loss to further alleviate outliers.
+% While Hadamard matrices offer notable advantages, constructing them for some specific sizes can be challenging.
+
+\paragraph{Affine Transformation.}
+Considering that per-channel scaling corresponds to the diagonal elements of the affine transformation matrix, AffineQuant~\citep{ma2024affinequant} proposes learning the equivalent affine transformation. However, their approach focuses on learning full-size diagonally dominant matrices and employs a gradual mask optimization method, which may hinder the full potential of affine transformation in reducing quantization loss. Moreover, due to the formidable overhead associated with full-size matrix multiplication, AffineQuant can only apply affine transformation to a small fraction of linear layers. In contrast, we employ fast and learnable affine transformations without these limitations, leading to substantial accuracy improvements and practical speedup. 
+% \syx{We provide additional analysis in Appendix~\ref{appendix:comp_affine}.}
+
+\paragraph{Pre-quantization Transformations in Other Quantization Tasks. }
+Inspired by SmoothQuant, AWQ~\citep{lin2023awq} introduces activation-aware per-channel scaling to reduce quantization errors in weight-only quantization. QUIP~\citep{chee2024quip} and its extension, QUIP\#~\citep{tseng2024quip}, leverage random rotation matrices or Hadamard transformations to enhance incoherence in weight-only quantization. In fully quantized training task, \cite{xi2023training} propose to utilize a block-diagonal transformation consisting of Hadamard matrices to reduce the quantization error. 
+
+% \newpage
+\section{Implementation Details}
+\label{apdx:methods}
+
+
+\subsection{Matrix Inversion and Training Cost} 
+\label{apdx:inverse}
+% In \name, we learn the optimal learnable affine transformations and their inverses to flatten weights and activations, thereby mitigating quantization errors.  parameterization of the learnable transformation matrix \(\mathbf{P}\) and the computation of its
+A critical aspect to implement \name\ is the computation of the inverse affine transformation matrix \(\mathbf{P}^{-1}\). As discussed below, we use singular value decomposition~(SVD) and automatic mixed precision to train \name, enjoying both training stability and efficiency. 
+% In the following sections, we discuss the implementation details. 
+
+\paragraph{Direct Inversion and FP32 Training.}
+One straightforward approach is to use the inverse function provided by PyTorch. However, we find that the precision of this inverse function at FP16 is insufficient. Specifically, $\m{P} \m{P}^{-1}$ does not closely approximate $\m I$. The off-diagonal elements are on the order of \(1 \times 10^{-3}\), which negatively impacts \name's performance during the early stages of training. Therefore, a simple solution is to conduct training in FP32 without Automatic Mixed Precision (AMP) to maintain precision. However, this inevitably increases training time and more GPU memory consumption.
+
+% compared with the popular AMP training that AMP has been widely applied nowadays.
+
+\paragraph{SVD and AMP Training.}
+To further reduce resource requirements during calibration, we propose to employ singular value decomposition for the affine transformation. For any real matrix \(\m{P}\), we can decompose it as \(\m{P} = \m{U} \m{\Sigma} \m{V}^{\top}\), where \(\m{U}\) and \(\m{V}\) are orthogonal matrices, and \(\m{\Sigma}\) is a diagonal matrix. This formulation allows us to easily compute \(\m{P}^{-1} = \m{V} \m{\Sigma}^{-1} \m{U}^{\top}\), offering a more computationally efficient method for obtaining the inverse. Notably, this approach reduces the off-diagonal elements of \(\m{P} \m{P}^{-1}\) to the order of \(1 \times 10^{-6}\) at FP16 precision, enabling us to utilize AMP during calibration. With AMP, we can achieve a 50\% reduction in training time and memory usage while maintaining nearly lossless accuracy in most cases. For the orthogonal matrices \(\m{U}\) and \(\m{V}\), we employ the Cayley parameterization provided by PyTorch~\footnote{\url{https://pytorch.org/docs/stable/generated/torch.nn.utils.parametrizations.orthogonal.html}}.
+
+\paragraph{Comparison of the Two Training Recipes.}
+We compare the two training recipes in Table~\ref{tab:svd}. As shown, FP32 training requires more than twice the time of AMP training and necessitates 1.28x more GPU memory under the same setting, while the performance remains relatively close. Thus, our default choice is the SVD approach combined with AMP training. However, we observe that in certain models or extremely low-bit scenarios, numerical errors may occur within the AMP framework. In such cases, full-precision training becomes necessary. 
+\input{tables/apdx/svd}
+
+\paragraph{Calibration Time.} 
+\label{apdx:cali_time}
+We further present the calibration time required by \name\ for the LLaMA family in Table ~\ref{tab:calibration_time}. Compared to SpinQuant~\citep{liu2024spinquant} and QAT methods, \name\ requires significantly fewer computational resources and less training time, while delivering superior performance. For weight-only quantization, only transformations related to the linear weights are introduced, resulting in a shorter calibration time compared to weight-activation quantization. Moreover, as discussed in Section~\ref{main_results}, \name\ does not need to be combined with GPTQ to achieve optimal performance, further reducing the calibration overhead.
+\input{tables/apdx/train_time}
+
+
+\subsection{Overhead Analysis of Affine Transformations}
+\label{apdx:overhead_analysis}
+\paragraph{Total FLOPs of Online Transformations.} (1) Self-Attention. The self-attention module has three online transformations, i.e., $\{\m P_a, \m P_o, \m P_h\}$. Suppose the hidden dimension $h_{d}$ and intermediate dimension $h_{i}$ of LLM can be perfectly decomposed into $\sqrt{h_{d}}\times\sqrt{h_{d}}$ and $\sqrt{h_{i}}\times\sqrt{h_{i}}$, respectively, then the total FLOPs of $\{\m P_a, \m P_o, \m P_h\}$ is $4bsh_{d}\sqrt{h_{d}}+2bsh_{d}a+4bsh_{d}^2/a$, where $b$ is the batch size, $s$ is the sequence length, and $a$ is the number of attention heads. (2) Feed-forward Network. The feed-forward module has two online transformations, i.e., $\{\m P_{ug}, \m P_d\}$. The total FLOPs of $\{\m P_{ug}, \m P_d\}$ is $4bsh_{d}\sqrt{h_{d}}+4bsh_{i}\sqrt{h_{i}}$. In summary, the total FLOPs of the online transformations in a Transformer block amounts to $8bsh_{d}\sqrt{h_{d}}+2bsh_{d}a+4bsh_{d}^2/a+4bsh_{i}\sqrt{h_{i}}$. In LLaMA-2-7B (i.e., $h_{d}=4096$, $h_{i}=11008$ and $a=32$), the FLOPs of online transformations only account for about $2.61\%$ of those of the FP16 model when $s$ reaches 2048.
+
+\paragraph{Memory Consumption of Online Transformations.}
+We compute the parameter count of each online transformation below: (1) $\mathbf{P}_a$: $2(\sqrt{h_d})^2$; (2) $\mathbf{P}_o$: $a^2$; (3) $\mathbf{P}_h$: $(h_d / a)^2$; (4) $\mathbf{P}_{ug}$: $2(\sqrt{h_d})^2$; (5) $\mathbf{P}_d$: $2(\sqrt{h_i})^2$. The total parameter count in one Transformer block is $4h_d+2h_i+a^2+(h_d/a)^2$. The additional memory consumption during inference is $2(4h_d+2h_i+a^2+(h_d/a)^2)$ bytes, which only consumes about 3.41MB extra memory space for LLaMA-2-7B. 
+
+
+\subsection{Detailed Design of Kernel Fusion}
+\label{apdx:kerne_design}
+
+\begin{figure*}[t]
+\begin{minipage}[b]{0.95\textwidth}
+    \centering    \includegraphics[width=0.95\linewidth]{figures/kernel-legend-new.pdf}
+    \vspace{1ex}
+\end{minipage}
+\centering
+	\subfloat[Default Design.]{\includegraphics[scale=0.45]{figures/kernel-main.pdf}
+    \label{fig:kernel-main}}
+	\hfill
+	\subfloat[Corner Case 1.]{\includegraphics[scale=0.45]{figures/kernel-case1.pdf}
+    \label{fig:kernel-case1}}    
+	\hfill
+	\subfloat[Corner Case 2.]{\includegraphics[scale=0.45]{figures/kernel-case2.pdf}
+    \label{fig:kernel-case2}} 
+\caption{The visualization of the kernel fusion in \name~based on the computation within a thread block. The design holds mainly for (a), where both transformations and quantization are fused together. For completeness, we also revise the design for corner cases in (b) and (c), when the SRAM is not large enough to hold the intermediate results.
+% $\bar{\m X}$ is loaded from $\tilde{\m X}$ on each thread block, and $\bar{\m X}^{'}$ denotes the intermediate results of the affine transformation.
+}
+\label{fig:kernel_design}
+\end{figure*}
+
+To avoid redundant memory access and improve computational efficiency, we attempt to fuse $\mathcal{Q}(\mathbf{P}_1^{\top} \times_1 \tilde{\m X} \times_2 \mathbf{P}_2)$ into a single kernel, followed by the INT4 CUTLASS kernel to multiply the 4-bit quantized weights and activations. In most cases, the shared memory per thread block is sufficient to hold the source matrices $\m P_1$, $\m P_2$, $\bar{\m X}$, and their intermediate results $\bar{\m X}^{'}$, as visualized in Figure~\ref{fig:kernel-main}. Nonetheless, there are corner cases when the shared memory is insufficient to hold all necessary tensors (e.g., $n>28762$ with $n_1, n_2 > 128$ on the NVIDIA RTX 3090). We thus revise our design for the two cases, as shown in Figure~\ref{fig:kernel-case1} and Figure~\ref{fig:kernel-case2}, respectively. 
+% Thus we consider tiling strategies for the non-reduction dimension of $\mathbf {P}_1$, or reduction dimensions of $\mathbf{P}_1$ and $\mathbf{P}_2$, as visualized in Figure~\ref{fig:kernel-case1} and Figure~\ref{fig:kernel-case2}, respectively. 
+To distinguish these scenarios more clearly, we have the following equations:
+% We examine three specific scenarios as depicted in Figure~\ref{fig:kernel_design}:
+\begin{align}
+    \text{\textbf{Default Design:}} & \quad (n_1 * n_1 + 2 * n_1 * n_2) * 2 < m \quad \nonumber \\
+    & \quad (n_2 * n_2 + 2 * n_1 * n_2) * 2 < m \\
+    \text{\textbf{Corner Case 1:}} & \quad 
+     (t_{n_1} * n_1 + n_1 * n_2 + t_{n_1} * n_2) * 2 < m \nonumber \\
+    & \quad (n_2 * n_2 + 2 * t_{n_1} * n_2) * 2 < m \\
+    \text{\textbf{Corner Case 2:}} & \quad (n_1 * b_{n_1} + b_{n_1} * n_2 + n_1 * n_2) * 2 < m \nonumber \\
+    & \quad (n_1 * b_{n_2} + b_{n_2} * n_2 + n_1 * n_2) * 2 < m
+\end{align}
+where $m$ is the shared memory size per thread block, $t_{n_1}$ is the tiling size of non-reduction dimension of $\mathbf{P}_1$, $b_{n_1}$ is the tiling size of reduction dimension of $\mathbf{P}_1$, $b_{n_2}$ is the tiling size of reduction dimension of $\mathbf{P}_2$ and 2 refers to two bytes to hold tensors in float16. Below we review the designs for the two corner cases respectively.
+% In the main case: the shared memory is sufficiently large to accommodate the entire matrices $\mathbf{P}_1$, $\bar{\mathbf{X}}$, and the first matrix multiplication (MM) result. Meanwhile, it can accommodate the first MM result, the entire matrix $\mathbf{P}_2$, and the second MM result. This allows us to definitively fuse all MMs and quantization into a single kernel, eliminating redundant memory access.
+
+\paragraph{Corner Case 1.} 
+When both $n$ and $n_1$ are excessively large,
+% (e.g., $n=28762$ and $(n_1, n_2)=(128, 224)$), 
+it is suggested to prevent from loading the entire $\m P_1$ and $\bar{\m X}$ into SRAM. We manage this by tiling the non-reduction dimension of $\mathbf{P}_1$ into $t_{n_1}$ slices. This strategy enables us to integrate $\bar{\m P_1}\bar{\m X}\m P_2$ into one kernel, with $\bar{\m P_1}$ representing a slice of $\m P_1$ on the non-reduction dimension. Subsequently, we invoke a separate fused kernel for quantization, computing the quantization scale and scaling the input.
+
+\paragraph{Corner Case 2.} When both $n$ and $n_2$ are extremely large, $\m P_1$, $\bar{\m X}$ and $\m P_2$ cannot be loaded into SRAM together.
+% (e.g., $n>28762$ and $n_2 > 128$ on NVIDIA RTX 3090)
+% \bai{e.g., a practical example of shapes?} 
+% The reduction dimension of $\mathbf{P}_1$ and $\mathbf{P}_2$ is tiled into $b_{n_1}$ and $b_{n_2}$, respectively. 
+To handle this, we first compute $\bar{\m X}^{'} = \bar{\m P}_1^{\top} \bar{\m X}$, where each thread block slicing the non-reduction dimension of $\mathbf{P}_1$ and $\bar{\m X}$ with the tiling shape $b_{n_1}$. The output $\tilde{\m X}^{'}$ is written back to the global memory, and the SRAM memory is thus released. Next, we slice the non-reduction dimension of $\tilde{\m X}^{'}$ and $\m P_2$ with tiling size $b_{n_2}$, and compute the matrix multiplication, followed by quantizing the result on the fly. 
+% After the second MM operation, we quantize the output immediately. 
+% We then perform standard matrix multiplication (MM) without tiling on the non-reduction dimensions, such as $M, N$ in an MM operation of size $(M, N, K)$. 
+
+% Finally, we still highlight that our default design holds in most situations in practice. The specific values of $t_{n_1}$, $b_{n_1}$, and $b_{n_2}$ also impact the speed-up. Future work will explore kernel optimization at lower levels using NVIDIA's CUTLASS library.
+
+% These strategies ensure thorough support for applying Kronecker decomposition, particularly when $n_1$ and $n_2$ are not unreasonably large.
+
+% However, fusing all operations in this scenario is not possible due to limitations in slicing the reduction dimension of the first MM result with OpenAI Triton. 
+
+% Corner case 1 deals with the scenario when $n_1$ is too large to accommodate the entire $\m P_1$ and $\bar{\m X}$ into shared memory. We employ tiling the non-reduction dimension of $\mathbf{P}_1$. This approach allows us to fuse the operations $\bar{\m P_1}\bar{\m X}\m P_2$ into a single kernel, where $\bar{\m P_1}$ is a slice of $\m P_1$ in the non-reduction dimension. Then we call an efficient fused quantization kernel which fuses the calculation of quantization scale and scale the original input operation, optimizing the thread mapping in the meanwhile. 
+
+% Corner case 2 handles the situation when $n_2$ is too large. We tile the reduction dimension of $\mathbf{P}_1$ and $\mathbf{P}_2$ into $b_{n_1}$ and $b_{n_2}$ respectively. We proceed with standard MM without tiling on the non-reduction dimensions, e.g. $M, N$ in MM operation of dimension $(M, N, K)$. Once the second MM operation is complete, we quantize the result on the fly. However, we are unable to fuse all operations in this case due to OpenAI Triton's limitation in slicing the reduction dimension of the first MM result. Future work will explore overcoming this limitation using NVIDIA's CUTLASS library. These three scenarios ensure comprehensive coverage for applying Kronecker decomposition, especially when $n_1$ and $n_2$ are not excessively large.
+
+\paragraph{Kernel Profiling.}
+We enumerate popular hidden sizes in the series of LLaMA models, and provide the detailed profiling results of \name's online transformation with and without kernel fusion in Table~\ref{tab:kernel-speedup}. Note that the SRAM can hold all of these shapes with the default design on the NVIDIA RTX 3090. 
+It can be found that kernel fusion achieves significant speedup across various hidden dimensions and batch sizes, e.g., 1.5x-3x prefill speedup and 1.2x-4x decoding speedup, respectively.
+We also selectively test the two corner cases with the hidden size of 28762, both of which bring considerably 2.3x speedup.
+
+% under the batch size of 64 and the hidden dimension of 4096.
+
+\input{tables/kernel_speedup}
+
+
+\newpage
+\section{Additional Experiments}
+\label{apdx:add_exps}
+
+
+\subsection{Results on Other LLM Architectures}
+\label{apdx:other_llms}
+
+% \paragraph{Results on LLaMA-2.}
+% \label{apdx:llama-2-13-70}
+% Due to the limited space in Table~\ref{main_results}, we leave the  the performance on QA tasks for LLaMA-2-7B/13B/70B model in Table~\ref{apdx-tab:qa_more}. It can be found that the proposed method again yeild the best performance compared with the rest baselines. Notably, for larger models such as LLaMA-2-70B, the accuracy loss of \name\ is only 0.43\%, which is nearly negligible compared with the rest baselines.
+% \input{tables/apdx/llama_2} 
+
+% \subsection{Results on LLaMA-3.1-8B-Instruct.}
+\paragraph{Results on LLaMA-3.1-8B-Instruct.}
+\label{apdx:llama-8-instruct}
+Aside from the pre-trained LLaMA models, we also investigate the quantization performance of LLaMA-3.1-8B-Instruct, a representative of the instruction-tuned LLM. The perplexity of language modeling and the accuracy of QA tasks for LLaMA-3.1-8B-Instruct are shown in Table~\ref{tab:31_instruct}, where \name\ again outperforms QuaRot by a large margin.
+% An instresting phenomen is that the instruct model is less sensitive to quantziation. 
+\input{tables/apdx/llama_3_1_instruct}
+
+\paragraph{Results on Qwen-2.5-Instruct.}
+\label{apdx:qwen-2-5-instruct}
+In addition to the series of LLaMA models, we also validate \name\ on Qwen-2.5-Instruct, including both the 7B and 32B models. The results on language modeling and QA benchmarks are summarized in Table~\ref{tab:qwen-2.5-instruct}.
+For the 7B model, \name\ achieved a slightly lower average performance compared to the FP16 baseline, with an average score of 68.62. For the 32B model, \name also demonstrates competitive performance, achieving an average score of 74.89~(e.g., merely 0.21\% drop), which is slightly lower than the FP16 baseline but higher than the QuaRot.
+\input{tables/apdx/qwen_2_5_instruct}
+
+\paragraph{Results on DeepSeek-V3-Base and DeepSeek-R1.}
+\label{apdx:deepseek_v3_r1}
+We further scale the evaluation of \name\ to DeepSeek-V3-Base and DeepSeek-R1, both of which are large-scale Mixture-of-Experts (MoE) models of 671B parameters. Table~\ref{tab:deepseek_v3r1} presents the results under 4-bit weight and activation quantization. It can be found that \name\ maintains strong performance across both LLMs, demonstrating its applicability beyond standard dense LLMs.
+\input{tables/apdx/deepseek_v3r1}
+
+
+\subsection{Results on MT-Bench}
+\label{apdx:mt-bench}
+Aside from language modeling and question answering, we also evaluate \name\ on MT-Bench with LLaMA-3.1-8B-Instruct model in Table~\ref{tab:mt-bench}. 
+We use GPT-4o as the evaluator to justify the ability multi-turn conversation. It can be found that while \name\ trails behind the FP16 baseline in coding and STEM, it consistently outperforms QuaRot with GPTQ across all categories, narrowing the gap between the quantized model and the FP16 baseline. Notably, for math problems, \name\ matches the FP16 baseline's score, exceeding QuaRot by 1.9 points. 
+% More evaluations are provided in Appendix~\ref{apdx:llama-8-instruct}. 
+\input{tables/mt_bench}
+
+
+
+\subsection{Extension to More Quantization Settings}
+\label{apdx:quantization_settings}
+
+\paragraph{Weight-only Quantization}
+\label{sec:weight_only}
+While our primary analysis focuses on joint full weight-activation-kvcache quantization schemes (Section~\ref{main_results}), \name\ demonstrates notable versatility across different quantization paradigms. 
+Table~\ref{tab:weight_only} presents the results of the weight-only quantization compared to several state-of-the-art baselines in 4 bits and 3 bits. We adopt per-channel symmetric quantization for weights, maintaining consistency with our full quantization scheme's weight processing methodology. \name\ again obtains leading accuracy compared with leading baselines. Specifically, it outperforms RTN, GTPQ, and AWQ, while also slightly surpassing GPTQ with per-group quantization (group size = 128). Meanwhile, \name\ performs comparably to QuIP. 
+Additionally, we report results for \name\ when combined with GPTQ, where GPTQ utilizes the same calibration data for both closed-form weight updates and training. The findings remain consistent with the results in joint full weight-activation-kvcache quantization schemes. 
+
+\input{tables/weight_only}
+
+
+\input{tables/kv_only}
+\paragraph{KV Cache Quantization.}
+\label{apdx:kvcache}
+To further evaluate its versatility, we apply \name\ to KV cache only quantization. 
+In this setting, we retain high precision for the rest of the model (including weights and activations) and apply the group-wise asymmetric quantization (with a group size of 128) to keys and values. Table~\ref{tab:kv_only} presents the results of KV cache quantization using various bit-widths on the LLaMA-3-8B model. Consistent with previous studies~\citep{hooper2024kvquant, liu2024kivi, ashkboos2024quarot}, we observe that keys are more sensitive to quantization than values. Furthermore, Table~\ref{tab:kv_only_llama2} compares \name\ with QuaRot for KV cache quantization on LLaMA-2-7B and LLaMA-2-13B models. As shown, \name\ delivers superior performance in most cases, particularly for lower-bit (2-3 bits). When both keys and values are quantized to 2 bits, \name\ outperforms QuaRot by 2.57 in perplexity for the 7B model.
+
+
+\paragraph{Extreme Low-bit Quantization.}
+\label{apdx:extreme_low_bit}
+We quantize the LLM to extreme low-bit representations (e.g., INT3) to investigate the limitations of quantization. The results in Table~\ref{tab:low_bit} show that \name\ still keeps most of the model's abilities in the 3-bit setting, whereas QuaRot struggles under such extreme low-bit conditions. Nevertheless, 4-bit quantization remains a better balance between inference resource efficiency and acceptable performance degradation for now.
+\input{tables/lower_bit}
+
+
+\paragraph{Train One and Get More.}
+Remarkably, we demonstrate that the affine transformations learned from weight-activation quantization can be directly applied to other quantization settings, such as weight-only or KV cache quantization, with surprisingly strong performance. The associated results are presented in Table~\ref{tab:ab_sep}. For instance, the results labeled as ``W4'' are comparable to those in Table~\ref{tab:weight_only} that are specifically trained for weight-only quantization. This significantly saves time when applying \name\ to different quantization settings, as only one set of transformation matrices is saved. 
+\input{tables/apdx/train_one}
+
+% \name\ achieves near-lossless quantization (e.g., merely 0.21\% accuracy loss on QA tasks for Qwen-2.5-Instruct-32B).
+
+\subsection{Detailed Ablation Study}
+\label{apdx:complete_ablation}
+To better disentangle the contributions of affine transformations and clipping thresholds, we present the full ablation results in Table~\ref{tab:full_ab}, as an extension of the analysis in Table~\ref{tab:ab_main}. The results highlight the effectiveness of each component in \name, with learnable transformations (LT) playing a central role. Moreover, when built upon LT, other components further enhance the overall performance of \name.
+
+\input{tables/apdx/full_ab}
+
+
+\subsection{Additional Discussions}
+\label{apdx:more_discussion}
+
+\paragraph{Calibration Set.}
+Since \name\ employs a gradient-based method to optimize transformations for increased flatness, one reasonable concern is whether \name\ might overfit the calibration set. To assess its generalization ability, we conducted an ablation study using different calibration datasets: WikiText-2, C4, and Pile. As shown in Table~\ref{tab:ab_cali}, \name\ maintains stable performance across all datasets. For example, when calibrated on different datasets, \name\ exhibits similar performance on WikiText-2, with PPL ranging from 6.98 to 7.04. On the C4 dataset, results are equally consistent, with PPLs between 11.05 and 11.13. Furthermore, QA accuracy remains within a narrow range (71.04\% to 71.23\%), suggesting that \name\ generalizes well across different calibration datasets. This robustness is attributed to \name's focus on learning an equivalent affine transformation with minimal quantization loss, rather than altering the model's weights. Nevertheless, it is reasonable to assume that the diversity of calibration data can further enhance the performance of our method.
+\input{tables/ablation_cali}
+
+
+\paragraph{Effect of Clipping.}
+While weight clipping has been widely adopted in LLM quantization, activation clipping remains relatively underexplored. Prior works~\citep{ashkboos2024quarot, liu2024spinquant} have shown that activation clipping alone yields limited benefits, primarily due to the presence of severe outliers. In contrast, our method demonstrates that learnable clipping thresholds (LCT), when applied after transformation, yields significant improvements. As shown in Table~\ref{tab:clipping}, applying LCT before transformation, similar to the RTN-style approach, yields only marginal gains. This observation is consistent with prior findings~\citep{dettmers2022gpt3}, suggesting that early clipping fails to effectively suppress activation outliers. In our method, the affine transformation redistributes outliers across channels, enabling the subsequent LCT step to more effectively clip a larger portion of extreme values. Crucially, the inverse transformation retains the ability to recover the original scale of informative signals, thereby preserving model quality after quantization. For comparison, we also report results using a QuaRot-style clipping strategy (with thresholds of 0.9 for activations and 0.95 for KV cache values). Overall, these results highlight that the integration of learnable transformations and adaptive clipping significantly enhances the performance of weight-activation quantization.
+
+\input{tables/clipping}
+
+
+\paragraph{Effect of Mixed-precision Schemes.} 
+To further evaluate the practicality of FlatQuant, we evaluate its performance under a mixed-precision quantization scheme. Specifically, we explore how integrating FlatQuant into a layer-wise heterogeneous bit-width setting can improve accuracy while retaining high inference speedup. As shown in Table~\ref{tab:mixed_prec}, we apply W8A8 quantization to the top 5 important Transformer layers and all down-projection layers, based on their relative importance~\citep{kim2024squeezellm}. This configuration substantially mitigates the degradation observed in uniform low-bit settings. These results indicate that FlatQuant can be effectively combined with mixed-precision strategies, enhancing its applicability in real-world deployments. 
+
+
+\input{tables/apdx/mixed_prec}
+
+\subsection{Experiment Details of Figure~\ref{fig:speedup-decomposed_size}}
+\label{apdx:fig5_details}
+In Figure~\ref{fig:speedup-decomposed_size}, we present the prefill speedup and WikiText2 PPL results of different decomposed matrix sizes on LLaMA-2-7B model. We decompose the hidden dimension 4096 into $n_1\times n_2$ and range $n_1$ from 1 to 2048, where $n_1=1$ amounts to maintaining a full-size transformation matrix. The intermediate dimension 11008 is decomposed into $64\times172$ as done in \name. For PPL evaluation, we only quantize the last Transformer block and learn the affine transformations within it. For speedup evaluation, we do not leverage the online transformation kernel in Section~\ref{sec:kernel} and implement online transformations with naive matrix multiplication in PyTorch.
+
+\subsection{Analysis of Inference Memory}
+\label{appendix:memory}
+
+To further validate the efficiency of \name, we provide additional results on its inference-time memory consumption. These experiments complement our theoretical analysis in Appendix~B.2, and empirically confirm that the online affine transformations introduced in FlatQuant incur negligible memory overhead.
+
+Table~\ref{apdx-tab:memory} reports the peak memory usage during single-token decoding on a single Transformer layer of the LLaMA-2-7B model, under varying KV cache lengths, with batch size set to 1. We compare standard FP16 inference, INT4 quantization, and our method, FlatQuant. As shown, FlatQuant matches the memory efficiency of INT4 quantization across all sequence lengths, achieving a consistent memory reduction of over 3.3$\times$ compared to FP16. These results indicate that FlatQuant preserves the low memory footprint of INT4 quantization, while introducing no additional memory cost from its online processing.
+
+\input{tables/apdx/memory}
+
+\subsection{Additional Analysis of Inference Latency}
+\label{appendix:latency}
+\paragraph{Baseline.} We implement and report the latency results of INT4 quantization and QuaRot with QuaRot's official code\footnote{\url{https://github.com/spcl/QuaRot}}. These baselines share the same quantization settings with \name\ as described in Section~\ref{subsec:exp_settings} for fair comparison.
+
+\paragraph{End-to-end Speedup.} We decode 256 tokens after the prefill on a sequence length of 2048 and provide the prefill and decoding speedup of \name\ in Figure~\ref{fig:speedup-prefill} and Figure~\ref{fig:speedup-decode}. \name\ achieves a prefill speedup of 2.30x and decoding speedup of 1.76x under the batch size of 64, with only 0.07x speedup loss compared to the naive INT4 quantization for both prefill and decoding. Note that when the batch size is smaller than 16, quantization overhead outweighs the benefits brought by KV cache memory reduction for the decoding stage, resulting in less than 1x speedup for both INT4 quantization and \name. However, since the decoding speedup shows good scalability with the batch size, we can gain a practical decoding speedup simply by employing a large batch size.
+\input{figures/speedup/prefill}
+\input{figures/speedup/decode}
+
+\paragraph{Speedup across Sequence Lengths.}
+In addition to the results presented in Figure~\ref{fig:prefill_decode_speedup}, we further evaluate the runtime speedup of FlatQuant under varying sequence lengths to better characterize its practical efficiency. Table~\ref{apdx-tab:prefill_speedup_seqlen} and Table~\ref{apdx-tab:decode_speedup_seqlen} provide detailed prefill and decoding speedups on LLaMA-3-8B, under different input and KV cache lengths.
+For the prefill stage with batch size 1, \name\ achieves consistent speedups across sequence lengths, achieving 2.12× at length 2048 and 1.80× at length 16384, comparable to INT4 and outperforming QuaRot. In the decoding stage with batch size 64, \name\ consistently surpasses QuaRot across all KV cache lengths and closely approaches the efficiency of INT4 quantization. These results demonstrate that \name\ maintains its low-overhead advantage across a wide range of generation scenarios, including both short and long contexts.
+
+\input{tables/apdx/speedup_seqlen}
+
+
+\subsection{Comparison with AffineQuant}
+\label{appendix:comp_affine}
+AffineQuant also proposed learning an equivalent affine transformation to reduce quantization error. 
+As shown in Table~\ref{tab:wikitext-ppl}, AffineQuant and \name\ exhibit markedly different performance. To further clarify why \name\ outperforms AffineQuant, how their differences affect quantization performance, and what factors matter most in quantization, we provide additional analysis below.
+
+\paragraph{Improved Expressivity.} Although \name\ adopts a Kronecker product with two lightweight matrices, its expressivity remains competitive. As shown in Figure~\ref{fig:speedup-decomposed_size}, the decomposed transformation achieves accuracy comparable to a full-size affine transformation, suggesting that such a structural constraint does not lead to a loss in functional capacity. In contrast, AffineQuant enforces strictly diagonally dominant transformations to ensure invertibility, which may inadvertently reduce expressivity and make the transformation behave similarly to per-channel scaling (see Figure 7 in the AffineQuant paper).
+
+\paragraph{Applicability to All Linear Layers.} \name\ offers broader applicability across the model architecture. Thanks to its lightweight Kronecker structure, it can be efficiently applied to all linear layers with negligible overhead. In contrast, AffineQuant directly learns a full-size affine matrices, which are only feasible to apply to output projection layers due to their high computational cost. For other layers, AffineQuant reverts to simpler per-channel scaling. These practical limitations further constrain its overall effectiveness, whereas \name\ maintains a unified and expressive transformation across the entire model.
+
+
+\newpage
+
+\section{Additional Visualizations}
+\label{apdx:add_vis}
+
+
+% \subsection{The Training Progress of \name\ Leads to Flatness}
+% \label{apdx:flatness_mse}
+
+% Here we show that with the training objective in Equation~\ref{eq:loss}, the learned affine transformations indeed flatten the distribution of weights and activations, as visualized in Figure~\ref{fig:channel_magnitude} and Figure~\ref{fig:mse_surface}.
+
+% % we illustrate that the affine transformations of \name actually learn to flatten the distribution of weights and activations to lower the quantization error, even though we do not include flatness in the optimization target. The simple layer-wise MSE loss defined in Equation~\ref{eq:loss} is enough to encourage flatness in weights and activations. In the following, we validate that with more experiment results.
+
+% \paragraph{Quantifying the Flatness.} 
+% % \syx{TODO: MOVE to the main part. }
+% % We quantitatively evaluate the flatness of weights and activations by analyzing their channel magnitude distributions. Specifically, each distribution is represented as a one-dimensional vector \( \mathbf{d} \), as depicted in Figure~\ref{fig:channel_magnitude}. To measure flatness, we compute the mean squared error (MSE) between the observed distribution \( \mathbf{d} \) and an idealized perfectly flat distribution \( \mathbf{d}' \). The flat distribution \( \mathbf{d}' \) is defined such that all channels possess equal magnitudes and the same \( \ell_2 \) norm as \( \mathbf{d} \), i.e.,  $\mathbf{d}' = \frac{\|\mathbf{d}\|_2}{\sqrt{N}} \cdot \mathbf{1}_N$, where \( N \) is the number of channels and \( \mathbf{1}_N \) is an \( N \)-dimensional vector with all entries equal to one. The Euclidean distance $\|\m d - \m d^{'}\|_2$ thus serves as the metric for flatness, with lower MSE values indicating a distribution that is closer to uniform across all channels.
+
+% % \input{figures/flatness_mse/flatness}
+
+
+% % We quantify the flatness of weights and activations by visualizing the  channel distribution (a 1D vector $d$) as Figure~\ref{fig:channel_magnitude} and measuring its mean squared error (MSE) against a perfectly flat distribution ($d'$). The flat distribution $d'$ is defined with equal magnitudes across all channels and the same L2 norm as $d$.
+
+% % \paragraph{\name\ Leads to Flatness.} 
+
+% % With the above definition, 
+% \syx{With the definition in \ref{leading2flatness}, }
+% we find that flatness well explains the optimization process of \name. In Figure~\ref{fig:flatness-mse}, we plot the flatness and the training objective in Equation~\ref{eq:loss} (i.e., the MSE) for different Transformer blocks of LLaMA-3-8B during the training process. It can be observed that as the training loss decreases, the flatness also gets improved. This indicates that \name\ learns better transformations to obtain a flatter distribution which ultimately contributes to smaller quantization error, i.e., flatness matters for LLM quantization. 
+
+
+\subsection{More Visualizations of Weight and Activation Distributions}
+\label{apdx:channel_magnitude}
+\paragraph{Experiment Details.} We visualize the distribution of weights and activations after different transformations, including per-channel scaling in SmoothQuant~\citep{xiao2023smoothquant}, Hadamard transformation in QuaRot~\citep{ashkboos2024quarot}, and affine transformation in \name. We compute the per-channel Frobenius norm to quantify the channel magnitude. We randomly sample from the C4 ~\citep{raffel2020c4} dataset to collect activation statistics.
+
+\paragraph{Visualizations on the LLaMA Models.} We visualize the distribution envelopes of both original and transformed weights and activations on the LLaMA models in  Figure~\ref{fig:channel_magnitude_llama-2-7b}-\ref{fig:channel_magnitude_llama-3-70b}. It can be observed that neither per-channel scaling nor Hadamard transformation can fully smooth out outlier channels to produce flatness, still leaving outlier channels, especially on activations. On the other hand, the affine transformation learned by \name\ can effectively produce flatter distributions for both weights and activations which are easier to quantize.
+
+
+\subsection{More Visualizations of Quantization Error Landscapes}
+\label{apdx:mse_surface}
+
+
+
+\paragraph{Experiment Details.} We randomly sample 128 samples from the C4~\citep{raffel2020c4} dataset and compute their average mean squared error for visualization. For per-channel scaling, we follow SmoothQuant~\citep{xiao2023smoothquant} and only perform per-channel scaling for the inputs of the self-attention and feed-forward modules. For the Hadamard transformation, we replace the affine transformation in \name\ with a fixed Hadamard transformation. The quantization settings are the same as those described in Section~\ref{subsec:exp_settings}.
+% For some models, we skip the initial layers for better visualization.
+
+\paragraph{Visualizations on the LLaMA Models.} We visualize the quantization error landscapes of LLaMA models in Figure~\ref{fig:mse_surface} and Figure~\ref{fig:mse_surface_llama_2_7b}-\ref{fig:mse_surface_llama_3_70b}. With the affine transformation to smooth outliers, \name\ can effectively suppress the quantization errors at pivot tokens and ease the quantization error propagation, leading to a flatter quantization error landscape compared with per-channel scaling and Hadamard transformation.
+
+
+\input{texes/limits}
+
+
+\input{figures/channel_magnitude/llama-2-7b/channel_magnitude}
+% \newpage
+\input{figures/channel_magnitude/llama-2-13b/channel_magnitude}
+\input{figures/channel_magnitude/llama-2-70b/channel_magnitude}
+\input{figures/channel_magnitude/llama-3-8b/channel_magnitude}
+\input{figures/channel_magnitude/llama-3-70b/channel_magnitude}
+\input{figures/channel_magnitude/llama-3-8b/flatness_more_layers}
+\input{figures/channel_magnitude/llama-3-70b/flatness_more_layers}
+\input{figures/mse_surface/llama-2-7b/mse_surface}
+\input{figures/mse_surface/llama-2-13b/mse_surface}
+\input{figures/mse_surface/llama-2-70b/mse_surface}
+\input{figures/mse_surface/llama-3-70b/mse_surface}
+
+
+
+% \section{Additional Discussions}
+% \label{apdx:discussions}
+% \subsection{Comparison with AffineQuant}
+% \label{apdx:affinequant}
+% Similar to \name, AffineQuant employs reversible and learnable affine transformation to ease outliers in weights and activations. In this section, we discuss the key differences between \name\ and AffineQuant~\citep{ma2024affinequant}:
+% \begin{itemize}
+%     \item \name\ effectively leverages affine transformation to smooth out outliers for all the linear layers, while AffineQuant can only apply affine transformation to a small fraction of linear layers. AffineQuant directly learns the affine transformation matrix $\m P\in\R^{n\times n}$ without decomposition. To avoid the formidable memory and computation costs of $\m P$ during the online transformation on activations, AffineQuant can only apply affine transformations to activations where the online transformations can be merged into the preceding linear layers. For example, for LLaMA models, AffineQuant only applies affine transformations to the input activations of out-projection layer and output activations of query-projection and key-projection layers. For the other linear layers, AffineQuant can only utilize per-channel scaling as the pre-quantization transformation to smooth outliers. On the other hand, \name\ can exploit the fast and learnable affine transformations to ease outliers for all the linear layers as described in Section~\ref{sec:method}, which notably boosts the quantized model accuracy compared to AffineQuant and incurs negligible inference costs.
+%     \item \name\ requires significantly fewer training costs than AffineQuant. Through Kronecker decomposition, \name\ has much fewer learnable parameters and training FLOPs than AffineQuant, effectively reducing the training costs. e.g., AffineQuant requires 6.5 GPU hours for a 7B model and 78 GPU hours for a 65B model, while \name\ requires only 1.2 GPU hours for a 7B model and 5.9 GPU hours for a 70B model.
+%     % \item 
+% \end{itemize}
+% % AffineQuant optimizes the affine transformation matrix $\m P$ with gradual mask to ensure the reversibility of $\m P$.
+% % \name\ ensures the stability of affine transformation learning with SVD decomposition as described in Appendix~\ref{apdx:implement_details_trans}

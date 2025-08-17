@@ -1,0 +1,214 @@
+
+
+
+
+
+\begin{figure*}
+    \centering
+
+\begin{tikzpicture}[
+    2d-arr/.style={matrix of nodes, row sep=-\pgflinewidth, column sep=-\pgflinewidth, 
+    nodes in empty cells,
+    nodes={draw,
+      minimum size=15pt,
+      anchor=center,
+      align=center,
+      inner sep=0pt
+    },}
+  ]
+
+  \matrix (W) [2d-arr] {
+  |[fill=purple!40]| &  |[fill=purple!40]| &  |[fill=orange!40]| &  |[fill=orange!40]| & |[fill=pink!40]| &  |[fill=pink!40]| & |[fill=yellow!40]| & |[fill=yellow!40]| \\
+  |[fill=purple!40]| &  |[fill=purple!40]| &  |[fill=orange!40]| &  |[fill=orange!40]| & |[fill=pink!40]| &  |[fill=pink!40]| & |[fill=yellow!40]| & |[fill=yellow!40]| \\
+  |[fill=purple!40]| &  |[fill=purple!40]| &  |[fill=orange!40]| &  |[fill=orange!40]| & |[fill=pink!40]| &  |[fill=pink!40]| & |[fill=yellow!40]| & |[fill=yellow!40]| \\
+  |[fill=purple!40]| &  |[fill=purple!40]| &  |[fill=orange!40]| &  |[fill=orange!40]| & |[fill=pink!40]| &  |[fill=pink!40]| & |[fill=yellow!40]| & |[fill=yellow!40]| \\
+  };
+
+  \draw [decorate,decoration={brace,amplitude=5pt,mirror,raise=4ex}] 
+  ($(W-3-1.south west) + (0.2em, 0em)$) -- ($(W-3-3.south west) + (-0.2em, 0em)$) node[midway,yshift=-3em]{$J_1$};
+
+
+  \draw [decorate,decoration={brace,amplitude=5pt,mirror,raise=4ex}] 
+  ($(W-3-3.south west) + (0.2em, 0em)$) -- ($(W-3-5.south west) + (-0.2em, 0em)$) node[midway,yshift=-3em]{$J_2$};
+  
+  
+  \node[below=1.0em of W-4-6.south west]{$\ldots$};
+  
+  
+  \draw [decorate,decoration={brace,amplitude=5pt,mirror,raise=4ex}] 
+  ($(W-3-7.south west) + (0.2em, 0em)$) -- ($(W-3-8.south east) + (-0.2em, 0em)$) node[midway,yshift=-3em]{$J_g$};
+
+
+  \matrix (hW) [2d-arr, below=4em of W] {
+  |[fill=purple!60!black!60]| &  |[fill=purple!60!black!60]| &  |[fill=orange!60!black!60]| &  |[fill=orange!60!black!60]| & |[fill=pink!20]|          &  |[fill=pink!60!black!60]| & |[fill=yellow!20]|          & |[fill=yellow!20]| \\
+  |[fill=purple!20]|          &  |[fill=purple!60!black!60]| &  |[fill=orange!60!black!60]| &  |[fill=orange!60!black!60]| & |[fill=pink!20]|          &  |[fill=pink!60!black!60]| & |[fill=yellow!60!black!60]| & |[fill=yellow!20]| \\
+  |[fill=purple!20]|          &  |[fill=purple!60!black!60]| &  |[fill=orange!60!black!60]| &  |[fill=orange!20]|          & |[fill=pink!20]|          &  |[fill=pink!60!black!60]| & |[fill=yellow!60!black!60]| & |[fill=yellow!20]| \\
+  |[fill=purple!20]|          &  |[fill=purple!60!black!60]| &  |[fill=orange!20]|          &  |[fill=orange!20]|          & |[fill=pink!60!black!60]| &  |[fill=pink!60!black!60]| & |[fill=yellow!60!black!60]| & |[fill=yellow!60!black!60]| \\
+  };
+  
+  
+  \draw [decorate,decoration={brace,amplitude=5pt,mirror,raise=4ex}] 
+  ($(hW-3-1.south west) + (0.2em, 0em)$) -- ($(hW-3-3.south west) + (-0.2em, 0em)$) node[midway,yshift=-3em]{$J_1$};
+
+
+  \draw [decorate,decoration={brace,amplitude=5pt,mirror,raise=4ex}] 
+  ($(hW-3-3.south west) + (0.2em, 0em)$) -- ($(hW-3-5.south west) + (-0.2em, 0em)$) node[midway,yshift=-3em]{$J_2$};
+  
+  
+  \node[below=1.0em of hW-4-6.south west]{$\ldots$};
+  
+  
+  \draw [decorate,decoration={brace,amplitude=5pt,mirror,raise=4ex}] 
+  ($(hW-3-7.south west) + (0.2em, 0em)$) -- ($(hW-3-8.south east) + (-0.2em, 0em)$) node[midway,yshift=-3em]{$J_g$};
+  
+  
+  \draw[dashed, black] ($(W-1-8.north east) + (1em, 2.5em)$) -- ($(hW-4-8.south east)+ (1em, -1.5em)$);
+  
+  \matrix (sal1) [2d-arr, right=4.3em of W] {
+  |[fill=red!50]| \\
+  |[fill=red!50]| \\
+  |[fill=red!50]| \\
+  |[fill=red!50]| \\
+  |[fill=red!50]| \\
+  };
+  
+  \matrix (sal2) [2d-arr, right=4.3em of hW] {
+  |[fill=red!50]| \\
+  |[fill=red!50]| \\
+  |[fill=red!50]| \\
+  |[fill=red!50]| \\
+  |[fill=red!50]| \\
+  };
+
+ \node[left=0.7em of sal1-3-1,yshift=0.0em] {\large{$\mathrm{diag}$}}; 
+ \node[left=0.7em of sal1-3-1,xshift=0.8em, yshift=0.0em] {$\left(\vphantom{\rule{2em}{1.5em}}\right.$};
+ \node[left=0.2em of sal1-3-1,xshift=3.2em, yshift=0.0em] {$\left.\vphantom{\rule{2em}{1.5em}}\right)$};
+
+ \node[left=0.7em of sal2-3-1,yshift=0.0em] {\large{$\mathrm{diag}$}}; 
+ \node[left=0.7em of sal2-3-1,xshift=0.8em, yshift=0.0em] {$\left(\vphantom{\rule{2em}{1.5em}}\right.$};
+ \node[left=0.2em of sal2-3-1,xshift=3.2em, yshift=0.0em] {$\left.\vphantom{\rule{2em}{1.5em}}\right)$};
+
+
+
+  \node[above=-0.3em of W] {$\mathbf W \in \mathbb{R}^{d_\mathrm{in} \times d_\mathrm{out}}$};
+  \node[above=-0.3em of hW] {$\widehat{\mathbf{W}} \in \mathbb{R}^{d_\mathrm{in} \times d_\mathrm{out}}$};
+
+
+  \node[above=-0.3em of sal1] {$\mathbf{s}_1 \in \mathbb{R}^{n\times 1}$};
+  \node[above=-0.3em of sal2] {$\mathbf{s}_g \in \mathbb{R}^{n\times 1}$};
+  \node[above=1.15em of sal2] {$\vdots$};
+ 
+    
+
+  \node[right=0.9em of sal1] (str) {\Large{$\ast$}};
+  \node[right=0.9em of sal2] (str2) {\Large{$\ast$}};
+
+
+  \matrix (X) [2d-arr, right=0.2em of str, nodes={draw, fill=lightgray!30}] {
+    &  &  & \\
+    &  &  & \\
+    &  &  & \\
+    &  &  & \\
+    &  &  & \\
+  };
+  
+  
+  \matrix (X2) [2d-arr, right=0.2em of str2, nodes={draw, fill=lightgray!30}] {
+    &  &  & \\
+    &  &  & \\
+    &  &  & \\
+    &  &  & \\
+    &  &  & \\
+  };
+%   \node[below=of K-3-2] {$\mathbf K$};
+
+  \node[right=0.2em of X] (eq) {\Large{$\ast$}};
+ \node[right=0.2em of X2] (eq2) {\Large{$\ast$}};
+
+  \matrix (lw1) [2d-arr, right=1.0em of eq] {
+ |[fill=purple!60!black!60]| &  |[fill=purple!60!black!60]| \\
+ |[fill=purple!20]|          &  |[fill=purple!60!black!60]| \\
+ |[fill=purple!20]|          &  |[fill=purple!60!black!60]| \\
+ |[fill=purple!20]|          &  |[fill=purple!60!black!60]| \\
+  };
+ \matrix (lw2) [2d-arr, right=1.0em of eq2] {
+ |[fill=yellow!20]|          & |[fill=yellow!20]| \\
+ |[fill=yellow!60!black!60]| & |[fill=yellow!20]| \\
+ |[fill=yellow!60!black!60]| & |[fill=yellow!20]| \\
+ |[fill=yellow!60!black!60]| & |[fill=yellow!60!black!60]| \\
+  };
+  
+
+ \node[right=0.0em of lw1] (eq) {\Large{$-$}};
+ \node[right=0.0em of lw2] (eq2) {\Large{$-$}};
+  
+  
+  
+ \node[left=0.5em of lw1,xshift=1.0em, yshift=0.0em] {$\left(\vphantom{\rule{2em}{2em}}\right.$};
+ \node[left=0.5em of lw1,xshift=11.0em, yshift=0.0em] {$\left.\vphantom{\rule{2em}{2em}}\right)$};
+
+  
+ \node[left=0.5em of lw2,xshift=1.0em, yshift=0.0em] {$\left(\vphantom{\rule{2em}{2em}}\right.$};
+ \node[left=0.5em of lw2,xshift=11.0em, yshift=0.0em] {$\left.\vphantom{\rule{2em}{2em}}\right)$};
+
+
+  \matrix (rw1) [2d-arr, right=1.8em of lw1] {
+|[fill=purple!40]| &  |[fill=purple!40]| \\
+|[fill=purple!40]| &  |[fill=purple!40]| \\
+|[fill=purple!40]| &  |[fill=purple!40]| \\
+|[fill=purple!40]| &  |[fill=purple!40]|\\
+  };
+ \matrix (rw2) [2d-arr, right=1.8em of lw2] {
+|[fill=yellow!40]| & |[fill=yellow!40]| \\
+|[fill=yellow!40]| & |[fill=yellow!40]| \\
+|[fill=yellow!40]| & |[fill=yellow!40]| \\
+|[fill=yellow!40]| & |[fill=yellow!40]| \\
+  };
+
+  \node[above=-0.3em of rw1] {$\mathbf{W}\left[:, J_1\right]$};
+  \node[above=-0.3em of rw2] {$\mathbf{W}\left[:, J_g\right]$};
+  \node[above=2.0em of rw2] {$\vdots$};
+
+
+  \node[above=-0.3em of lw1] {$\widehat{\mathbf{W}}\left[:, J_1\right]$};
+  \node[above=-0.3em of lw2] {$\widehat{\mathbf{W}}\left[:, J_g\right]$};
+  \node[above=2.0em of lw2] {$\vdots$};
+
+
+  \node[above=-0.3em of X] {$\mathbf{X}\in\mathbb{R}^{n \times d_\mathrm{in}}$};
+  \node[above=-0.3em of X2] {$\mathbf{X}\in\mathbb{R}^{n \times d_\mathrm{in}}$};
+
+
+\draw[->] ($(rw1-2-2.south east) + (1.5em, 0em)$) to[out=0, in=110]  ($(rw1-2-2.south east) + (5.0em, -3.0em)$);
+\node[right=4em of rw1-3-2] {$(\;\cdot\;)^2$};
+
+
+\draw[->] ($(rw2-2-2.south east) + (1.5em, 0em)$) to[out=0, in=250]  ($(rw2-2-2.south east) + (5.0em, 3.0em)$);
+\node[right=4em of rw2-2-2] (ds) {$(\;\cdot\;)^2$};
+
+\node[above=4em of ds] {Minimize the};
+\node[above=3em of ds] {sum of};
+\node[above=1.8em of ds] {squared error};
+
+
+
+  
+%   \node[below=of ret-4-3] {$\mathbf{I * K}$};
+
+%   \draw[dashed, teal] (mtr-1-6.north east) -- (K-1-1.north west);
+%   \draw[dashed, teal] (mtr-3-6.south east) -- (K-3-1.south west);
+
+%   \draw[dashed, blue!80!black] (K-1-3.north east) -- (ret-1-4.north west);
+%   \draw[dashed, blue!80!black] (K-3-3.south east) -- (ret-1-4.south west);
+
+%   \foreach \i in {1,2,3} {
+%       \foreach \j in {4,5,6} {
+%           \node[font=\tiny, scale=0.6, shift={(-1.2ex,-2ex)}] at (mtr-\i-\j) {$\times \pgfmathparse{int(mod(\i+\j,2))}\pgfmathresult$};
+%         }
+%     }
+
+\end{tikzpicture}
+
+    \caption{An illustration of GuidedQuant method quantizing a single linear layer. We denote input, weight, and the quantized weight as $\bX \in \mathbb{R}^{n \times d_\mathrm{in}}$, $\hat{\mathbf{W}}\in\mathbb{R}^{d_\mathrm{in} \times d_\mathrm{out}}$, and $\mathbf{W}\in\mathbb{R}^{d_\mathrm{in} \times d_\mathrm{out}}$, respectively. $J_1, \ldots, J_g$ represent a partition of the index set $\{1, \ldots, d_\mathrm{out}\}$. $\mathbf{s}_k$ is calculated through the root mean square of the gradient within the $k$-th group of output features, $\frac{1}{\lvert J_k \rvert} \sum_{j\in J_k} \frac{\partial \ell}{\partial (\bX \bW[}$ GuidedQuant method minimizes the reconstruction error weighted by the average gradient information }
+    \label{fig:qual2}
+\end{figure*}

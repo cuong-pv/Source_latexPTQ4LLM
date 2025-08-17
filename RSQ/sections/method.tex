@@ -1,0 +1,119 @@
+\section{Methodology} \label{sec:method}
+
+In this section, we first present the key observation that motivates our approach to paying different attention to each token (\Cref{ssec:motivation}). Next, we provide a detailed outline of each step in \MethodName{} (\Cref{ssec:rsq}). Finally, we describe our strategy for determining the importance of different tokens (\Cref{ssec:strategy_importance}).
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/RSQ_main.pdf}
+    % \vspace{-10pt}
+    \caption{Illustration of layer-wise quantization (left), three-step process of \MethodName{} (middle) and the dataset expansion (right). On the middle, circle size and red color intensity represent weight magnitude, with larger circles and deeper red colors indicating greater magnitudes.
+    }
+    \label{fig:main_figure}
+\end{figure*}
+
+
+\subsection{Observation: Less Tokens yet Better Performance} \label{ssec:motivation}
+
+As described in the \Cref{ssec:layer-wise quantization}, layer-wise quantization methods, such as GPTQ and QuaRot, uniformly minimize the reconstruction loss across all tokens. In the standard setup, using 256 data points from WikiText-2~\cite{Merity2016wiki2}, each containing 4096 tokens, to quantize LLaMA3-8B-Instruct~\cite{dubey2024llama3} to 3-bit precision, QuaRot achieves a perplexity of $9.51$ on WikiText-2 and an average accuracy of $63.8\%$ across 10 tasks (detailed in \Cref{ssec:compare to baselines}). 
+
+Here, we present a surprising finding: \textbf{using only a subset of tokens can improve performance}. Specifically, we divide the input tokens into four non-overlapping chunks (token IDs: 1–1024, 1025–2048, 2049–3072, 3073–4096), with each chunk containing 1024 tokens. We then perform four separate quantization runs, applying the reconstruction loss to only one chunk at a time. 
+It is important to note that while the loss is computed exclusively on the selected chunk, all tokens are used for the forward pass. Therefore, the earlier tokens, even when not selected, still indirectly contribute to the loss of the later tokens. 
+However, due to the autoregressive nature of modern LLMs, tokens after the N-th chunk do not contribute to the loss if the reconstruction loss is applied solely to the N-th chunk.
+Interestingly, as shown in \Cref{tab:motivation}, the performance when using the 2nd, 3rd, or 4th chunks is inferior to that of the 1st chunk, despite these chunks having access to more input information (as tokens in the 1st chunk are still used to produce features for subsequent tokens). We hypothesize that this effect arises because LLMs tend to heavily attend to ``the initial tokens'', making it crucial to preserve their features by directly minimizing their reconstruction loss. This hypothesis is further supported by broad observations from prior research~~\cite{sun2024massive_attention,Xiao2023attention_sink}.
+Moreover, we demonstrate that the quantized LLMs \textbf{using only the 1st chunk even outperforms the result obtained by using all tokens}. We believe this is because the quantized model has to allocate its limited capacity to learn from all tokens, including those that may be less important than the first chunk.
+
+Based on this observation, we argue that the current approach of uniformly applying reconstruction loss to all tokens is suboptimal, as it fails to prioritize and preserve the most critical information in the model after quantization. 
+To address this, we modify the layer-wise quantization objective to account for token importance and propose \MethodName{}, which we detail in the next section.
+
+\begin{table}
+    \centering
+    \caption{Evaluation results of quantizing LLaMA-3-8B-Instruct with WikiText-2 using different subsets of tokens.}
+    \label{tab:motivation}
+    \resizebox{0.98\linewidth}{!}{
+    \begin{tabular}{lccccc}
+    \toprule
+    \makecell{Used \\Token IDs} & \makecell{All: 1 - \\ 4096}& \makecell{1 - \\1024} & \makecell{1025 - \\2048} & \makecell{2049 - \\3072} & \makecell{3073 - \\4096} \\ 
+    \midrule
+    Wiki PPL $\downarrow$ & 9.51$_{.11}$ & \textbf{9.27}$_{.05}$ & 10.26$_{.12}$ & 10.16$_{.08}$ & 10.25$_{.01}$ \\
+    Avg Acc (\%) $\uparrow$ & 63.8$_{0.5}$ & \textbf{64.5}$_{0.4}$ & 61.7$_{0.7}$ & 61.4$_{0.4}$ & 61.3$_{0.5}$ \\ 
+    \bottomrule
+    \end{tabular}
+    }
+\end{table}
+
+\subsection{\MethodName{} (\MethodFullName{})} \label{ssec:rsq}
+
+In the previous section, we demonstrated that a simple approach—selecting only the first chunk—already leads to improved results. Building on this insight, we further explore more advanced strategies for assigning importance to different tokens, which we detail in \Cref{ssec:strategy_importance}.
+
+Before delving into these strategies, let us first formally introduce the algorithm of \MethodName{}, which quantizes the model in three steps: (1) \textit{rotate} to reduce outliers in the weights, (2) \textit{scale} to reweight the input tokens, and (3) \textit{quantize} via GPTQ mechanism with the scaled tokens. Below, we provide a detailed explanation of each step.
+
+\paragraph{Rotate.} 
+Before quantization, we first mitigate the outliers by rotating the model.
+As mentioned in \Cref{ssec:rotation}, computational invariance holds when RMSNorm is used in transformers. However, existing LLaMA-like LLMs, such as LLaMA3, Mistral, and Qwen2.5, use LayerNorm~\cite{Ba2016LayerNorm} instead. Fortunately, following ~\citet{ashkboos2024slicegpt}, LayerNorm can be converted to RMSNorm by fusing its linear component into the subsequent linear layer.
+After this conversion, we initialize 
+$\mathbf{Q}$ as a randomized Hadamard matrix~\cite{halko2011finding} and apply the rotation matrix to the transformer's weights as described in \Cref{ssec:rotation}. 
+
+\paragraph{Scale.}
+As described in \Cref{ssec:layer-wise quantization}, previous methods treat the layer reconstruction loss of every token equally, that is $\norm{\mathbf{W} \mathbf{X} - \tilde{\mathbf{W}} \mathbf{X}}^2_2 = \sum_{i=0}^{T} \norm{\mathbf{W} \mathbf{x}_i - \tilde{\mathbf{W}} \mathbf{x}_i}_2^ 2$.
+In contrast, \MethodName{} assigns different importance to different tokens and modifies the objective function accordingly:
+\begin{align} \label{eq:reconstruction_rsq}
+    \norm{(\mathbf{W} \mathbf{X} - \tilde{\mathbf{W}} \mathbf{X})\mathbf{R}}^2_2 = \sum_{i=0}^{T} \norm{r_i(\mathbf{W} \mathbf{x}_i - \tilde{\mathbf{W}} \mathbf{x}_i)}_2^ 2
+\end{align}
+where $\mathbf{R}$ is a diagonal matrix with diagonal entries $(r_1, r_2, ..., r_T)$ that scale the token representations $(\mathbf{x}_1, \mathbf{x}_2, ..., \mathbf{x}_T)$, respectively. The specific methods for assigning values to the importance matrix $\mathbf{R}$ are detailed in the next section.
+
+
+\input{tables_figures/main_table}
+
+\paragraph{Quantize.}
+Given \MethodName{}'s proposed objective function (\Cref{eq:reconstruction_rsq}), as in \Cref{ssec:layer-wise quantization}, we follow the GPTQ framework to solve the optimal quantized weight while minimizing the loss. The resulting formulation remains mostly the same, except for a modified Hessian matrix  $\mathbf{H}_{\MethodName{}} = 2\mathbf{X}\mathbf{R}^2\mathbf{X}^{\top}$, which essentially represents the outer product of the scaled token features (\textit{i.e.} $\mathbf{X}\mathbf{R}$). 
+Next, we quantize the rotated weight by applying the modified Hessian matrix to the weight update formula presented in \Cref{eq:gptq}. \Cref{fig:main_figure} displays the illustration of the three steps of \MethodName{}.
+
+\subsection{Strategies to Compute Token Importance} \label{ssec:strategy_importance}
+
+To align with the nature of layer-wise quantization, we compute token importance per layer independently. Furthermore, we avoid using any global information, such as model gradients, as it would violate the layer-wise assumption, where only one layer is accessed at a time.
+During the quantization of the $l$-th layer, let $\mathbf{Z}^{(l)} = \{\mathbf{z}_1^{(l)}, \mathbf{z}_2^{(l)}, ..., \mathbf{z}_T^{(l)}\}$ ($\mathbf{z} \in \mathbb{R}^d$) represent the $d$-dimensional input features of the current layer (note that $\mathbf{Z}^{(l+1)} = \texttt{Layer}^{(l)}(\mathbf{Z}^{(l)})$). We compute the token importance $\mathbf{R}^{(l)} = \{r^{(l)}_1, r^{(l)}_2, ..., r^{(l)}_T\}$ ($r \in \mathbb{R}$) to reweight the input feature of the weight in this layer to $\{r^{(l)}_1\mathbf{x}^{(l)}_1, r^{(l)}_2\mathbf{x}^{(l)}_2, ..., r^{(l)}_T\mathbf{x}^{(l)}_T\}$ before applying GPTQ for weight quantization. Note that we use $\mathbf{Z}$ to represent the input features of a ``layer'', distinguishing it from $\mathbf{X}$, which denotes the input features associated with a ``weight.''  The token importance is kept consistent across all weights within a layer, as we observe this yielding better performance. For clarity and simplicity, we omit the superscript for the layer index $l$ in the remaining of this section.
+
+Next, we present several methods for assigning importance to tokens to complete the second step of \MethodName{}. We begin by introducing two \textit{heuristic} approaches that prioritize training on specific positions within the sequence.
+
+\textbf{First-N.} Building on our observation in \Cref{ssec:motivation} that using fewer tokens (specifically, tokens from the first chunk) leads to better performance, we further divide the inputs into smaller chunks, each containing fewer tokens. We then evaluate the quantization performance using only the first chunk. Formally, we define $r_i = 1$ when $i \leq N$, and $r_i = 0$ for the rest.
+
+
+\textbf{First\&Last-N.} This approach extends \textit{First-N} method. While First-N can be viewed as using the first N/2 tokens and the second N/2 tokens, we explore an alternative approach that uses the first-N/2 and last-N/2 tokens for quantization. We hypothesize that replacing the second chunk with the last chunk may better capture long-term dependencies. Formally, we assign $r_i = 1$ when $i \leq N \text{ or } i > T - N$, and $r_i = 0$ for the rest.
+
+
+The aforementioned approaches assign token importance based on positional heuristics, ignoring variations across different samples and layers. To address this limitation, we explore several \textit{dynamic} approaches where token importance is determined adaptively based on the layer inputs $\mathbf{Z}$ and model characteristics. We rigorously compare these approaches and adopt the most effective one at the end. 
+
+
+\textbf{Token Frequency (TokenFreq).} This approach assumes that a token's importance is related to its frequency, and we observe that assigning greater weight to \textit{less} frequent tokens yields better results. We compute token frequency based on the calibration dataset used for quantization, denoting the occurrence count of token t as $C(\text{t}) \in \mathbb{R}$. Given the input token sequence $\{\text{t}_1, \text{t}_2, ..., \text{t}_T\}$, we define token importance $\mathbf{R} \in \mathbb{R}^T$ as $\{-C(\text{t}_i) : 1 \leq i \leq T\}$. Finally, we linearly transform the importance values ($\forall r \in \mathbf{R}$) into a bounded range $[r_{min}, r_{max}]$:
+
+\begin{equation} \label{eq: map to range}
+    r = r_{min} + \frac{r - \min(\mathbf{R})}{\max(\mathbf{R}) - \min(\mathbf{R})} \cdot (r_{max} - r_{min})
+\end{equation}
+
+Here, $r_{min}$ and $r_{max}$ are hyperparameters, and we always set $r_{max}$ to 1 and adjust $r_{min}$ to vary the emphasis on less important tokens. Note that we apply \Cref{eq: map to range} to normalize the scores into a bounded range for \textit{all} dynamic approaches.
+
+
+\textbf{Activation Norm (ActNorm).} 
+Previous studies have shown that inputs with larger norms have a greater impact on the layer's outputs~\cite{virmaux2018lipschitz}. \citet{sun2024massive_attention} also show that attention in LLMs tends to concentrate on tokens with larger norms. 
+Based on these, we design an approach to assigning importance scores to tokens based on the norm of their input activations, that is $\mathbf{R} = \{\norm{\mathbf{z}_i} : 1 \leq i \leq T\}$.
+
+
+\textbf{Activation Difference (ActDiff).} Our next approach defines token importance based on the feature changes between inputs and outputs~\cite{sajjad2023droppinglayers}. We observe that assigning greater weight to tokens with \textit{smaller} changes yields better results compared to assigning greater weight to those with larger changes. This suggests that these ``steady tokens'' play a more crucial role in the model. Specifically, the scores are calculated as $\mathbf{R} = \{- \norm{\texttt{Layer}(\mathbf{z}_i) - \mathbf{z}_i} : 1 \leq i \leq T\}$.
+
+\textbf{Token Similarity (TokenSim).} This approach assigns token importance based on the pairwise similarity between each token and all other tokens. Our assumption is that tokens that are \textit{less} similar (has larger distance) to others are more important, as their information is \textit{rarer} within the sequence. Let $\mathbf{S} \in \mathbb{R}^{T \times T}$, where $\mathbf{S}_{ij} = \norm{\mathbf{z}_i - \mathbf{z}_j}$, denote the $l2$ distance between $i$-th and $j$-th token features. 
+Formally, the scores are calculated as $\mathbf{R} = \{\sum_{j}\mathbf{S}_{ij} : 1 \leq i \leq T\}$.
+
+\textbf{Attention Concentration (AttnCon).} 
+Moreover, several works have shown that some tokens contribute most of the values in attention maps~\cite{Zhang2023H2O}. Based on this insight, we compute attention concentration to determine token importance. Specifically, consider a multi-head ($M$ heads) attention example in a given layer. Let $\mathbf{A} \in \mathbb{R}^{M \times T \times T}$ represent the attention probability map, where $\mathbf{A}_{mij}$ denotes the proportion of attention $j$-th token receives from the $i$-th token in the $m$-th head of the attention. Due to the autoregressive nature of LLMs, $\mathbf{A}_{mij} = 0$ for $j > i$. To calculate the attention concentration of the $j$-th token, we sum over the second dimension of $\mathbf{A}$, and further sum the scores of every head together. Specifically, the importance score is calculated as $\mathbf{R} = \{\sum_{m,i}\mathbf{A}_{mij} : 1 \leq j \leq T\}$.
+
+Note that the computed scores can be seamlessly integrated into the GPTQ framework as described in \Cref{ssec:rsq} to preserve the efficiency of the algorithm. 
+We select AttnCon as our final strategy due to its superior performance and present the comparison and analysis of all methods in \Cref{ssec:evaluating scaling strategies}.
+
+
+\subsection{Dataset Expansion} \label{ssec:data_expansion}
+In our exploration, we find that important tokens tend to be biased toward specific positions. For example, our heuristic methods inherently select tokens from predefined positions. Moreover,
+AttnCon consistently assigns higher importance to the initial and final tokens, despite not explicitly enforcing this behavior (\Cref{fig:attncon_visualization}). This bias may lead to inefficiency, as tokens in other positions are significantly overlooked.
+
+To address this, we propose data expansion, a data augmentation technique designed to "shift" tokens within a sequence, ensuring every token can occupy important positions. Specifically, given a token sequence of length $T$ and an expansion factor of $M$ ($=8$ in this paper), we generate shifted versions of the sequence by offsetting it by $T/M$, $2T/M$, $3T/M$, ..., $(M-1)T/M$.
+The excessive tokens are then inserted at the beginning of the sequence.
+This process effectively distributes token importance more evenly, mitigating positional biases and improving overall token utilization. We illustrate this approach in \Cref{fig:main_figure}.

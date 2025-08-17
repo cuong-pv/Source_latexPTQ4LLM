@@ -1,0 +1,31 @@
+\begin{figure*}[t]
+\centering
+
+% % legend
+% \begin{minipage}[b]{\textwidth}
+%     \centering
+%     \includegraphics[width=0.65\linewidth]{figures/legends/legends_channel_magnitude.pdf}
+% \end{minipage}
+% % \vspace{0.25em}
+
+\subfloat[$\m W_o$ of the $10^{\textrm{th}}$ Transformer layer in LLaMA-2-70B.]{
+        \includegraphics[width=0.24\linewidth]{figures/channel_magnitude/llama-2-70b/model.layers.10.self_attn.o_proj.w.pdf}
+    }
+\subfloat[$\m X_o$ of the $10^{\textrm{th}}$ Transformer layer in LLaMA-2-70B.]{
+        \includegraphics[width=0.24\linewidth]{figures/channel_magnitude/llama-2-70b/model.layers.10.self_attn.o_proj.x.pdf}
+    }
+\subfloat[$\m W_g$ of the $30^{\textrm{th}}$ Transformer layer in LLaMA-2-70B.]{
+        \includegraphics[width=0.24\linewidth]{figures/channel_magnitude/llama-2-70b/model.layers.30.mlp.gate_proj.w.pdf}
+    }
+\subfloat[$\m X_g$ of the $30^{\textrm{th}}$ Transformer layer in LLaMA-2-70B.]{
+        \includegraphics[width=0.24\linewidth]{figures/channel_magnitude/llama-2-70b/model.layers.30.mlp.gate_proj.x.pdf}
+    }
+\caption{Distributions of weights and inputs from LLaMA-2-70B, sorted by the channel magnitudes (i.e., the Frobenius norm) in descending order.}
+% channel magnitudes (i.e., the Frobenius norm) of, sorted in the descending order. 
+% after different pre-quantization transformations.
+% "Inv" refers to the invertible linear transformation learned by \name. "Had" refers to the Hadamard transformation. "SQ" refers to the per-channel scaling in~\citep{xiao2023smoothquant}.
+% We compute the per-channel Frobenius norm to quantify the channel magnitude.
+% Channel indices are sorted by channel magnitude in descending order. 
+% A larger range of magnitude across different channels implies more serious quantization errors.}
+\label{fig:channel_magnitude_llama-2-70b}
+\end{figure*}

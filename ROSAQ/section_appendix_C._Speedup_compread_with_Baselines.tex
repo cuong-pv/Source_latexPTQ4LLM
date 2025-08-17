@@ -1,0 +1,41 @@
+\section{Evaluation of Throughput using Kernel Fusion}\label{Appendix:Kernel Fusion}
+
+To evaluate the throughput of ROSAQ for inference time, we apply the QUICK\cite{QUICK} kernel to assess its advantages over the FP16 implementation in an INT4 quantization setting. Considering that most quantization methods present similar inference speeds to those using FP16 as batch size increases, we also evaluate the throughput using batch sizes ranging from 64 to 128 on an RTX A6000. 
+
+For each test, we design our experiment such that the number of tokens to be generated is the same as the number of the context tokens (e.g., 32 tokens are generated after seeing 32 context tokens generated 32 tokens, and 64 tokens are generated after seeing 64 context tokens). Generation process continues until an Out-of-Memory error is encountered, after which we calculates throughput performance as follows:
+
+\begin{equation}
+    \mathrm{DecodeSpeed} = \frac{1}{\mathrm{MedianTimePerToken}},
+\end{equation}
+\begin{equation}
+    \mathrm{Throughput} = \mathrm{DecodeSpeed} \times \mathrm{BatchSize},
+\end{equation}
+
+Table \ref{tab:speedup} shows results of throughput for inference, comparing ROSAQ with AWQ\footnote{https://github.com/casper-hansen/AutoAWQ} and GPTQ\footnote{https://github.com/AutoGPTQ/AutoGPTQ}, evaluated on sample sets in Wikitext2, under LLaMA2-7b, with the relative speedup over the FP16 implementation. It is shown that ROSAQ achieves about 2.3x speedup for generating 256 tokens with a batch size of 64, and about 2x speedup for generating 128 tokens with a batch size of 128. 
+
+% Please add the following required packages to your document preamble:
+% \usepackage{multirow}
+\begin{table*}[]
+\centering
+\resizebox{\textwidth}{!}{
+\begin{tabular}{ccc|c|cc|cc|cc}
+\hline
+\multirow{2}{*}{\textbf{Device}} &
+  \multirow{2}{*}{\textbf{Batch Size}} &
+  \multirow{2}{*}{\textbf{\begin{tabular}[c]{@{}c@{}}\# of given,\\ \# to generate\end{tabular}}} &
+  \textbf{FP16} &
+  \multicolumn{2}{c|}{\textbf{AWQ}} &
+  \multicolumn{2}{c|}{\textbf{GPTQ}} &
+  \multicolumn{2}{c}{\textbf{ROSAQ}} \\ \cline{4-10} 
+                           &                      &     & Decode Speed & Decode Speed & vs FP16 & Decode Speed & vs FP16 & Decode Speed & \multicolumn{1}{l}{vs FP16} \\ \hline
+\multirow{6}{*}{RTX A6000} & \multirow{3}{*}{64}  & 128 & 1106         & 2323         & 110\%   & 1331         & 20\%    & 1667         & 50\%                        \\
+                           &                      & 256 & 708          & 1909         & 169\%   & 800          & 12\%    & 1638         & 131\%                       \\
+                           &                      & 512 & OOM          & 1395         & -       & 433          & -       & 1235         & -                           \\ \cline{2-10} 
+                           & \multirow{3}{*}{128} & 64  & 2077         & 2635         & 26\%    & 2274         & 9\%     & 2788         & 34\%                        \\
+                           &                      & 128 & 1299         & 2479         & 90\%    & 1453         & 12\%    & 2604         & 100\%                       \\
+                           &                      & 256 & OOM          & 2012         & -       & 806          & -       & 2082         & -                           \\ \hline
+\end{tabular}
+}
+\caption{Comparison of throughput for inference, between ROSAQ, AWQ, and GPTQ, computed on a RTX A6000, using sample sets in Wikitext2, under  LLaMA2-7b, on RTX A6000, with the relative speedup over the FP16 implementation. For kernel funsions, AWQ, GPTQ, and ROSAQ use AWQ kernel, the marlin kernel, and QUICK kernel, respectively.}
+\label{tab:speedup}
+\end{table*}

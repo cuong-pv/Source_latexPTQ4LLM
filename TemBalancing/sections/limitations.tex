@@ -1,0 +1,7 @@
+\section*{Limitations}
+Despite achieving improvements in NLP and SciML tasks, \ourmethod has some potential limitations.  
+
+For computational costs, since \ourmethod dynamically reschedules learning rates during training, frequent calculations of ESD of weight matrices are required. In our work, the computation overhead of \ourmethod while training the RoBERTa-base model can take up to 25\% of the total training time: when training on 0.02\% SST2 dataset, the total training time is 265.73 seconds, in which \ourmethod takes up 65.40 seconds. This computational cost could scale up as the model size becomes larger. Since the calculation of ESD contributes to most of the computation cost (the SVD process), we will focus on improving the efficiency of measuring the Heavy-Tail structure of the ESD.  
+
+In addition, we only discuss the scheduling of the learning rate in this work, whereas other temperature-like parameters can also influence the structure of ESD during training, such as batch size or weight decay. Therefore it would be of interest to explore how HT-SR theory can assist in acquiring a comprehensive set of hyperparameter tuning tools.
+

@@ -1,0 +1,150 @@
+\section{Experiments}
+
+\subsection{Settings}
+\label{subsec:exp_settings}
+
+\input{tables/ppl}
+
+\paragraph{Evaluation and Baselines.}
+We primarily evaluate \name\ on the series of LLaMA-2~\citep{touvron2023llama2} and  LLaMA-3~\citep{dubey2024llama} models, and results on Qwen and DeepSeek families can be found in Appendix~\ref{apdx:other_llms}.
+% (7B/13B/70B)
+% ~(8B/70B)
+Following previous works~\citep{shao2023omniquant, ashkboos2024quarot}, we report the perplexity (PPL) of language generation tasks on the WikiText2~\citep{merity2016wiki} and C4~\citep{raffel2020c4} datasets. For commonsense reasoning tasks, we use six zero-shot evaluation tasks, including ARC-Challenge, ARC-Easy~\citep{clark2018arc}, HellaSwag~\citep{zellers2019hellaswag}, LAMBADA~\citep{paperno2016lambada}, PIQA~\citep{bisk2020piqa}, and WinoGrande~\citep{sakaguchi2021winogrande}. 
+% \bai{\sout{Additionally, we evaluate multi-turn conversation ability on LLaMA-3.1-8B-Instruct using MT-Bench, with GPT-4o as the evaluator.}} 
+We compare \name\ against popular INT4 post-training quantization methods, including SmoothQuant~\citep{xiao2023smoothquant}, OmniQuant~\citep{shao2023omniquant}, AffineQuant~\citep{ma2024affinequant}, QUIK-4B~\citep{ashkboos2023towards}, and two recent state-of-the-art methods QuaRot~\citep{ashkboos2024quarot} and SpinQuant~\citep{liu2024spinquant}. 
+% We reproduce SmoothQuant with per-channel weight quantization and per-token activation quantization for fair comparisons. 
+
+\vspace{-1ex}
+\paragraph{Implementation Details.}
+We implement \name\ based on Huggingface~\citep{wolf2019huggingface} and PyTorch~\citep{paszke2019pytorch}. We adopt the AdamW optimizer with an initial learning rate of 5e-3 and employ a cosine annealing learning rate decay schedule. The learning rate for clipping thresholds is 5e-2. \name\ is trained for 15 epochs on a calibration set comprising 128 sentences from WikiText-2, each sampled with 2048 tokens. The batch size is set to 4. The default calibration procedure costs approximately 26GB of GPU memory and about 0.9 hours for LLaMA-3-8B on a single GPU. \name\ is robust to initialization, and we employ random affine transformation matrices as the starting point. Further details about implementation and calibration time are provided in Appendix~\ref{apdx:inverse}. 
+
+\vspace{-1ex}
+\paragraph{Quantization.}
+We adopt per-channel and per-token symmetric quantization for weights and activations, respectively. 
+For fair comparisons with QuaRot and SpinQuant, we employ both round-to-nearest~(RTN) and GPTQ as the weight quantizer, where GPTQ uses the same calibration data for both closed-form weight updates and training. Nonetheless, our empirical results suggest that \name\ with RTN is sufficient to be competitive. 
+\name\ can be also used for KV cache quantization, where group-wise asymmetric quantization with the size of 128 is applied. This matches the head dimension of LLaMA, as suggested in previous studies~\citep{zhao2024atom, ashkboos2024quarot}, to leverage the memory-bound characteristics of self-attention.
+
+% By default, \name\ employs round-to-nearest~(RTN) as the weight quantizer. For a fair comparison with QuaRot and SpinQuant, we also report weight quantization using GPTQ, which uses the same calibration data for both closed-form weight updates and training.
+
+
+
+\input{tables/qa}
+
+\subsection{Main Results}
+\label{main_results}
+
+% We provide the main experimental results below, while more results and discussions can be found in Appendix~\ref{apdx:add_exps} due to the limited space. 
+% For instance, Such as the PPL and QA accuracy of LLaMA-3.1-8B-Instruct model, results of KV cache Quantization, the performances at W3A3KV3, and the ablation studies of calibration data and clipping. 
+
+\vspace{-1ex}
+\paragraph{Results on Language Generation Tasks.}  
+Table~\ref{tab:wikitext-ppl} presents the PPL results for \name\ with and without the GPTQ weight quantizer on the WikiText-2 and C4 datasets. As can be seen, \name\ with RTN weight quantizer consistently outperforms previous SOTA quantization methods across all major benchmarks. For the LLaMA-2-70B model, \name\ achieves a PPL score just 0.23 higher than the FP16 baseline, underscoring the effectiveness of our approach. For LLaMA-3-8B, \name\ reduces the PPL from 7.39 (SpinQuant) to 6.98, narrowing the gap with the FP16 baseline to 0.84. Notably, \name\ with RTN exhibits performance comparable to those with GPTQ but takes significantly less calibration time. This is particularly helpful in reducing the time consumption to deploy \name\ in practice. These results highlight the efficacy of our proposed learnable transformations in enhancing flatness and mitigating the impact of outliers in both weights and activations, thereby establishing a new SOTA in low-bit LLM quantization.
+
+
+\paragraph{Results on Zero-shot QA Tasks.} 
+We extend our evaluation to six zero-shot commonsense QA tasks, as shown in Table~\ref{tab:qa}. For a fair comparison, we reproduce QuaRot~\footnote{\url{https://github.com/spcl/QuaRot}} and SpinQuant~\footnote{\url{https://github.com/facebookresearch/SpinQuant}} with their official implementations and released checkpoints, evaluating all methods with the same version of lm-eval-harness framework~\citep{gao2021framework}. As can be seen, \name\ significantly narrows the performance gap between quantized models and the FP16 baseline.
+% \bai{add a new description here for results in Table 2.}
+% \bai{\sout{Specifically, for larger models such as LLaMA-2-70B, the accuracy loss of \name\ is only 0.43\%, which is amazing with such a low bit quantization setting.}}
+Specifically, while the LLaMA-3 models are shown to be challenging for quantization~\citep{huang2024good}, \name\ perform well with an accuracy loss of 2.00\% for LLaMA-3-8B and 0.94\% for LLaMA-3-70B. Notably, while QuaRot with RTN largely lags behind QuaRot with GPTQ by an average accuracy gap over 4\%, \name\ with RTN can already obtain comparable results to GPTQ. 
+% These results particularly highlight the ability of \name\ to simultaneously mitigate outliers in both model weights and activations. 
+
+Due to limited space, we leave more experimental results in Appendix~\ref{apdx:add_exps}, such as exploration to other quantization settings in Appendix~\ref{apdx:quantization_settings}, results on more LLM architectures in Appendix~\ref{apdx:other_llms}, and MT-bench evaluations in Appendix~\ref{apdx:mt-bench}.
+
+
+% \input{tables/mt_bench}
+% \vspace{-2ex}
+% \paragraph{Results on MT-Bench.}
+% We evaluate \name\ on MT-Bench with LLaMA-3.1-8B-Instruct model in Table~\ref{tab:mt-bench}. While \name\ trails behind the FP16 baseline in coding and STEM, it consistently outperforms QuaRot with GPTQ across all categories, narrowing the gap between the quantized model and the FP16 baseline. Notably, for math problems, \name\ matches the FP16 baseline's score, exceeding QuaRot by 1.9 points. More evaluations are provided in Appendix~\ref{apdx:llama-8-instruct}. 
+
+\vspace{-1ex}
+\subsection{Inference Latency}
+\label{sec:latency_analysis}
+
+All experiments of inference latency below are conducted on the RTX3090 GPU. More details of the overall computational FLOPs, kernel profiling, and speedup gains are available in Appendix~\ref{appendix:latency}. 
+
+% \name\ introduces five online transformations (i.e., $\{\m P_a, \m P_o, \m P_h, \m P_{ug}, \m P_d\}$) on activations in each Transformer layer to suppress outliers. While these transformations significantly enhance accuracy, they do add some inference overhead compared to naive W4A4 quantization. In this section, we analyze their impact on inference latency. 
+
+\input{figures/speedup/prefill_decode}
+\input{figures/speedup/decomposed_size}
+
+\vspace{-1ex}
+\paragraph{End-to-end Speedup.}
+Figure~\ref{fig:prefill_decode_speedup} shows the prefill and decoding speedup of \name\ across different batch sizes, with 2048 and 256 tokens for prefill and decoding, respectively. 
+% Results of more batch sizes are presented in Figure~\ref{fig:speedup-prefill}-\ref{fig:speedup-decode}.
+It can be found that even without kernel fusion, \name\ acheives comparable speed-up with QuaRot, thanks to the Kronecker product of two lightweight matrices. With kernel fusion, \name\ can achieve up to 2.30x speedup for prefill and 1.76x speedup for decoding under the batch size of 64, which is apparently faster than QuaRot~\citep{ashkboos2024quarot}.
+% thanks to the Kronecker decomposition and efficient kernel design. 
+Although there is still a minor gap compared to the vanilla INT4 quantization, it significantly enhances accuracy and facilitates the deployment of INT4 LLMs in real-world applications. 
+% With the fusion kernel, we achieve the best practices in W4A4 quantization for LLMs, offering both accuracy improvements and practical speedup.
+
+\vspace{-1.5ex}
+\paragraph{Kronecker Product: Sizes and Perplexities.} In Figure~\ref{fig:speedup-decomposed_size}, we examine the impact of different decomposed matrix sizes in Equation~\ref{eq:kronecker} on model performance and speedup. As shown, the varying sizes of matrices for the Kronecker product significantly affect speedup. However, they have limited impact on the perplexity of generated text. The speedup peaks when $\m P_1$ and $\m P_2$ are of equal size (i.e., $n_1=n_2=\sqrt{n}=64$), as predicted by our theoretical analysis in Section~\ref{sec:efficient_trans}. When $n_2$ exceeds 64, the speedup quickly decreases due to irregular memory access patterns for activations. These results further demonstrate \name's effectiveness in minimizing inference overhead while maintaining quantization accuracy with the Kronecker product.
+% through matrix decomposition.
+
+
+\vspace{-2ex}
+\paragraph{Overhead of Each Online Transformation.}
+We now investigate the impact of the five online transformations (i.e., $\{\m P_a, \m P_o, \m P_h, \m P_{ug}, \m P_d\}$) in \name\ on the overall speedup, as shown in Figure~\ref{fig:speedup-online_trans}. 
+Even with five per-layer transformations, \name\ results in a minimal 0.07x end-to-end slowdown, significantly outperforming QuaRot's 0.26x with just three Hadamard transformations. Specifically, \name's $\m P_d$ causes a 0.04x slowdown due to large FFN intermediate sizes, compared with QuaRot's 0.17x. Meanwhile, $\m P_o$ results in a 0.01x slowdown, versus QuaRot's 0.1x. The rest transformations (i.e., $\m P_a$ and $\m P_{ug}$) have an insignificant impact of less than 0.01x. 
+Finally, it can be found that even without kernel fusion, the additional transformations in \name\ is still on par with QuaRot, thanks to the Kronecker product of two lightweight matrices. 
+\vspace{-1ex}
+
+\input{figures/flatness_mse/flatness}
+
+\subsection{Discussions}
+\label{exp:discussion}
+\input{tables/ablation_main}
+\vspace{-1ex}
+\paragraph{Ablation Study.} 
+We conduct ablation studies for \name\ focusing on its main components: 1) learnable transformation (LT); 2) per-channel scaling (PS); and 3) learnable clipping thresholds (LCT).  Starting from RTN as a baseline, we evaluate the impact of each component on perplexity and the average accuracy on zero-shot QA tasks based on LLaMA-3-8B. As shown in Table~\ref{tab:ab_main}, enabling LT significantly enhances the accuracy of the quantized model, reducing PPL from 1266.60 to 8.50 on WikiText-2. This shows LT is capable of adaptively flattening the distribution of weights and activations.
+Additionally, incorporating PS and LCT further improves PPL by 0.55 and 0.84, respectively, demonstrating the necessity of each component to enhance the performance. Due to space limitation, we leave the more comprehensive ablation in Appendix~\ref{apdx:complete_ablation}.
+\vspace{-1ex}
+
+% \syx{TODO: somehow mention weight-only results here. }
+% , ultimately resulting in a robust quantization strategy.
+
+
+% \input{tables/weight_only}
+% \vspace{-1ex}
+% \paragraph{Other Quantization Schemes.}
+% \label{sec:weight_only}
+% Although the main results above focus mostly on weight-activation quantization, \name\ can be easily applied to other quantization schemes. The results of weight-only quantization against several state-of-the-art baselines are presented in Table~\ref{tab:weight_only}. \name\ again obtains leading accuracy compared with leading baselines. For additional results on KV cache quantization and extreme low-bit quantization, please refer to Appendix~\ref{apdx:kvcache}.
+
+% Notably, our framework maintains comparable accuracy whether employing GPTQ or relying solely on RTN for weight quantization. 
+
+% \vspace{-3ex}
+
+
+
+% \begin{figure}[ht]
+% \centering
+
+
+% \includegraphics[width=0.95\linewidth]{figures/legends/legends_flatness.pdf}
+% \subfloat[$7^{\textrm{th}}$ Transformer block.]{
+%         \includegraphics[width=0.48\linewidth]{figures/flatness_mse/layer7.pdf}
+%     }
+% \subfloat[$15^{\textrm{th}}$ Transformer block.]{
+%         \includegraphics[width=0.48\linewidth]{figures/flatness_mse/layer15.pdf}
+%     }
+% \vspace{-1ex}
+% \caption{Minimizing the MSE of \name\ simultaneously improves the flatness of weights and activations at different Transformer blocks of LLaMA-3-8B. 
+% % Flatness is calculated as the total flatness of all weights and activations within a Transformer block.
+% }
+% \vspace{-1ex}
+% \label{fig:flatness-mse-main}
+% \end{figure}
+
+\vspace{-1ex}
+\paragraph{\name\ Leads to Flatness.}
+\label{leading2flatness}
+To further analyze how \name\ promotes flatness, we quantitatively evaluate the flatness of weights and activations by analyzing their channel-wise magnitude distributions. Specifically, each distribution is represented as a one-dimensional vector \( \mathbf{d} \), as illustrated in Figure~\ref{fig:channel_magnitude}. We measure flatness with the mean squared error (MSE) between the observed distribution \( \mathbf{d} \) and an idealized perfectly flat distribution \( \mathbf{d}' \). The flat distribution \( \mathbf{d}' \) is defined such that all channels possess equal magnitudes and the same \( \ell_2 \) norm as \( \mathbf{d} \), i.e.,  $\mathbf{d}' = \frac{\|\mathbf{d}\|_2}{\sqrt{N}} \cdot \mathbf{1}_N$, where \( N \) is the number of channels and \( \mathbf{1}_N \) is an \( N \)-dimensional vector with all entries equal to one. 
+The Euclidean distance $\|\m d - \m d^{'}\|_2$ thus serves as our flatness metric, where smaller values indicate distributions closer to uniformity across all channels. 
+In Figure~\ref{fig:flatness-mse}, we visualize the evolution of flatness and the training objective (Equation~\ref{eq:loss}) across different Transformer blocks of LLaMA-3-8B during training. With the decreasing training loss, the  channel distributions become increasingly flat. 
+This indicates that \name\ learns better transformations to obtain a flatter distribution which ultimately contributes to smaller quantization error, i.e., flatness matters for LLM quantization. 
+
+
+Due to space constraints, we provide additional experiments and discussions in Appendix~\ref{apdx:more_discussion}, including the impact of calibration data, the effect of learnable clipping and mixed-precision schemes. 
+We also analyze inference memory consumption in Appendix~\ref{appendix:memory}. 
+Additional visualizations of flatness and quantization error landscapes are provided in Appendix~\ref{apdx:channel_magnitude} and~\ref{apdx:mse_surface}, respectively.
+
+% the LLaMA-3.1-8B-Instruct model's PPL and QA accuracy

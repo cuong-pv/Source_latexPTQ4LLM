@@ -1,0 +1,27 @@
+\section{Quantifying the Impact of Parameters on Model Performance}
+\label{sec:measure}
+
+The impact of parameters on model performance is quantified by the increase of the training loss when perturbing the parameter weight, which is widely used in post-training quantization approaches~\cite{lecun1989optimal,hassibi1993optimal,frantar2023gptq}. We adopt a second-order Taylor approximation of the training loss w.r.t. parameter perturbation. Given a parameter $w_i$ and a small perturbation $\Delta$ applied to it, such that $w_i \leftarrow w_i + \Delta$, the change in the training loss can be expressed as:
+\begin{equation}
+\mathbf{L}(w_i+\Delta) - \mathbf{L}(w_i) = g_i\Delta+\frac{1}{2} \mathbf{H}_{ii} \Delta^2 + O(\Delta^2)
+\end{equation}
+where $g_i=\mathbb{E}[\frac{\partial L}{\partial w_i}]$ represents the expected gradient of the loss with respect to $w_i$, and $\mathbf{H}_{ii}=\mathbb{E}[\frac{\partial^2 L}{\partial w_i^2}]$ denotes the $i$-th value of the Hessian matrix of the loss. Since the target model is a well-converged model, we can assume that $g_i \approx 0$, simplifying the expression to:
+\begin{equation}
+    \mathbf{L}(w_i+\Delta) - \mathbf{L}(w_i) \approx \frac{1}{2}\mathbf{H}_{ii} \Delta^2
+\end{equation}
+\iffalse
+The quantization operation can be represented as $w_i +\Delta = quant(w_i)$, where $quant(\cdot)$ denotes the quantization function. Substituting this into the above expression yields:
+\begin{equation}
+\mathbf{L}(w_i+\Delta) - \mathbf{L}(w_i) \approx \frac{1}{2}(quant(w_i)-w_i)^T \mathbf{H}_i (quant(w_i)-w_i)    
+\end{equation}
+\fi
+
+Therefore, $\mathbf{H}_{ii}$ quantify the impact of quantization-induced perturbations on the model's training loss. Parameters with larger values of $\mathbf{H}_{ii}$ exhibit higher sensitivity to quantization and require careful treatment to maintain model performance. We denote $\mathbf{H}_{ii}$ as the impact of $w_i$.
+
+{\bf Efficient Computation}
+Computing $\mathbf{H}_{ii}$ of the diagonal of Hessian matrix for each parameter is computationally expensive, particularly for large-scale models. To overcome this challenge, we propose an efficient approximation using the Fisher Information Matrix ($\mathbf{F}$). Since $\mathbf{H}$ is the Hessian matrix of a negative log-likelihood loss, $\mathbf{H}$ is equal to Fisher information matrix~\cite{li2020brecq}. For the diagonal of the Hessian matrix, we have:
+% , defined as the expected outer product of the gradients:
+\begin{equation}
+ \mathbf{H}_{ii} = \mathbf{F}_{ii} = \mathbb{E}[g_i ^2]   
+\end{equation}
+% The diagonal of the FIM serves as an approximation to the diagonal of the Hessian matrix, allowing for efficient estimation of the impact of parameter perturbations. Modern deep learning frameworks enable the computation of the FIM with minimal overhead during the training process. 

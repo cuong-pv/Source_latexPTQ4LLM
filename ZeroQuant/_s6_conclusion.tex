@@ -1,0 +1,9 @@
+\section{Conclusions}
+\label{sec:conclusions}
+
+With the rapid growth of large model sizes, we have reach a point to consider how to serve those models in practice. 
+Although several works demonstrate that post-training quantization can be applied to \bert models, to the best of our knowledge, there have been no existing works on (1) billion-scale \gpt-style models, (2) ultra-low precision post-training quantization, and (3) end-to-end solution of how to efficiently serve the quantized model online. 
+In this work, we offer fine-grained compression schemes for both weight and activations to enable INT8 quantization for up to 20B-scale models (\gptneox). 
+We also offer a novel affordable layer-by-layer knowledge distillation for ultra-low precision quantization, which leads to 3x model size reduction compared to FP16 model while achieving minimal accuracy degradation. 
+Furthermore, we provide a system backend support and show up to 5.19x speedup on \bert models and 5.2x better efficiency on \gptneox.
+

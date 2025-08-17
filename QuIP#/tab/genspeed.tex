@@ -1,0 +1,28 @@
+\begin{table}[]
+\centering
+\caption{\qss generation throughput on a NVIDIA RTX 4090 using the \textit{FlashAttention} library's Llama implementation. \qss achieves $>50\%$ peak memory bandwidth (1TB/s) during generation and admits fast inference.}
+\label{tab:genspeed}
+\small\sc
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+Model & \begin{tabular}[c]{@{}c@{}}2 Bit\\ tok/s\end{tabular} & \begin{tabular}[c]{@{}c@{}}2 Bit \%\\ Mem BW\end{tabular} & \begin{tabular}[c]{@{}c@{}}4 Bit\\ tok/s\end{tabular} & \begin{tabular}[c]{@{}c@{}}4 Bit \%\\ Mem BW\end{tabular} \\ \midrule
+2-7B                                                         & 170.50                                                & 29.60\%                                                   & 117.73                                                & 40.87\%                                                   \\
+2-13B                                                        & 104.83                                                & 33.80\%                                                   & 71.09                                                 & 45.84\%                                                   \\
+1-30B                                                        & 51.60                                                 & 38.39\%                                                   & 32.50                                                 & 48.36\%                                                   \\
+2-70B                                                        & 32.74                                                 & 56.84\%                                                   & OOM                                                   & OOM                                                       \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[]
+\centering
+\caption{\qss vs AQLM and FP16 generation throughput on a NVIDIA RTX 4090 using the \textit{HuggingFace} library's Llama implementation. Unlike AQLM, whose codebook is too large to fit in L1 cache, \qss achieves significant speedups over FP16.}
+\label{tab:genspeedaqlm}
+\small\sc
+\begin{tabular}{@{}ccc@{}}
+\toprule
+Method       & 2-7B       & 2-70B \\ \midrule
+FP16         & 33.1 tok/s & OOM    \\
+AQLM 2 Bit   & 20.6       & 8.27  \\
+QuIP\# 2 Bit & 106.3      & 25.9  \\ \bottomrule
+\end{tabular}
+\end{table}

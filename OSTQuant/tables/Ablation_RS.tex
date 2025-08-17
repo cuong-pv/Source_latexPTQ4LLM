@@ -1,0 +1,18 @@
+\begin{table}[htb]
+    \vspace{-2mm}
+    \centering
+    \caption{Ablation study on the impact of different transformation matrices on Wiki PPL and zero-shot$^9$ score for LLaMA-2 7B under W4A4KV4 quantization.}
+    \vspace{-4mm}
+    \label{Ablation RS}
+    \resizebox{\textwidth}{!}{
+    \begin{tabular}{lccccccccc}
+        \toprule
+        \textbf{Metric} & \textbf{Baseline} & \textbf{$+\bm{R}_{res}$} & \textbf{$+\bm{S}_{res}$} & \textbf{$+\bm{R}_{dn}$} & \textbf{$+\bm{S}_{u|d}$} & \textbf{$+\bm{R}_{qk}$} & \textbf{$+\bm{S}_{qk}$} & \textbf{$+\bm{R}_{ov}$} & \textbf{$+\bm{S}_{ov}$} \\
+        \midrule
+        Wiki PPL            & nan   & 9.70    & 9.46  & 6.16  & 6.00  & 5.92  & 5.92  & 5.94  & \textbf{5.91} \\
+        Zero-shot$^{9}$    & 33.51 & 54.33  & 53.74  & 61.75  & 61.79  & 62.35  & 62.56  & 63.11  & \textbf{63.18} \\
+        \bottomrule
+    \end{tabular}}
+    \label{tab:ablation_transformation_matrices_transposed}
+    \vspace{-4mm}
+\end{table}

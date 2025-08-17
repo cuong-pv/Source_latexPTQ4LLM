@@ -1,0 +1,17 @@
+%!TeX root = paper.tex
+
+\begin{figure}[t]
+  \centering
+\includegraphics[width=0.95\textwidth]{sensi-qnt-mtd.pdf}
+\caption[Relationship between quantization method, dataset and layer-wise sensitivity]{
+  This figure demonstrates the relationship between quantization methods (HQQ,
+  RTN, BnB), datasets (WikiText2, C4 pileval, BoS) and layer-wise
+  sensitivity. The distinct shapes of sensitivity curves for Llama-2-7B and
+  Llama-3-8B models indicate the sensitivity property is model dependent. Meanwhile,
+  the near identical patterns across calibration datasets and quantization
+  methods show that layer-wise sensitivity to quantization error is independent of
+  calibration datasets and quantization methods. For optimal clarity, the figure
+  is best viewed in color and with zoom.
+}
+\label{fig:sensi-ds-meth}
+\end{figure}

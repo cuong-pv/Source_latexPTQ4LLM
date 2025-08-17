@@ -1,0 +1,61 @@
+\section{Experiments}
+\label{sec:experiments}
+We conduct experiments on the LLaMA-2~\citep{touvron2023llama} models (7B/13B/70B), LLaMA-3~\citep{llama3modelcard} models (1B/3B/8B) and Mistral~\citep{jiang2023mistral} 7B model. Our evaluation of the proposed $\ours$ was carried out on eight zero-shot commonsense reasoning tasks. These tasks include BoolQ~\citep{clark2019boolq}, PIQA~\citep{bisk2020piqa}, SIQA~\citep{sap2019siqa}, HellaSwag~\citep{zellers2019hellaswag}, WinoGrande~\citep{sakaguchi2021winogrande}, ARC-easy and ARC-challenge~\citep{clark2018arc}, and OBQA~\citep{mihaylov2018obqa}. Additionally, we also report the perplexity score on WikiText2 testset~\citep{merity2016wiki2} for our evaluation.
+
+\subsection{Experimental settings}
+We employ \textit{Cayley SGD}~\citep{li2020efficient} to optimize the rotation matrix, $R_1$ and $R_2$, both initialized as a random Hadamard matrix, while maintaining all network weights constant. $R_1$ is the residual rotation, shaped as ($D_{token}, D_{token}$). $R_2$ is head-wise rotation in each attention block, shaped as ($D_{head}, D_{head}$) and is separately learned in each layer. The learning rate starts at 1.5 and linearly decays to 0. We utilize 800 samples from WikiText-2 to optimize rotation for 100 iterations. It takes only $\sim$ 13 / 18 / 30 minutes for LLaMA-3 1B / 3B / 8B, respectively, and $\sim$ 25 / 30 minutes for LLaMA-2 7B / 13B, respectively. For LLaMA-2 70B, it takes $\sim$ 3.5 hours and for Mistral-7B it takes $\sim$ 16 minutes. 
+
+In the main results, we optimize the rotation with respect to the activation quantized network, where the weights remain 16-bit. After rotation is learned, we apply GPTQ on the rotated weights \citep{frantar2022gptq}, for which we adhere to the standard GPTQ settings by using 128 samples from WikiText-2 with a sequence length of 2048 as the calibration set for GPTQ quantization. In the main table, we present the results of $\ours{}$ with GPTQ, and in the ablation study, while we also show the results of employing simple round-to-nearest (RTN) quantization in the ablation study.
+
+
+\subsection{Main results}
+\input{tables/main_table}
+We present two rotation schemes $\ourse{}$ and $\oursh{}$ to accommodate different scenarios. In Table~\ref{tab:main}, we use seven models and four most commonly used bit-width settings to provide a guideline on which rotation scheme should be chosen in practice. 
+
+Recap $\ourse{}$ uses learned rotation $\rotm_1$ and $\rotm_2$ only, which can be merged into corresponding model weights during inference time after the rotation is learned. Using $\ourse{}$ only needs to replace the original model weights with the rotated model weights, necessitating no modification to the forward pass nor any additional kernel support. While $\oursh{}$ comprises both learned rotations ($\rotm_1$, $\rotm_2$) and the online Hadamard rotations ($\rotm_3$, $\rotm_4$). During inference time, $\rotm_3$ and $\rotm_4$ can be computed with fast Hadamard kernel~\citep{tseng2024quip} and we show in Sec.~\ref{sec:speed}, the online Hadamard rotation only introduces $\sim$8\% of the network latency overhead.
+
+As shown in Table~\ref{tab:main}, in the scenarios where weights are quantized to 4-bit and activations are quantized to 8-bit, using $\ourse{}$ can readily achieve good performance. For example, $\ourse{}$ enhances the 4-8-8 quantized Mistral 7B by 10.5 points. In llama3-8B, $\ourse{}$ achieves more than 4.1 point improvements compared to GPTQ~\citep{frantar2022gptq} on 4-8-16 setting, and leaving the gap to full-precision network to only 1.0 point. In these settings with activations not extremely quantized, using $\ourse{}$ is a viable solution, and adding additional online Hadamard rotation yields marginal benefit. 
+
+In contrast, when activations are quantized to 4 bits, the accuracy drops significantly and most previous methods fail to produce meaningful results. $\ourse{}$ bridge the gap by up to 20 points. In 4-4-4 quantized LLaMA-2 models, $\ourse{}$ significantly surpasses LLM-QAT~\citep{liu2023llmqat}, by 11.1 points on 7B model and outperforms SmoothQuant~\citep{xiao2023smoothquant} by 20.2 on the 13B model, thereby reducing the gap to the corresponding full-precision network from 22.0 / 27.8 points to 10.9 / 7.6 points respectively. Still, the gap to the full-precision network is non-negligible. In this scenario, $\oursh{}$ can further improve the accuracy by more than 5 points and close the gap to the respective FP network to 2-4 points. In 4-4-4 quantized LLaMA-2 7B/13B/70B models, $\oursh{}$ leaves only a 2.9/1.4/1.7 accuracy gap to the corresponding full-precision network, significantly surpassing the previous SoTA methods by 19.1/16.4/15.3 points, respectively.
+
+In addition, compared to the state-of-the-art weight-only quantization methods, OmniQuant~\citep{shao2023omniquant}, AWQ~\citep{lin2023awq} and QuIP\#~\citep{tseng2024quip}, $\ours{}$ achieves similar evaluation perplexity on Wiki dataset with 4-bit weights and 8-bit activations, and without using advance vector quantization technique. These results show $\ours{}$ is suitable for various scenarios and achieves state-of-the-art performance.
+
+\subsection{Ablation studies}
+\vspace{-0.5em}
+\subsubsection{Learned rotation vs random rotation}
+\input{tables/2.6_random_vs_learned}
+
+In Table~\ref{tab:random_vs_learned}, we contrast the use of random Hadamard rotations with $\ours{}$'s optimized rotations. Employing learned rotations, whether under $\rotm_{1,2}$ settings or $\rotm_{1,2,3,4}$ settings, consistently enhances accuracy across various models and bit-width configurations. Notably, in the quantization of Mistral-7B, \oursh{} secures an improvement exceeding 15.7 points over using random Hadamard rotations. Given that rotation optimization incurs a minimal time cost (only 30 minutes for smaller models and up to 3.5 hours for a 70B model) we advocate for the adoption of optimized rotations for precise quantization of LLMs.
+
+\subsubsection{Compatibility with GPTQ}
+\input{tables/2.5_gptq_w16_cayely}
+In the context where both weights and activations are quantized, we observed that the learned rotations tend to adapt effectively to both weight and activation quantization. Given that GPTQ significantly helps mitigate the errors due to weight quantization, but leaves activation quantization untouched, we elect to optimize the rotation matrices with respect to a network where only activations are quantized. This approach allows the rotation to more efficiently manage the activation quantization error while leaving the weight quantization error to be addressed by GPTQ. As shown in Table~\ref{tab:gptq_cayley}, this modification resulted in superior performance in both W4A4 and W4A4KV4 settings in the LLaMA-2 7B model, which is the configuration we choose to utilize throughout the rest of this paper.
+
+
+\subsubsection{Rotation type}
+\label{sec:rotation_type}
+\input{tables/2.3_ablation_fp_vs_hadamard}
+In Table~\ref{tab:had_vs_fp}, we evaluate the impact of random orthogonal floating-point rotation matrices and random Hadamard matrices on quantization accuracy, utilizing round-to-nearest quantization for our analysis. Prior to optimization, the Hadamard matrices yield a better-quantized network performance compared to floating-point rotation matrices.
+However, after optimization, the initial choice of rotation, whether floating-point or Hadamard, becomes less significant. This is likely due to the loss-aware rotation optimization's ability to locate an optimal local minima that effectively minimizes quantization error, thereby enhancing robustness to varying types of rotation initialization.
+
+
+\subsubsection{Comparison with QuaRot}
+\input{tables/2.7_compare_to_quarot}
+Compared to QuaRot~\citep{ashkboos2024quarot}, which exhibits significant accuracy variances in quantized networks—experiencing drops of 28.1 and 33.2 points when quantizing a 70B model with round-to-nearest methods to W4A4 and W4A4KV4—this degradation stems from inherent noise in using random rotation matrix that introduce high variance and compromise robustness. In contrast, $\oursh{}$ consistently maintains high accuracy across various configurations, achieving improvements of 2.0 to 28.6 points over QuaRot (Table~\ref{tab:quarot}), while utilizing fewer online Hadamard matrices (two per block in $\oursh{}$ versus four per block in QuaRot).
+
+Furthermore, the integration of $\rotm_2$ in \ours{} effectively reduces in-block outliers, thereby enabling \ourse{} to deliver optimal performance in W4A8 settings. \ourse{} can be achieved by simply substituting the model weights with rotated weights, making it a more straightforward and efficient approach compared to QuaRot, which requires modifying the model architecture and special kernel support.
+
+\subsection{Illustrative analysis of the rotation efficacy}
+\input{figures/21_understanding}
+The rationale behind rotating network weights and activations can be elucidated through a straightforward example. Consider an activation ($X$) represented as a 2D vector, where one entry $x_1$ consistently receives higher magnitude activations than $x_2$ (as depicted in Figure~\ref{fig:understanding}(a)). Quantizing these components together typically results in a quantization range dominated by $x_1$, thereby compromising the precision for $x_2$.
+
+From an information entropy standpoint, expanding each axis to fully utilize the available quantization range maximizes the representational capacity of each axis. Thus, matrix rotation emerges as an intuitive solution. In a 2D scenario, rotating the axis by 45° equalizes the value representation range across axes (illustrated in Figure~\ref{fig:understanding}(b)). Assuming the network as a black box without knowledge of the exact activation distribution, uniformly rotating all axes by the maximal degree (45° in 2D) can optimize distribution evenness across each axis, partially explaining why Hadamard rotation often outperforms random rotation matrices.
+
+Taking this further, if the activation distribution is known, treating the network as a white box during quantization allows for the identification of more optimal rotations than Hadamard. For instance, in a 3D scenario depicted in Figure~\ref{fig:understanding}(c-d), where $x_1$'s magnitude is four times that of $x_2$ and $x_3$, rotating the distribution by 45° along $x_3$ and $x_2$ redistributes the maximum values from $[2, 0.5, 0.5]$ to $[1, 1, 1.414]$. However, even more optimal rotation strategies may exist, and learning the rotation can help pinpoint the most effective rotation for a given distribution.
+
+This opens up intriguing research avenues, such as determining if, given an activation distribution with known outlier axes and magnitudes, a closed-form solution for the optimal rotation matrix that evenly distributes magnitude across different axes can be derived. Additionally, it raises the question of whether this theoretically calculated rotation yields the best quantization performance. We leave this question to future research.
+ 
+\subsection{Speed measurement}
+\label{sec:speed}
+\input{tables/2.8_speed_test}
+We conduct an end-to-end speed measurement of the LLaMA-3 8B model with W16A16 and W4A8 configurations on a MacBook M1 Pro CPU (OS version 14.5). The results in Table~\ref{tab:speed} demonstrate that 4-bit quantization yields a $\sim$3$\times$ speedup compared to the 16-bit model. Comparing $\oursh{}$ to $\ourse{}$, online Hadamard processing introduced a modest 8\% increase in latency. Therefore, it is a trade-off between using $\ourse{}$ without online Hadamard for its simpleness or using $\oursh{}$ with online Hadamard rotations for higher accuracy in lower-bit activation quantization. Detailed GPU latency results are provided in the Appendix.

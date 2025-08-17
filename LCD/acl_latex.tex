@@ -1,0 +1,942 @@
+% This must be in the first 5 lines to tell arXiv to use pdfLaTeX, which is strongly recommended.
+\pdfoutput=1
+% In particular, the hyperref package requires pdfLaTeX in order to break URLs across lines.
+
+\documentclass[11pt]{article}
+
+% Change "review" to "final" to generate the final (sometimes called camera-ready) version.
+% Change to "preprint" to generate a non-anonymous version with page numbers.
+\usepackage[preprint]{acl}
+
+% Standard package includes
+\usepackage{times}
+\usepackage{latexsym}
+
+% For proper rendering and hyphenation of words containing Latin characters (including in bib files)
+\usepackage[T1]{fontenc}
+% For Vietnamese characters
+% \usepackage[T5]{fontenc}
+% See https://www.latex-project.org/help/documentation/encguide.pdf for other character sets
+
+% This assumes your files are encoded as UTF8
+\usepackage[utf8]{inputenc}
+
+% This is not strictly necessary, and may be commented out,
+% but it will improve the layout of the manuscript,
+% and will typically save some space.
+\usepackage{microtype}
+
+% This is also not strictly necessary, and may be commented out.
+% However, it will improve the aesthetics of text in
+% the typewriter font.
+\usepackage{inconsolata}
+
+%Including images in your LaTeX document requires adding
+%additional package(s)
+\usepackage{graphicx}
+\usepackage{booktabs} % for professional tables
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{tabularx} 
+\usepackage{siunitx}
+%\usepackage[table,xcdraw]{xcolor}
+\usepackage{subcaption}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{amsthm}
+
+\usepackage{algorithm}
+\usepackage{algorithmic}
+
+\usepackage{enumitem}
+
+\captionsetup[figure]{font=small, labelfont=bf}
+
+
+
+% If the title and author information does not fit in the area allocated, uncomment the following
+%
+%\setlength\titlebox{<dim>}
+%
+% and set <dim> to something 5cm or larger.
+
+\title{LCD: Advancing Extreme Low-Bit Clustering\\ for Large Language Models via Knowledge Distillation}
+
+% Author information can be set in various styles:
+% For several authors from the same institution:
+% \author{Author 1 \and ... \and Author n \\
+%         Address line \\ ... \\ Address line}
+% if the names do not fit well on one line use
+%         Author 1 \\ {\bf Author 2} \\ ... \\ {\bf Author n} \\
+% For authors from different institutions:
+% \author{Author 1 \\ Address line \\  ... \\ Address line
+%         \And  ... \And
+%         Author n \\ Address line \\ ... \\ Address line}
+% To start a separate ``row'' of authors use \AND, as in
+% \author{Author 1 \\ Address line \\  ... \\ Address line
+%         \AND
+%         Author 2 \\ Address line \\ ... \\ Address line \And
+%         Author 3 \\ Address line \\ ... \\ Address line}
+
+
+\author{Fangxin Liu$^{1,2}$, Ning Yang$^{1,2}$, Junping Zhao$^{3}$, Tao Yang$^{4}$, Haibing Guan$^{1}$ and Li Jiang*$^{1,2}$\\
+1.Shanghai Jiao Tong University \quad  2. Shanghai Qi Zhi Institute\\
+3.Alibaba Group \quad 4.Huawei Technologies Ltd.\\
+\texttt{\{liufangxin, yn937391832, ljiang\_cs\}@sjtu.edu.cn}
+}
+
+
+%\author{
+%  \textbf{First Author\textsuperscript{1}},
+%  \textbf{Second Author\textsuperscript{1,2}},
+%  \textbf{Third T. Author\textsuperscript{1}},
+%  \textbf{Fourth Author\textsuperscript{1}},
+%\\
+%  \textbf{Fifth Author\textsuperscript{1,2}},
+%  \textbf{Sixth Author\textsuperscript{1}},
+%  \textbf{Seventh Author\textsuperscript{1}},
+%  \textbf{Eighth Author \textsuperscript{1,2,3,4}},
+%\\
+%  \textbf{Ninth Author\textsuperscript{1}},
+%  \textbf{Tenth Author\textsuperscript{1}},
+%  \textbf{Eleventh E. Author\textsuperscript{1,2,3,4,5}},
+%  \textbf{Twelfth Author\textsuperscript{1}},
+%\\
+%  \textbf{Thirteenth Author\textsuperscript{3}},
+%  \textbf{Fourteenth F. Author\textsuperscript{2,4}},
+%  \textbf{Fifteenth Author\textsuperscript{1}},
+%  \textbf{Sixteenth Author\textsuperscript{1}},
+%\\
+%  \textbf{Seventeenth S. Author\textsuperscript{4,5}},
+%  \textbf{Eighteenth Author\textsuperscript{3,4}},
+%  \textbf{Nineteenth N. Author\textsuperscript{2,5}},
+%  \textbf{Twentieth Author\textsuperscript{1}}
+%\\
+%\\
+%  \textsuperscript{1}Affiliation 1,
+%  \textsuperscript{2}Affiliation 2,
+%  \textsuperscript{3}Affiliation 3,
+%  \textsuperscript{4}Affiliation 4,
+%  \textsuperscript{5}Affiliation 5
+%\\
+%  \small{
+%    \textbf{Correspondence:} \href{mailto:email@domain}{email@domain}
+%  }
+%}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+Large language models (LLMs) have achieved significant progress in natural language processing but face challenges in deployment due to high memory and computational requirements. Weight quantization is a common approach to address these issues, yet achieving effective low-bit compression remains challenging.
+This paper presents LCD, which unifies the learning
+of clustering-based quantization within a knowledge distillation framework. Using carefully designed optimization techniques, LCD preserves LLM performance even at ultra-low bit widths of 2–3 bits. Additionally, LCD compresses activations through smoothing and accelerates inference with a LUT-based design. Experimental results show that LCD outperforms existing methods and delivers up to a $6.2\times$ speedup in inference. Notably, LCD is shown to be more cost-effective, making it a practical solution for real-world applications.
+\end{abstract}
+
+\section{Introduction}
+
+Large Language Models (LLMs) have demonstrated remarkable capabilities across diverse tasks. However, such escalating model size poses significant challenges in deployment, particularly on resource-constrained devices, due to the substantial memory footprint and computational requirements. 
+
+
+\begin{figure}[t!] 
+\vspace{-10pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{3pt}
+\centering
+\includegraphics[width=0.9 \linewidth]{figure/method-compare.pdf}
+% \vspace{-15pt}
+\caption{Comparison of different distillation methods: (a) Pruning-based: identify and prune unimportant weights; (b) Quantization-based: update weights and reduce bit width; (c) Cluster-based (ours): fine-tune centroid values and counts, enabling LUT instead of multiplication.
+}
+\label{fig:method-compare}
+\vspace{-10pt}
+\end{figure}
+
+
+Weight quantization has emerged as a popular strategy that effectively reduces the model size by representing floating-point numbers with fewer bits~\cite{gholami2022survey}. Recently, 8-bit and even 4-bit quantization techniques have been successfully applied to reduce memory usage and computational overhead while maintaining model performance~\cite{dettmers2023case, frantar2022gptq}. However, quantization lower than 4 bits significantly degrades the fidelity of model weights, leading to deteriorated model performance. To mitigate this decline, huge efforts have been taken for extreme compression of LLM weights. However, ensuring accuracy with extremely low-bit quantization remains a problem that has yet to be solved.
+
+
+Clustering~\cite{ahmed2020k} is a promising method for low-bit weight compression due to its ability to flexibly adjust the number of centroids, enabling better adaptation to the weight distribution compared to fixed bit-width quantization~\cite{lin2024awq}. While clustering can preserve model accuracy even at lower precision, it faces two challenges:
+\begin{itemize}
+\vspace{-5pt}
+    \item \textbf{Accuracy under extreme low-bit clustering:}
+Reducing the number of centroids introduces compression errors. Conventional clustering methods, such as k-means, lack effective techniques for optimizing centroid placement, which exacerbates errors as model sizes grow. This limitation constrains the achievable compression rate and impacts accuracy.
+    \item \textbf{Efficient inference with clustered weights:}
+Although clustering reduces weights to centroid values, these centroids are often stored and processed as high-bit floating-point numbers, limiting computational benefits. Using indices to represent centroids offers a potential solution, but the presence of outliers in the activations of LLMs makes compression challenging, making index-based representation less effective.
+\end{itemize}
+
+% Clustering-based methods are considered a promising approach for low-bit weight compression due to their flexibility in selecting the number of centroids, which allows them to better adapt to the distribution of weights compared to conventional quantization methods constrained by fixed bit-widths. While clustering can preserve model accuracy even at lower bit representations,
+% it faces several significant challenges: 
+
+% The first challenge is ensuring the accuracy after extreme low-bit clustering. 
+% Clustering with a low number of centroids inevitably introduces compression errors; however, conventional clustering methods such as k-means lack effective centroid optimization techniques. As model sizes grow, clustering errors become increasingly difficult to mitigate, which constrains the achievable centroid compression rate.
+
+% The second challenge lies in efficiently executing inference on LLMs with clustering. 
+% Although clustering can convert weights into centroid values, these centroids are still stored and computed as high-bit-width floating-point values, which prevents clustering from yielding practical computational benefits. Replacing centroids with indices is a feasible solution; however, the presence of outliers in the activation values of LLMs makes compression challenging, posing difficulties for the utilization of indices.
+
+% 聚类方法被认为是一种可能的低比特权重压缩方法。
+
+% Recently, 8-bit and even 4-bit quantization techniques have been successfully applied to reduce memory usage and computational overhead while maintaining model performance. 
+% However, quantization lower than 4 bits significantly degrades the fidelity of model weights, leading to deteriorated model performance, especially in smaller models or tasks requiring complex reasoning. Although researchers have developed various methods to address it, ensuring accuracy with extremely low-bit quantization remains a problem that has yet to be solved.
+
+% Moreover, while weight quantization has seen considerable progress, activation quantization remains constrained due to the presence of outliers in activation values, making it challenging to reduce the bit-width below 8 bits without introducing noticeable performance drops.
+
+
+To address these challenges, we propose \textbf{LCD}, an extreme low-bit clustering framework combined with distillation for LLMs, as illustrated in Figure~\ref{fig:method-compare}. LCD employs a simple yet effective self-distillation strategy, where the full-precision model acts as its own teacher to guide the low-bit student model. Unlike conventional knowledge distillation (KD) methods that focus on reducing data bits, connections, or neurons, LCD leverages a clustering-based quantization with a smoothing mechanism to minimize quantization errors in both weights and activations. This enables preservation of full-precision model capabilities even at ultra-low-bit quantization levels.
+Our contributions are as follows:
+
+\begin{itemize}[itemsep=0pt, parsep=0pt, topsep=0pt]
+    \item We introduce LCD, which combines clustering with knowledge distillation to optimize centroid representation. This approach maximizes efficiency while significantly reducing memory requirements.
+    \item We present a distillation framework with a density-based centroid initialization and progressive optimization strategies. These techniques minimize clustering-induced errors, ensuring negligible performance degradation even with extreme centroid reduction.
+    \item We design a smooth table lookup inference execution that converts both activations and weights into low-bit integer indices. By using index pairs to construct LUTs, LCD replaces complex multiplications, leading to significant computational speedups.
+    \item We implement and evaluate LCD. Results show that LCD achieves SOTA accuracy on extremely low-bit LLMs, and achieves up to 6.2x end-to-end inference speedup.
+\end{itemize}
+
+
+
+\section{Background and Motivation}
+
+\subsection{Quantization in LLM}
+Post-Training Quantization (PTQ) and Quantization-Aware Training (QAT) are two primary approaches for compressing LLMs. PTQ avoids retraining by directly quantizing pre-trained models, using techniques such as error minimization~\cite{frantar2022gptq}, outlier handling~\cite{lin2024awq}, vector quantization~\cite{van2024gptvq, liu2024vptq}, and mixed-precision strategies~\cite{li2023llm}. While efficient and training-free, PTQ often degrades in accuracy under low-bit settings due to its lack of adaptation.
+QAT, by incorporating quantization into training, improves robustness to quantization noise~\cite{liu2023llm, shao2023omniquant}, but requires full training data and incurs substantial overhead.
+
+Activation quantization is further challenged by large outliers, which can skew dynamic ranges. Some methods isolate outliers, while others like SmoothQuant~\cite{xiao2023smoothquant} alleviate the issue by scaling activations based on weight statistics.
+Despite these efforts, achieving efficient and accurate low-bit quantization for LLMs remains an open challenge.
+% Post-Training Quantization (PTQ) and Quantization-Aware Training (QAT) are two widely used approaches for compressing the weights of LLMs. PTQ is applied to a pre-trained model without additional retraining, common PTQ is dedicated to reducing quantization error~\cite{frantar2022gptq}, prioritizing outliers~\cite{lin2024awq}, using vector quantization~\cite{van2024gptvq, liu2024vptq} and using mixed precision for processing~\cite{li2023llm}. Although computationally efficient and suitable for scenarios with limited training resources, PTQ often has accuracy degradation when applied to lower bit-widths due to the lack of retraining.
+% QAT, on the other hand, incorporates quantization into the training process, allowing the model to learn weight distributions that are more robust to quantization effects
+% ~\cite{liu2023llm,shao2023omniquant}. However, QAT requires access to large training datasets and significantly increases computational overhead during training. 
+
+% For activations, the presence of outliers poses challenges for direct quantization, often necessitating higher bit-widths. To address this, some methods handle outliers separately, while others, like SmoothQuant~\cite{xiao2023smoothquant}, reduce quantization difficulty by smoothing activations based on their relationship with weights.
+% Despite these advances, significant opportunities remain to improve LLM compression efficiency, particularly for extreme low-bit scenarios.
+
+
+
+% 根据研究，LLM的权值分布整体呈现集中状态，因此量化工作被广泛应用以对模型进行压缩。PTQ直接对预训练模型权值进行offline修改，无需额外训练，通常采用缩小量化误差、优先考虑异常值或者使用混合精度等方法进行处理。然而，由于PTQ缺乏再训练，难以在极低量化位宽下有效进行精度恢复，导致模型性能显著下降。而QAT将量化集成在再训练过程中，使得模型可以学习低位权重的的表示，从而获取更好的性能表现。例如XXX。然而，在LLM上进行重训练需求大量的时间和计算资源。考虑到LLM目前PTQ和QAT方面存在的问题，LLM的权值压缩存在着巨大的优化空间。
+
+\subsection{Weight Clustering in LLM}
+
+
+% Clustering groups similar data points into clusters, with each cluster represented by a center value called centroid. Compared to quantization, clustering can adaptively determine the number of clusters without being constrained by specific bit-widths. Additionally, while quantization values typically follow certain predefined patterns, centroids in clustering can be freely adjusted. This flexibility allows clustering to more closely fit the data distribution, resulting in better model performance. As shown in Figure~\ref{fig:profiling-clustering}, clustering is closer to the original distribution compared to quantization, and has a much lower Mean Squared Error (MSE). Meanwhile, some clustering work utilize the Lookup Table (LUT) to simplify the calculation, significantly improve the overall computational efficiency.
+Clustering~\cite{cho2024edkm} compresses data by grouping similar inputs and representing them with learned centroids. Unlike quantization, which is constrained by fixed bit-widths and predefined codebooks, clustering allows flexible centroid optimization and adaptive control over the number of clusters~\cite{tang2023lut}. This flexibility enables clustering to better approximate the original data distribution, often resulting in lower quantization error. As shown in Figure~\ref{fig:profiling-clustering}, clustering achieves a significantly lower Mean Squared Error (MSE) than conventional quantization. Additionally, clustering-based methods can leverage LUTs for efficient centroid indexing and computation.
+
+Despite these advantages, clustering generally incurs higher computational complexity and storage overhead. Determining the optimal number of centroids is crucial for balancing accuracy and efficiency, yet existing methods often rely on exhaustive search strategies~\cite{liu2024inspire, cho2024edkm}, limiting their scalability in large-scale deployment scenarios.
+
+% However, the computation involved in clustering is generally more complex than that in quantization. Furthermore,  the number of centroids determines the final accuracy and performance, yet existing work struggles to automatically find the optimal number of centroids, often resorting to brute-force search instead\cite{liu2024inspire}. In this work, we combine clustering with distillation to achieve  adaptive the confirmation and adjustment of centroids.
+
+
+
+% 聚类是将权值压缩至一系列固定的值，这些值被称为质心，这些数据组成的集合被称为簇。与量化相比，聚类可以自适应的选择簇的数量，不受限于特定的比特位宽，同时，量化值通常需要遵循某种特定的pattern，而质心可以自由调整，这使得聚类能比量化更贴近数据分布，从而得到更优秀的模型性能。然而，聚类的计算通常比量化更加复杂，这使得其应用存在一定的困难。目前XXX工作XXXX。
+% 在本工作中，我们开创性地将聚类和蒸馏进行结合，大幅提高了聚类的计算效率，同时获取了比量化更优秀的性能结果。
+
+\begin{figure*}[htbp] 
+\vspace{-15pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{3pt}
+\centering
+\includegraphics[width=0.8 \linewidth]{figure/cluster_profiling.pdf}
+\vspace{-3pt}
+\caption{Comparison of clustering and quantization results and their MSE with same bitwidth (4bits = 16 centroids)}
+\label{fig:profiling-clustering}
+\vspace{-0.2cm}
+\end{figure*}
+
+
+\subsection{Knowledge Distillation in LLM}
+
+% In LLM compression, knowledge distillation(KD) is becoming more and more common due to the growing model size. In DNNs, distillation usually focuses on the model pruning problem,  while in recent years, to attain exceedingly high compression ratios, a promising method is to combine KD with model quantization, where KD can be effectively used to mitigate the accuracy decline of quantized models. For example, both LLM-QAT and BitDistiller achieve low-bit level through the combination of KD and quantization. In this work, we similarly use the distillation framework to effectively maintain the accuracy of the clustered model while continuously reducing the number of clusters.
+With the increasing size of LLMs, KD has become a key technique for model compression. Initially used for model pruning in DNNs, KD is now commonly combined with quantization to achieve high compression ratios while minimizing accuracy loss.
+For example, methods like LLM-QAT~\cite{liu2023llm} and BitDistiller~\cite{du2024bitdistiller} use KD to maintain performance at low bit-widths. Inspired by this, our work integrates KD with clustering to preserve model accuracy while adaptively decreasing centroids.
+
+
+% 在LLM领域，由于教师模型的可访问分布，白盒知识蒸馏（KD）变得越来越普遍，这有助于将知识表示传递给学生模型。值得注意的是，XXX做了XXX，XXX做了XXX。
+
+% 为了获得极高的压缩比，一种有前景的方法是将KD与模型量化相结合，其中KD可以有效地用于减轻量化模型的精度下降。XXX在研究中XXX。
+
+
+
+
+
+% 考虑到聚类在数据拟合方面相较于量化的优势，我们提出将KD与聚类方法相结合，实现了相比之前的工作更好的性能和收益。
+\subsection{Motivation}
+Clustering outperforms quantization in fitting diverse data distributions, offering superior representation capabilities. However, traditional clustering methods like k-means struggle to determine the optimal number of centroids, limiting their ability to achieve extreme compression. Meanwhile, activations are challenging to compress to low bit-widths without accuracy loss, primarily due to outliers.
+
+To overcome these challenges, we propose LCD, a framework that combines clustering with knowledge distillation. LCD achieves precise weight representation with an ultra-low number of centroids and introduces adaptive smoothing to enable low-bit quantization for activations. This dual-side compression significantly enhances acceleration and memory efficiency.
+% Clustering has demonstrated superior fitting performance compared to quantization, which enables a better representation of different data distribution. However, conventional clustering methods like k-means often struggle to find an optimal number of centroids, limiting their effectiveness in achieving extreme compression. On the other hand, knowledge distillation can effectively reduce model complexity and improve generalization, making it a promising approach to assist clustering in reducing the number of centroids. 
+% Meanwhile, activations often remain challenging to compress to low bit-widths without significant accuracy degradation, particularly due to the presence of outliers.
+
+% To address these challenges, we propose LCD, a framework integrating clustering and knowledge distillation to achieve both accurate weight representation and extra-low number of centroids. Also, LCD incorporates adaptive smoothing, enabling low bit-width quantization for activations, achieves dual-side compression, improves overall acceleration and memory efficiency.
+
+\section{Methodology}
+
+\begin{figure}[t!] 
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{3pt}
+\centering
+\includegraphics[width=1.0 \linewidth]{figure/alg-framework.pdf}
+\vspace{-10pt}
+\caption{The LCD distillation framework.}
+\label{fig:alg-framework}
+\vspace{-10pt}
+\end{figure}
+In this section, we present \textbf{LCD}, a distillation-based framework for LLM weight clustering. As shown in Figure~\ref{fig:alg-framework}, the full-precision model serves as the teacher to guide the clustered student model. LCD employs a density-aware centroid initialization strategy to improve cluster quality and reduce the number of centroids efficiently. It further refines centroid positions and assignments using Hessian-guided objectives. To minimize accuracy degradation, LCD incorporates progressive and speculative optimization schemes that reduce centroid counts throughout training. Additionally, a smoothing mechanism is introduced to enable joint compression of weights and activations, achieving efficient end-to-end model compression.
+
+% In this section, we present LCD, a distillation framework for LLM weight clustering. Here, the full-precision model acts as the teacher, while the clustered model serves as the student. The computational workflow is illustrated in Figure~\ref{fig:alg-framework}. LCD improves weight fitting and efficiently reduces cluster counts through a density-based centroid initialization algorithm, which enhances clustering performance. Optimization objectives guided by the Hessian matrix refine centroids and cluster assignments. Progressive and speculative optimization methods are combined to further reduce centroids during training, minimizing accuracy loss. Additionally, LCD incorporates a smoothing mechanism to enable simultaneous compression of activations and weights, achieving dual-side optimization for enhanced efficiency.
+
+% Algorithm~\ref{alg:lcd} details the LCD process. Starting with a full-precision weight matrix $\textbf{W}$, LCD iteratively updates weight assignments and refines centroids (Lines 7-11). At each step, it evaluates whether to reduce centroids and performs optimization accordingly (Lines 12-20). Upon completion, the final optimal clustering result is produced (Line 27).
+
+% In this section, we propose LCD, a distillation framework for LLM weight clustering, where the full-precision model serves as the teacher, and the clustered model acts as the student. The overall computational process is illustrated in Figure~\ref{fig:alg-framework}. To maximize the fitting of weights during the clustering process and efficiently reduce the number of clusters, we first propose a density-based centroid initialization algorithm automatically (Section~\ref{sec:alg-dbci}). Next, we introduce an optimization objective based on the Hessian matrix and design corresponding algorithms for centroid and cluster updates (Section~\ref{sec:alg-hessian}). Then, we innovatively combine the two centroid optimization methods, progressive and speculative methods to achieve efficient distillation of the number of centroids (Section~\ref{sec:alg-clu-opt}).  Finally, we introduce smoothing, which allows LCD to achieve both activation and weight compression (Section~\ref{sec:smooth-opt}).
+
+% Algorithm~\ref{alg:lcd} outlines the computational process of LCD. For a given full-precision weight matrix $\textbf{W}$, LCD iteratively updates the cluster assignments of weights and refines the centroid values during training (Lines 7-11). At each training step, it evaluates indicators to determine whether the number of centroids should be reduced and performs the corresponding optimization (Line 12-20). Upon training completion, LCD outputs the final optimal clustering result (Line 27).
+
+% 在本节中，我们将介绍LCD，这是一个用于LLM权值聚类的蒸馏框架，以全精度模型充当教师，聚类模型充当学生。其整体计算流程如图XXX所示。为了在聚类过程中最大限度拟合权重，高效减少聚类数量，我们首先提出了一种基于密度的质心初始化算法，其次，我们提出了一种基于Hessian 矩阵的优化目标，并设计了对应的质心和聚类更新算法；最后，我们创造性的将两种质心优化手段结合在一起，实现对质心数量的高效蒸馏。
+
+% 算法1概述了LCD的计算流程。对于给定全精度权重W，LCD在训练时不断迭代，更新权重所属的聚类，并更新质心值。然后，在每个训练步骤中，根据近似得到的指标，判断是否需要减少质心数量，并执行对应优化。训练结束后，LCD输出最终最优的聚类结果。
+
+
+
+% \begin{algorithm}[tb]
+%    \caption{LCD Algorithm}
+%    \label{alg:lcd}
+% \setlength{\parindent}{2pt}
+% \begin{algorithmic}[1]
+%    \STATE {\bfseries Input:}
+%    Full-precision weight $W$ and corresponding Hessian Matrix $H$ Dataset $D=(x,y)$, Learning rate $\eta$, Trace threshold $\theta$, Loss threshold $\Theta$,  Training step T
+%    \STATE {\bfseries Require:} Loss function $\mathcal{L}$,
+%    Centroid initialization function $DBCI()$, Clustering function $CLU()$
+%    \STATE {\bfseries Output:} clustered weight $W_C^{T}$
+%    \STATE $C^1,eps$ = $DBCI(W, eps=default)$ 
+%    \\ \hfill\COMMENT{Initialize Centroids.}
+%    \STATE $W^1_C = CLU(C^1, W)$
+%    \FOR{$i=1$ {\bfseries to} $T$}
+%    \STATE Sample a data batch and compute $\mathcal{L}$ and $diag(H^t)$
+%    \STATE $\Delta W^t = \eta \frac{\nabla L}{diag(H^t)}$
+%    \STATE $W^{t+1}$ = $Reclass( C^t, \Delta W^t)$
+%    \\ \hfill\COMMENT{Redetermine clustering.}
+%     \STATE $C^{t+1} = Update(C^t, \Delta W^t)$
+%     \\ \hfill\COMMENT{Adjust centroids.}
+%     \STATE $W_C^{t+1} = CLU(C^t, W)$
+%     \STATE Compute $Trace(H^t)$
+%    \IF{$Trace(H^t) < \theta$}
+%    \STATE   \hfill\COMMENT{Do progressive centroid optimization.}
+%    \STATE $C^t_{new},  W^t_{C_{new}} = Merge(C^t, W^t_C)$
+%    \STATE \hfill\COMMENT{Reduce one cluster.}
+%    \ELSIF{Clustering results are stable}
+%    \STATE $C^t_{new} = DBCI(W, eps=eps+\Delta eps)$
+%    \STATE \hfill\COMMENT{Do speculative centroid optimization.}
+%    \STATE Retain existing $C_{out} , W_{out} = C^t, W^t_C$
+%    \ENDIF
+%    \IF{ $\mathcal{L} > \Theta$ for consecutive steps}
+%    \STATE $C^{t+1} , W_{C}^{t+1} = C_{out} , W_{out}$
+%    \STATE \hfill\COMMENT{Failed speculation, return to original result.}
+%    \ENDIF
+%    \ENDFOR
+%    \STATE Output the better results of $W_{out}$ and $W^T_{C}$.
+% \end{algorithmic}
+% \vspace{-3pt}
+% \end{algorithm}
+
+
+
+\subsection{Density-Based Centroid Initialization}
+\label{sec:alg-dbci}
+Proper initialization of weight centroids is critical for reducing quantization errors and improving model accuracy. Here, LCD employs Density-Based Spatial Clustering of Applications with Noise (DBSCAN~\cite{schubert2017dbscan}) as the initialization scheme for centroids. By grouping densely packed data points based on their density, DBSCAN aligns well with diverse data distributions. Unlike traditional methods such as K-means, DBSCAN does not require predefining the number of clusters, providing greater flexibility and adaptability to varying datasets.
+% The LCD algorithm requires the initialization of centroids of weights prior to quantization. Properly initializing the centroids can reduce the quantization errors and improve model accuracy. Here, we choose Density-Based Spatial Clustering of Applications with Noise (DBSCAN) as our clustering initialization scheme. DBSCAN clusters tightly-packed data based on density, which is applicable to the distribution of datasets in various situations. Also, unlike other approaches such as K-means, DBSCAN does not require a predefined cluster number.
+
+
+% The XXX algorithm requires the initialization of centroids of weights prior to quantization. Properly initializing the centroids can reduce the quantization errors and improve model accuracy. A straightforward approach is to use K-means clustering on the weight matrix as centroids. However, there are several drawbacks to using the K-means approach with an extremely small amount of centroids. First, K-means method clusters all values, and in the case of a small number of centroids, the values of the centroids will be shifted due to the distribution of the parameters, resulting in the initialization centroid values are poor. Second, K-means clustering requires centroid number K in advance, if K is too high, more training resources are needed, and if K is too low, no feasible results can be obtained. Without any prior knowledge, our choices are prone to deviate from the optimal result. Last, K-means algorithm requires heavy computation resources, while we may perform multiple fast centroid initializations in the optimization process, so we pursue a more efficient  initialization scheme that focuses more on the core parameters.
+
+% Therefore, we choose Density-Based Spatial Clustering of Applications with Noise (DBSCAN) as our clustering initialization scheme. DBSCAN clusters tightly-packed data based on density, which is applicable to the distribution of datasets in various situations and does not require a predefined cluster number.
+
+% However, the conventional DBSCAN still needs to set proper \textbf{specified distance (eps)} and \textbf{minimum number of neighbors (MinPts)} to achieve great  clustering.
+% Based on the characteristic of the LLM weight distribution, which is Gaussian-like distribution with outliers, we improve DBSCAN and design \textbf{Density-Based Centroid Initialization (DBCI)} algorithm to obtain the parameter values from the data distribution. Its specific algorithm flow is as follows:
+However, conventional DBSCAN~\cite{hanafi2022fast} requires carefully setting the \textbf{specified distance (eps)} and \textbf{minimum number of neighbors (MinPts)} to achieve effective clustering. To this end, we propose the \textbf{Density-Based Centroid Initialization (DBCI)}, designed specifically for the Gaussian-like weight distribution of LLMs, which often includes outliers. This algorithm derives parameter values directly from the data distribution. The process is outlined below:
+\begin{enumerate}[itemsep=0pt, parsep=0pt, topsep=0pt]
+% \vspace{-5pt}
+
+    \item Sort the weights.
+    \item Identify the parameters at 68.27\%, 95.44\%, and 99.74\% percentiles from the sorted positive and negative weights, corresponding to 1$\sigma$, 2$\sigma$, and 3$\sigma$ ranges. Calculate $\sigma$ as the mean of these six values:
+    % From the sorted values, identify the parameters corresponding to 68.27\%, 95.44\%, and 99.74\% of both positive and negative values, representing 1x, 2x, and 3x standard deviations, respectively. Compute the expected standard deviation $\sigma$ as the average of these six values:
+    % From the sorted weights, we obtain the parameter values located at positive and negative values of 68.27\%, 95.44\%, and 99.74\% percentage, considering them as 1x, 2x and 3x standard deviation, respectively. And we take the average based on the total six values to obtain the expected standard deviation $\sigma$.
+    \begin{equation}
+        \sigma = \frac{\scriptstyle w_{+\sigma} + w_{+2\sigma}+ w_{+3\sigma} + w_{-\sigma} + w_{-2\sigma} + w_{-3\sigma}}{12}
+    \end{equation}
+    \item Initialize all data points as unvisited. Select the two most extreme points as initial core points and gather all points within a $\sigma$-radius neighborhood to form two clusters.
+    \item Count the points in both clusters, take the smaller count as MinPts, and calculate $\text{eps}$ as $\sigma / \text{MinPts}$.
+    \item Apply the standard DBSCAN algorithm to the remaining unvisited points. Points with an eps-radius neighborhood containing at least MinPts are expanded into clusters; others are labeled as noise. Repeat until all points are clustered or marked as noise.
+    % Execute normal DBSCAN for the remaining unvisited points. That is, 
+    % randomly select a point, and if its eps-radius neighborhood is greater than or equal to MinPts, a cluster is formed and kept expanding, otherwise it is considered as noise. This process is repeated until all points belong to a cluster or are labeled as noise.
+    \item For each cluster, compute the centroid $C$ that minimizes the L1-norm with all points in the cluster. These centroids form the initialization result.
+    % For all the clusters, calculate and find the centorid C that minimize the L1-norm with all points in the cluster. The final centroids set serves as initialization result.
+\end{enumerate}
+In such a way, DBCI efficiently generates a reliable and compact set of initial centroids without requiring prior knowledge. Empirical results show that DBCI reduces the number of initial weight centroids to 15–20, significantly decreasing the training time needed for subsequent optimization. Further details are provided in Section~\ref{sec:ablation}.
+
+
+% Since all calculations occur in one dimension, DBCI efficiently generates a reliable and compact set of initial centroids without requiring prior knowledge. Empirical results show that DBCI reduces the number of initial weight centroids to 15–20, significantly shortening the training time needed for further optimization.
+
+
+% Considering that all calculations involved are one-dimensional, we can efficiently obtain a reliable and relatively small initial number of centroids and initial values without prior knowledge, which serve as the basis for subsequent distillation computations. According to tests, using DBSCI, the number of initialized weight centroids can be reduced to 15–20, significantly shortening the training time required for further optimization.
+
+% 首先，K-means方法对所有值进行聚类，在质心数很少的情况下，质心值会由于参数分布产生一定的偏移，虽然从数学上对于全精度权值分布有着更低的总偏差，但是绝大部分参数都产生了不可忽视的偏差,导致初始质心点选取较差。
+% 在进行蒸馏前，XXX算法需要在量化之前初始化权值的质心。正确初始化质心可以减少量化误差，提高模型精度。一种直接的方法是将权重矩阵作为质心进行K-means聚类。然而，在质心数极少的情况下，使用k-means方法会使得质心由于参数分布而产生一定的偏移，虽然从数学上对于全精度权值分布有着更低的总偏差，但是绝大部分参数都产生了不可忽视的偏差会显著导致模型性能损失。此外，K-means聚类需要提前指定质心数K，而在没有任何先验知识的情况下，选取质心数相较于最终优化质心数是否过大或者过小是未知的。
+% 最后，K-means算法在计算上较为复杂，而我们在质心的优化中可能会进行多次快速质心初始化，因此我们追求一种效率更高的，更关注核心参数的质心初始化方案。
+
+% 因此，我们选择Density-Based Spatial Clustering of Applications with Noise(DBSCAN)作为我们的聚类初始化方案。DBSCAN根据密度将紧密堆积在一起的数据进行聚类，适用于各种情况数据集的分布，且无需提前决定聚类数。
+
+% 然而，传统的DBSCAN仍需要设定合适的specified distance(eps) 和minimum number of neighbors(MinPts) 来实现性能良好的聚类。
+% 根据LLM权值分布存在的特点，即存在异常值的类高斯分布，我们对DBSCAN进行改进，设计出Density-Based Centroid Initialization(DBCI) 算法，从数据分布中获取参数值。其具体算法流程如下：
+
+% 1.对权值数据进行排序。
+
+% 2.对于排序后的权值，我们获取正负参数值占比68.27\%、95.44\%，99.74\%处的参数值，并分别将其视为1倍标准差、2倍标准差和3倍标准差，根据共计六个值取平均获取期望标准差$\sigma$。
+
+% 3.将所有点标注为未访问，将最边缘的两个点作为初始核心点， Retrieve all points within $\sigma$-radius neighborhood, 生成两个最边缘的簇.
+
+% 4. 统计两个簇中点的数量，将较小值设为MinPts。同时，将eps设定为 $\sigma$/MinPts.
+
+% 5.对剩余未访问点开始执行正常DBS聚类，即随机选取一个点，如果其eps-radius neighborhood大于等于MinPts，则形成一个簇，并不断拓展，否则视为噪声。重复此过程直至所有的点都归属于某个簇或者被标记为噪声。
+
+% 6.对于所有获取的簇，计算其L1范数最小的点作为其对应的质心点。最后获取的质心点集合作为我们的质心点初始化结果。
+
+
+% 考虑到其中所有的计算都是一维的，我们可以高效的获取一个可靠且相当低的质心初始数目和初始值，并根据此初始化结果进行后续的蒸馏计算。根据测试，经过DBSCI，初始化的权值质心数即可达到15-20个，大幅减少后续优化所需的训练时间。
+
+
+
+\subsection{Distillation with Hessian Matrix}
+\label{sec:alg-hessian}
+% After initialization, from origin weights $\textbf{W}$, we get centroids $\textbf{C}$, clustered weights $\textbf{W}'$, and compression error $\Delta \textbf{W} = \textbf{W} - \textbf{W}'$, the optimization object is to minimize the impact of model quantization on the model task, which means minimizing the expected deviant of loss function $\mathcal{L}$: 
+
+After initialization, given the original weights $\mathbf{W}$, we obtain the centroids $\mathbf{C}$, clustered weights $\mathbf{W}'$, and compression error $\Delta \mathbf{W} = \mathbf{W} - \mathbf{W}'$. The objective is to minimize the impact of quantization on the model's task performance, which translates to minimizing the expected deviation in the loss function $\mathcal{L}$:
+
+\begin{equation}
+\begin{aligned}
+& \arg \min \quad \mathbb{E}[\mathcal{L}(\mathbf{X}, \mathbf{W}+\Delta \mathbf{W})-\mathcal{L}(\mathbf{X}, \mathbf{W})] \\
+& \approx \Delta \mathbf{W}^T \cdot g(\mathbf{W})+\frac{1}{2} \Delta \mathbf{W}^T \cdot H(\mathbf{W}) \cdot \Delta \mathbf{W}
+\end{aligned}
+\end{equation}
+where $g(\mathbf{W})$ is the gradient and $H(\mathbf{W})$ is the Hessian matrix. In this framework, the full-precision teacher model is assumed to have reached a local optimum, making the first-order term negligible ($g(\mathbf{W}) \approx 0$). Consequently, LCD leverages Hessian matrix optimization to achieve extreme clustering, and the problem reduces to:
+
+% In the distillation framework, we assume that the full-precision teacher model has reached a local optimal and the first-order term of the above optimization problem is approximately equal to zero. Therefore, LCD can leverage Hessian Matrix Optimization and minimize the loss to achieve extreme low number clustering. The optimization problem are transformed as follows:
+
+\begin{equation}
+\begin{aligned}
+\arg \min _{\Delta \mathbf{W}} & \Delta \mathbf{W}^T \cdot H(\mathbf{W}) \cdot \Delta \mathbf{W} \\
+& \text { s.t. } \quad \Delta \mathbf{W}=\mathbf{0}
+\end{aligned}
+\end{equation}
+
+Using the Lagrange method, the above can be further transformed to minimize:
+\begin{equation}
+\Delta L(\Delta \textbf{W}')=\frac{\sum\|w-\mathcal{C}\|}{2 \mathbf{H}_{i i}^{-1}}
+\label{opt target}
+\end{equation}
+where $H_{ii}$ represents the diagonal elements of the Hessian matrix. To address the computational overhead of a full Hessian matrix, we use a diagonal approximation of $H(\mathbf{W})$, simplifying the optimization process. This diagonal approximation allows for efficient computation of $\mathbf{W}'$, significantly reducing overhead while maintaining accuracy, leading to the following weight update formula:
+
+
+% Due to the huge overhead of the entire Hessian matrix computation, we simplify the Hessian matrix for $\textbf{W}'$ using a diagonal approximation and get this weight update formula:
+
+\begin{equation}
+\mathbf{W}_{t+1}=\mathbf{W}_t-\eta \frac{\nabla L}{diag(\textbf{H}')}
+\end{equation}
+where $\eta$ is the learning rate.
+
+To mitigate the performance degradation caused by precision reduction, we incorporate KD into this optimization process. Notably, instead of using KL divergence as in traditional distillation, we utilize the metric in Equation~\ref{opt target} to update the weights, which significantly enhances computational efficiency. Moreover, since our update target is the centroid of each cluster, after updating the weights in each round of distillation, we also update the centroid values. This update consists of two parts: reclassification of weights and the update of the centroid values.
+
+After the weight update, some weights may experience significant shifts. To handle this, we perform a reclassification operation. During the initialization phase, we calculate the centroid of each cluster and sort them in ascending order. For each cluster centroid $\mathcal{C}$, we compute the distance to its left and right neighboring centroids, dividing each by 2:
+
+
+% To better counteract the performance degradation caused by precision reduction, we propose to adopt KD in this optimization process. 
+% It is worth noting that we use the metrics of the Equation~\ref{opt target} to update the weights instead of the KL Divergence for normal distillation, which significantly improves the efficiency of the operation. Meanwhile, since our update target is the centroid value of clusters, after updating the weights in each round of the distillation process, we also update the centroid value accordingly, which is specifically divided into two parts: the reclassification of weights, and the update of the centroid value.
+
+
+% After the weight update, some weights may have significant offsets. We adjust them through a reclassification operation. During the initialization phase, we have calculated the centroid of each cluster and sorted them in ascending numerical order. For each cluster centroid $\mathcal{C}$, we compute its distance to the centroids on its left and right, divided by 2:
+
+
+\begin{equation}
+d_{\mathrm {left }}=\frac{\mathcal{C}_i-\mathcal{C}_{i-1}}{2}, \quad d_{\mathrm{right}}=\frac{\mathcal{C}_{i+1}-\mathcal{C}_i}{2}
+\end{equation}
+
+For edge centroids, only one distance is considered. For each weight $w$ in the weight matrix, if its update $\Delta w$ satisfies $\Delta w < d_{\text{left}}$ or $\Delta w > d_{\text{right}}$, we move $w$ from its current cluster to the left or right cluster.
+
+After reclassification, we update the centroid value according to Equation~\ref{opt target} by summing the increments for all weight points assigned to the cluster as the centroid's offset:
+
+
+% The edge centroid only calculates on one side. For each weight $w$ in the weight matrix, if its increment $\Delta w$ in this round satisfies $\Delta w < d_{\mathrm {left }}$ or $\Delta w >d_{\mathrm{right}}$, then we move $w$ from the current cluster to the left or right cluster. 
+
+% After the reclassification, we update the centroid value according to Equation~\ref{opt target} by taking the sum of the increments of all the weight points attributed within this cluster as the centroids offset:
+
+\begin{equation}
+\begin{aligned}
+    \Delta \mathcal{C}_i &= \sum \Delta w_{\mathcal{C}_{i}} + \sum (\mathcal{C}_{i+1} - \mathcal{C}_{i}) + \Delta w_{\mathcal{C}_{i+1}} \\& + \sum (\mathcal{C}_{i-1} - \mathcal{C}_{i}) + \Delta w_{\mathcal{C}_{i-1}}
+\end{aligned}
+\end{equation}
+Here, the first term represents the weights within this cluster, while the next two terms account for weights reclassified into this cluster. Through reclassification and centroid updates, LCD maintains the accuracy of the clustering process.
+
+
+% where the first item is weights within this cluster and the next two are weight reclassified to this cluster. By reclassification and centroid update, LCD ensures the accuracy of clustering.
+
+
+
+% 值得注意的是，我们使用上述公式的指标来代替传统蒸馏所需计算的KL散度进行权值更新，这显著提升了运行效率。同时，由于我们的更新目标是聚类的质心值，每一轮的蒸馏过程更新权重后，我们也对质心值进行相应更新，其具体分为两部分：部分权值所属质心的重新划分和质心值更新。
+
+% 在经过权值更新后，一些权值可能产生了明显的偏移以至于需要进行重新聚类，我们通过重分类操作来实现这一点。我们已经在初始化阶段计算了每个聚类的质心并按照数值大小完成排序。对每个聚类质心$C$，我们计算其与左右质心的距离并除以2：
+
+% 边缘质心则只计算单侧。对于权值矩阵中的每个权值w，如果其本轮增量w满足1<2 ,则我们将w从当前聚类相应移动至左侧或者右侧聚类。
+
+% 在调整之后，我们根据公式XXX对质心值进行更新，更新的方式为将所有归属于本簇内的权值点的增量之和作为质心偏移量：
+
+% 通过重新调整权值 w的聚类分配，使其能匹配权值变化。
+% \begin{equation}
+% \mathcal{L}=\mathcal{D}\left(P_T \| P_S\right)
+% \end{equation}
+
+% \begin{equation}
+% L(\Delta \mathbf{W})=\Delta \mathbf{W}^T H(\mathbf{W}) \Delta \mathbf{W}+\lambda \Delta \mathbf{W}
+% \end{equation}
+
+
+% \begin{equation}
+% H_{i j}=\frac{\partial^2 L}{\partial w_i \partial w_j}
+% \end{equation}
+
+
+\subsection{Optimization of the number of clusters}
+\label{sec:alg-clu-opt}
+LCD leverages the Hessian matrix for distillation to maintain model performance under an extremely low number of clusters. However, the aforementioned update objective relies on a fixed number of clusters, which fails to fully explore the compression potential with fewer clusters. To achieve efficient and highly compressed clustering, LCD proposes two distillation optimization techniques:
+
+\textbf{Progressive Centroid Optimization:}
+During the distillation process, we utilize the diagonally approximated Hessian matrix to update weights.
+Here, we sum the diagonal elements and use the Hessian Trace for centroid optimization. Based on its characteristics, when its value approaches a predefined near-zero threshold $\theta$, it indicates that the current number of centroids can almost perfectly approximate the original weight distribution. Then, we will try to reduce the number of clusters. After the centroid update, we select the two closest centroids and merge them into one. The new centroid is determined as the weighted average of the original two centroids, where the weights are proportional to the number of points $n$ in each cluster:
+
+\begin{equation}
+    \mathcal{C}_{new} = \frac{n_b \mathcal{C}_a + n_a\mathcal{C}_b}{n_a+n_b}
+\end{equation}
+
+
+\textbf{Speculative Centroid Optimization:}
+% Progressive centroid optimization ensures a highly stable and well-fitted clustering result. However, it may fall into local optimal due to the centroid initialization, as the algorithm does not produce significant changes in optimization results. To address this, we propose a speculative centroid search method to complement the progressive optimization framework.
+While progressive centroid optimization ensures stable clustering, it may fall into a local optimum due to initialization, as it produces minimal changes in optimization results. To address this, we introduce a speculative centroid search to complement the progressive optimization framework.
+
+When the progressive search stabilizes without reducing the number of centroids, and the Hessian trace no longer changes monotonically, we regard the clustering as a local optimum. At this point, we double the eps-radius used during initialization, reinitialize the centroids, and perform iterative optimization for a fixed number of iterations, $p$. The goal is to achieve a clustering result that meets the inference accuracy threshold, $\Theta$. If successful within $p$ iterations, the process resumes with progressive centroid optimization based on the new centroids. If unsuccessful, the framework reverts to the original clustering result, reduces eps from 2eps to 1.5eps, and initiates another round of speculative search. This process repeats until a predefined training round limit, $T$, is reached or the clustering result stabilizes. The final solution is the lowest number of centroids that yields the optimal result.
+
+Through progressive and speculative centroid optimization, LCD effectively distills the weight matrix, achieving an extremely low number of quantized centroids while maintaining high accuracy.
+
+
+% When the progressive search method stabilizes over several  iterations without reducing the number of centroids, and the Hessian Trace does not change monotonically, we consider the clustering result as a local optimum. At this point, we double the eps-radius used during the initialization process, reinitialize the centroids, and perform iterative optimization over a fixed number of iterations $p$. The goal is to obtain a clustering result that satisfies the inference accuracy threshold $\Theta$, If the speculative search succeeds within $p$ iterations to find a viable result, the process resumes with progressive centroid optimization based on the new centroids. If the search fails, the framework reverts to the original clustering result, reduces the increased eps (2eps to 1.5eps), and initiates a second round of speculative search. This process repeats until reaching a predefined training round limit T or observing no change in clustering numbers after modifying eps. Finally, the lowest number of centroids yielding the optimal result is output as the final solution.
+
+% Through the progressive search optimization, LCD can steadily distill and obtain the most well-fitted clustered weight matrix for the current number of centroids. And by incorporating centroid reinitialization and speculative centroid optimization, LCD achieves a result with an extremely low number of quantized centroids while maximizing the fitting accuracy of the weight matrix.
+
+% XXX利用Hessian 矩阵进行蒸馏以维持极低聚类数量下的模型性能。然而，上述更新目标采用了固定的聚类数，无法充分挖掘更低聚类数下的模型压缩潜力。为了实现高效高压缩的聚类，本文提出了两个蒸馏优化手段：
+
+% 1. 渐进式质心优化。我们利用蒸馏过程中计算的对角近似Hessian矩阵，并计算其Hessian Trace。根据Hessian Trace的特性，在其接近一个接近0的预设阈值x时，我们认为当前的质心数量可以几乎完美的拟合原权值分布，
+% 则我们在完成质心更新后，选择质心中距离最近的两个质心点，将其合并为一个，新质心值为原来的两个质心值根据簇内点数量的加权平均。
+
+% 2.投机式质心优化。渐进式质心优化可以保证我们稳定获得一个拟合度极高的聚类结果，但难以保证我们不会因为初始质心点的选择而陷入局部最优,因为算法不会产生显著的优化结果改变。因此，我们在渐进式质心搜索框架之外，提出一种投机式质心搜索方法：当渐进式搜索方法连续搜索一定轮次后，如果质心数量一直保持不变，则我们认为此时聚类结果为一种局部最优。此时，我们将初始化过程中的eps半径翻倍，进行重新质心初始化，并尝试在一个固定轮次n内进行迭代，以获取满足推理精度阈值A的质心结果。如果在固定轮次n内迭代成功，则基于此结果继续进行渐进式质心搜索；而如果没有寻找到可行结果，则我们认为此次投机失败，恢复原有结果，并减半增加的eps（2eps->1.5eps）进行第二轮投机，如此反复，直到预定的训练轮次T，或者修改eps后的聚类数量不发生变化后，输出现有的最低质心的最优结果。
+
+
+% 通过渐进式搜索框架，XXX可以稳定蒸馏得到当前质心数下最拟合的聚类权值矩阵，而经过DBS质心初始化和投机式质心优化，XXX可以获取一个极低量化质心数的结果，同时最大限度实现权值矩阵拟合。
+
+
+
+\subsection{Adaptive Smooth Optimization}
+\label{sec:smooth-opt}
+
+
+% With the LCD distillation framework, we can efficiently cluster weights, requiring only a few centroids to achieve a highly effective fit of the weight matrix, regardless of the weight distribution. While clustering activation values efficiently is feasible for complex data distributions, fixed centroid values can lead to unstable performance due to variations in input data distributions. Dynamic clustering of inputs, however, introduces significant computation costs and latency during inference. Previous research has shown that common quantization methods fail to achieve effective compression, as 16 bits are necessary to ensure model performance due to the presence of outliers.
+% With the LCD distillation framework, we can efficiently cluster weights, requiring only a few centroids to achieve a highly effective fit of the weight matrix, regardless of the weight distribution.
+While clustering activations is feasible for complex data distributions, fixed centroid values can lead to unstable performance due to variations in input data distributions. Dynamic clustering of inputs, however, introduces significant computational costs and latency during inference. Prior efforts have shown that common quantization methods fail to achieve effective compression, as 8/16 bits are necessary to maintain model performance due to the presence of outliers.
+
+\begin{figure}[t!] 
+\vspace{-5pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{3pt}
+\centering
+\includegraphics[width=1.0 \linewidth]{figure/smooth.pdf}
+\vspace{-15pt}
+\caption{After smoothing, activations are easier to quantize, while the difficulty of clustering the smoothed weights is stable.}
+\label{fig:alg-smooth}
+\end{figure}
+
+
+An effective solution is to use smoothing. By smoothing the activations, we make the input more quantization-friendly, enabling higher compression rates. The trade-off is that this increases the complexity of the weight data distribution. However, as demonstrated in previous work and shown in Figure~\ref{fig:alg-smooth}, clustering exhibits robust compression performance across various parameter distributions.
+
+% Therefore, we propose combining input smoothing with weight clustering to achieve better compression. By using smoothing to reduce the bit-width required for recording activations, while preserving the weight clustering performance with minimal impact, this approach enables efficient compression for both activations and weights in a synergistic manner.
+% Specifically, we adopt a layer-wise fixed smoothing parameter. Using a calibration dataset, we perform inference on the teacher model and calculate the MSE between the activations before and after smoothing, following INT8 quantization. The smoothing parameter that minimizes the MSE is chosen as the fixed parameter $s_m$ for the respective layer. The optimization objective is:
+
+To achieve better compression, we propose combining input smoothing with weight clustering. By applying smoothing to reduce the bit-width required for activations, while maintaining weight clustering performance with minimal degradation, this approach enables efficient, synergistic compression of both activations and weights.
+Specifically, we adopt a layer-wise fixed smoothing parameter. Using a calibration dataset, we run inference on the teacher model and compute the mean squared error (MSE) between activations before and after smoothing, both following INT8 quantization. The smoothing parameter $s_m$ that minimizes this MSE is selected as the fixed smoothing factor for each layer. The optimization objective is:
+
+
+% An effective approach is to use smoothing. Smoothing the activations can make the input more quantization-friendly, enabling a higher compression rate. The trade-off is that it increases the complexity of the weight data distribution. However, as shown in the background and Figure~\ref{fig:alg-smooth}, clustering demonstrates robust compression performance across various parameter distributions.
+
+% Therefore, we can combine input smoothing with weight clustering to get better compression. By leveraging smoothing to reduce the bit-width required for recording activations, while maintaining the weight clustering performance with minor influence, this approach achieves bilateral and synergistic efficient compression of both activations and weights.
+
+% In the specific implementation, we adopt a layer-wise fixed smoothing parameter. Using a calibration dataset, we perform inference on the teacher model and calculate the MSE between the activations before and after smoothing, following INT8 quantization. The smoothing parameter that minimizes the MSE is selected as the fixed parameter for the respective layer. The optimization objective is:
+
+\begin{equation}
+    \underset{s_m}{min} \quad  MSE(X, Q_{INT8}(X/s_m)\times s_m))
+\end{equation}
+
+% After adaptively determining the smoothing parameters, we multiply the weights of each layer in the full-precision teacher model by the corresponding smoothing parameter. This modified weight is then used for the distillation process in the student model. During inference, the input is divided by the smoothing parameter. 
+% Specifically, we transform the weight matrix $\mathbf{W}$ to $Smooth(\mathbf{W})$, and adjust the inference process accordingly.
+% Specifically, in Algorithm~\ref{alg:lcd}, we transform the weight matrix $\mathbf{W}$ to $Smooth(\mathbf{W})$, and adjust the inference process accordingly.
+% By applying smoothing to the parameters, we can quantize the smoothed activations with a lower bit-width, achieving effective compression. Importantly, this approach allows us to perform integer quantization on the activations while keeping the number of weight clustering centroids unchanged, further optimizing computational efficiency.
+
+After adaptively determining the smoothing parameters, we scale the weights of each layer in the full-precision teacher model by the corresponding smoothing factor. The resulting smoothed weights are then used during the distillation process for the student model. During inference, inputs are divided by the same smoothing factors to maintain consistency. Formally, we transform the weight matrix $\mathbf{W}$ to $Smooth(\mathbf{W})$, and correspondingly adjust the inference procedure.
+Applying smoothing enables quantization of activations at lower bit-widths, thereby achieving more effective compression. Crucially, this method allows integer quantization of activations without altering the number of weight clustering centroids, preserving model accuracy while further improving computational efficiency.
+
+% After adaptively determining the smoothing parameters, we multiply the weights of each layer in the full-precision teacher model by the corresponding smoothing parameter, which is then used for the distillation of the student model. During inference, the input is divided by the smoothing parameter. That is, for Algorithm~\ref{alg:lcd}, we transform $\textbf{W}$ to $Smooth(\textbf{W})$, and modifies the inference process correspondingly.
+% We can then quantize the smoothed activation with low bit-width to achieve compression. By applying smoothing to the parameters, we can perform integer quantization on the activations while maintaining the number of weight clustering centroids unchanged, thereby achieving further optimization of overall computation.
+
+
+
+% 通过XXX蒸馏框架，我们可以对权值进行高效聚类，仅需数个质心就可以实现对权值矩阵的高效拟合，无论权值的分布如何。当我们尝试对激活值进行高效聚类时，虽然聚类仍然可以有效完成对更复杂的激活值数据分布的聚类，然而，由于不同输入的数据分布存在差异，固定的聚类质心值会带来输入性能的不稳定，而对输入动态进行聚类又会给推理过程带来不可忽视的计算消耗和时间延迟。如果通过常见的量化方法对输入进行压缩，之前的研究证明了由于异常值的存在，需要16比特才能保证模型性能而无法实现有效压缩。
+
+% 一个有效的方法是使用平缓。对激活的平缓可以使得输入对量化更加友好，从而可以实现更高的压缩率，代价是使得权重的数据分布更加复杂。而正如在背景和图XXX所展示的，聚类对于各种各样的参数分布都有着良好的压缩效果，因此我们可以将输入平缓和权重聚类结合起来，在权重矩阵的聚类效果几乎不受影响的前提下，通过平缓降低记录所需的比特位宽，从而实现激活和权值的双边协同高效压缩。
+
+% 在具体实现上，我们采用layer-wise fixed smooth parameter, 通过一个校准集，在教师模型上进行推理，计算平缓前后激活值进行INT8量化后的MSE，并选取MSE最小的平缓参数作为本层固定的参数。优化目标为
+
+% 在确定平缓参数后，我们对全精度教师模型的每一层都乘以对应的smooth parameter，并用于后续优化学生模型。在推理时，输入除以smooth parameter即可。
+
+% 然后，我们将进一步考虑激活值的压缩，通过对参数进行平缓，在维持权值聚类质心数量不改变的前提下，将激活值进行整数量化，从而实现整体计算的进一步优化。
+
+
+
+
+
+
+\section{Inference with Table Lookup}
+\label{sec:infer design}
+% The LCD framework significantly reduces the number of parameters that require storage through the utilization of clustering methods, thereby minimizing overhead. With the introduction of activation smoothing, we observe an opportunity to simplify the computation of the activation-weight matrix. Given that centroid values are predetermined and limited, we can similarly fix activation values, precompute the multiplication results of the compressed activations and weights, and store them in a lookup table. This eliminates the need for multiplication during the inference stage, as the results can be directly read. 
+% Taking advantage of this optimization, we can convert centroid values into indices, while the activation directly uses the quantized integer values as indices. By constructing index pairs of activation indices and weight indices, a lookup table is formed, facilitating direct index usage for data transmission and result retrieval. 
+
+% Then, we propose the design and optimization of the inference system using table lookup. The entire process is shown in Figure~\ref{fig:alg-infer}, which includes three stages:
+% input transformation, bucket table lookup, and accumulation. In the input transformation stage, the input tensor is smoothed and quantized into low bit-width integer indexes. In the bucket table lookup stage, LCD reads precomputed results from the bucketed lookup table based on the indices. In the accumulation stage, the readout values are accumulated to produce the final output. The inference design transforms complex floating-point multiplication into efficient lookup table computations, thereby avoiding the computational overhead caused by irregular centroid value distributions. This optimization significantly enhances the efficiency of the inference process.
+In this section, we present the LCD inference design, illustrated in Figure~\ref{fig:alg-infer}, which comprises three stages: Input Transformation, Bucket Table Lookup, and Accumulation. The input tensor is first smoothed and quantized into low bit-width integer indices. Then, pre-computed values are retrieved from lookup tables and accumulated. Leveraging hardware optimizations like T-MAC~\cite{wei2024tmaccpurenaissancetable} and LUT Tensor Cores~\cite{mo2024lut}, this design replaces floating-point multiplications with efficient table lookups, eliminating multiplications and reducing centroid addressing overhead during inference.
+% In this section, we describe the design and optimization of the LCD inference system. Figure~\ref{fig:alg-infer} illustrates the LCD inference design, which consists of three stages: Input Transformation, Bucket Table Lookup, and Accumulation. In the Input Transformation stage, the input tensor is smoothed and quantized into low bit-width integer indices. During the Bucket Table Lookup and Accumulation stages, pre-computed results are retrieved from a lookup table and accumulated. This design leverages current hardware architecture optimizations, such as T-MAC~\cite{wei2024tmaccpurenaissancetable} and LUT Tensor Cores~\cite{mo2024lut}, to replace floating-point multiplications with table lookups. In such a way, it eliminates the need for multiplications during inference and reduces the irregular centroid addressing overhead.
+
+\begin{figure}[t!] 
+\vspace{-5pt}
+
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{3pt}
+\centering
+\includegraphics[width=0.75 \linewidth]{figure/alg-LUT_infer.pdf}
+\vspace{-3pt}
+\caption{Depiction of LCD table lookup inference system.}
+\label{fig:alg-infer}
+\vspace{-15pt}
+\end{figure}
+
+% the Closest Centroid Search stage and the Table Read and Accumulation stage. 
+% The LCD framework reduces parameter storage requirements through clustering, minimizing overhead. With activation smoothing, we can further simplify activation-weight matrix computations. Since centroid values are fixed and limited, activation values can also be quantized and precomputed with their corresponding weights. These precomputed results are stored in a lookup table, eliminating the need for multiplications during inference.
+
+% In LCD, centroids are mapped to indices, while quantized activations directly serve as indices. By combining activation and weight indices into index pairs, we construct a lookup table for direct data retrieval and transmission. The inference pipeline includes three stages: input transformation, bucket table lookup, and accumulation, as shown in Figure~\ref{fig:alg-infer}. First, the input tensor is smoothed and quantized into low bit-width integer indices. Next, precomputed results are retrieved from the lookup table based on these indices. Finally, the retrieved values are summed to produce the output. This design replaces floating-point multiplications with efficient table lookups, significantly improving inference efficiency by avoiding irregular centroid distribution overhead.
+
+% 在本节，我们将介绍在引入smooth后，XXX在推理过程中通过lookup table的进一步设计和优化。图XXX展示了整体的模型推理架构，其包括输入转换阶段、查表读取阶段和累加阶段。在输入转换阶段，输入张量通过平缓和量化转换为低位宽整数值。在查表读取阶段，XXX根据索引，从查找表读取预先计算的结果，并在累加阶段完成累加输出。XXX的推理设计将复杂的浮点乘法计算转换为高效的查表计算，避免了质心值分布不规律带来的计算开销，优化了推理过程，极大提升了推理效率。
+
+\subsection{Input Transformation Stage.} 
+
+% In the input transformation stage, we aim to efficiently convert floating-point inputs into low bit-width indices for table lookup. During this process, the input is converted to index after smoothing and quantization calculation. the smoothing and quantization parameters for each layer are predetermined and computed offline by a calibration set and corresponding LUTs have been constructed. The smoothing transformation is performed layer-wise as described in Section~\ref{sec:smooth-opt}, and quantization uses uniform symmetric quantization to ensure computational efficiency. For an input X, the quantized value is:
+In the input transformation stage, we aim to efficiently convert floating-point inputs into low-bit-width indices for table lookup. This involves smoothing and quantizing the input, using pre-determined parameters for each layer. These parameters are computed offline using a calibration set, and the corresponding LUTs are constructed ahead of time. The smoothing transformation is applied layer-wise, as discussed in Section~\ref{sec:smooth-opt}, while quantization employs uniform symmetric quantization to maximize computational efficiency. For an input $\mathbf{X}$, the quantized value is computed as:
+\begin{equation}
+    q = Clip\lfloor\frac{X_m}{s_q}\rceil , q\in[-2^{b},2^{b}-1]
+\end{equation}
+Here, $b$ represents the bit-width, which is set to 8. Since the smoothing transformation is followed by the quantization step, these two operations can be combined into one:
+% $b$ represents the bit-width, and we set $b$
+% = 8. Since the smoothing transformation is immediately followed by the quantization operation, these two steps can be combined into a single operation:
+
+\begin{equation}
+    q = Clip\lfloor\frac{X}{s_ms_q}\rceil , q\in[-2^{b},2^b-1]
+\end{equation}
+This reduces the computation to a single multiplication, equivalent to multiplying by $1/s_m s_q$). After rounding, the input is converted into an integer index for the lookup. By storing these fixed parameters in registers, we can efficiently transform the input into the required index with minimal storage and computational overhead.
+% is required. After rounding, the input can be converted into the integer index needed for the lookup. By keeping these fixed parameters in the registers, we can efficiently and simply transform the input into the required index, with virtually no additional storage or computational overhead.
+
+% 在输入转换阶段，我们的目标是将浮点输入高效的转换为低位宽索引，用于后续查找表搜索。在这个过程中，输入首先经过一次平缓变换计算，然后执行量化，输出查表索引。为了保证计算的高效性，每一层的平缓和量化参数预先设定，并通过校验集离线计算完成，不增加在线推理过程的负担。其中平缓计算按照SectionXXX所介绍的那样，按照layer-wise进行。而量化计算则采用均匀对称量化，即对于输入X，量化值为
+
+% 其中bitwidth代表位宽，在这里bitwidth=8。由于输入平缓和紧接着就是量化操作，我们可以将两部分操作进行合并:
+
+% 即仅需一次除法（等价于乘以$1/s_m s_q$）操作，经过取整后即可将输入转换为查找所需的整数索引。通过将固定参数保留在寄存器中，我们可以将输入简单高效的转换为所需的索引，且几乎不引入额外存储和计算开销。
+
+
+\subsection{Bucket Table Lookup and Accumulation.}
+After the input transformation, the input index is used in the bucket table lookup and accumulation stage to compute the final results. In this stage, we read pre-computed values from a lookup table based on the input index and then sum (accumulate) these values to get the final result. By using the lookup table, LCD avoids complex multiplications, making the process faster and reducing computational costs.
+
+However, using lookup tables introduces challenges for inference efficiency. First, table read can be slow because it's hard to parallelize and introduces extra indirect memory
+accesses, which exaggerate memory overhead. Second, as the table size grows, the time and memory needed for table lookups become more pronounced.
+
+
+
+% However, the introduction of lookup tables also presents challenges for inference efficiency. First, table read operations are difficult to parallelize and often involve indirect memory accesses, leading to increased memory overhead. Second, as the table size grows, the latency and overhead associated with table lookups become more pronounced.
+
+To this end, LCD uses a centroid-stationary bucket LUT strategy, dividing the large lookup table into smaller buckets based on weight centroids. Each bucket stores precomputed values for its centroid group, reducing table size and enabling parallel lookups for faster inference.
+By leveraging symmetric quantization, we store results only for non-negative input indices and apply sign adjustments during accumulation.
+
+LCD’s distillation reduces centroids to fewer than 16, allowing compact 4-bit representation that lowers memory usage and boosts speed compared to traditional LUTs. Additionally, weight smoothing removes the need for dequantization during lookup, enabling direct accumulation and maintaining system simplicity and efficiency.
+% To this end, LCD adopts a \textbf{centroid-stationary bucket LUT strategy}. Rather than using a single large lookup table, we partition it into smaller buckets based on weight centroids. Each bucket stores precomputed results for a specific centroid group, reducing overall table size and enabling parallel lookups across buckets for faster processing.
+% Leveraging symmetric quantization, negative input indices differ only by a sign bit from positive ones. Thus, we store results only for non-negative indices (e.g., 0-128) and adjust the sign during accumulation.
+
+
+% The distillation process in LCD reduces the required centroids to fewer than 16, enabling a compact 4-bit representation. This significantly lowers memory usage compared to traditional lookup tables, improving both speed and efficiency. Furthermore, weight smoothing during distillation eliminates the need for dequantization during lookup, enabling direct accumulation and maintaining the system's simplicity and efficiency.
+
+
+
+
+% Additionally, because uniform symmetric quantization is employed, the result for negative input indices differs only in the sign bit. Therefore, we only store results for non-negative index (e.g., 0-128) and adjust the sign bit during accumulation.
+
+% Moreover, LCD's distillation framework ensures that only a small number of centroids is needed—typically fewer than 16, which corresponds to a sub-4-bit representation. This drastically reduces memory overhead compared to traditional LUTs, significantly improving throughput and efficiency. Finally, since weights are smoothed during distillation, no dequantization is required when reading the results, allowing for direct accumulation, thus maintaining the LCD’s simplicity and efficiency.
+
+
+
+
+% After the input transformation, we obtain the corresponding index of the input and leverage bucket table lookup and accumulation stage to compute the final results. 
+% This stage first reads the pre-computed results from the corresponding lookup table through index-pair match and completes the computation by accumulation operation. By using the lookup table, LCD can avoid complex multiplication operations, thereby improving computational efficiency and reducing computational overhead.
+
+
+% It is important to note that the introduction of lookup tables can introduce new challenges that affect inference efficiency, while we have cleverly optimized the algorithm to ensure its efficiency.
+% First, table read operations are difficult to parallelize and introduce additional indirect memory accesses, leading to increased memory overhead. Second, the reading and accumulation cost is closely related to the table size,  as the table size grows larger, the latency and overhead associated with table lookup become more pronounced.
+
+% To address these issues, LCD adopts the centroid-stationary bucket LUT strategy. In this strategy, we do not maintain the entire activation-weight centroid index lookup table. Instead, we divide the lookup table based on the weight centroids and place sub-tables containing different  centroids into respective buckets, significantly reducing the size of the lookup table. For input indices, each bucket can be searched in parallel to read precomputed results, achieving efficient lookup.
+
+% Moreover, since uniform symmetric quantization is used, the results for the negative input indices differ only in the sign bit. As a result, we only need to maintain results corresponding to non-negative input indices, 0-128 for example, and add the sign bit during the accumulation stage.
+
+% Additionally, LCD’s excellent distillation framework ensures that only a small number of centroids is required, such as a number of centroids equivalent to sub-4-bit (<16), drastically reducing memory overhead compared to traditional LUTs, which significantly enhances throughput and efficiency. Finally, since the weights have been smoothed during distillation, no dequantization is needed when reading the results, allowing direct accumulation and maintaining LCD’s characteristic simplicity and efficiency.
+
+% 在输入转换后，我们获得输入对应的索引，并利用表读取和累积阶段计算最终结果。该阶段首先通过索引从相应的查找表中读取预先计算的结果，并通过累加操作完成计算。例如，卷积算子直接从查找表中读出滤波器的输出，并为输出通道累加每个输入通道的结果。通过查找表的使用，XXX可以避免复杂的乘法运算，从而提高计算效率，减少计算开销。
+
+% 值得注意的是，查找表的引入在推理中会引入新的问题进而影响推理效率，而我们则巧妙的通过优化保证了算法的高效性。首先，table read is difficult to parallelize and introduces additional indirect memory accesses,  从而引入额外的内存开销。其次，对查找表的读取和累加会产生不可忽视的计算成本，当查找表越大，读取的延迟和开销就越明显。
+
+% 针对这些问题，XXX采用 centroid-stationary bucket LUT strategy。在这个策略下，我们并不维护整个激活-权值质心索引的查找表，而是基于权值质心对查找表进行分类，将与输入对应的索引构建的子查找表放入对应的桶中，从而大幅减少查找表的尺寸。对于输入索引，其可以同时输入每一个桶中并行查找预先计算的结果，实现高效查找。同时。由于采用了均匀对称量化，相反数的输入索引查找得到的结果仅有符号位上的差异，因此我们可以仅维护非负数输入索引对应的结果（值得注意的是，我们需要维护0-128的结果而非0-127），并在得到结果后在累加阶段添加符号位。此外，XXX优秀的蒸馏算法保证了仅需要极少的质心数，例如等价低于4bit的质心数(<16)，对内存开销的需求相较传统LUT大幅降低，大幅提高了吞吐量和效率。最后，权值已经在蒸馏时完成了平缓计算，读取结果无需进行任何反量化操作即可直接累加输出，保持了XXX一贯的简洁性和高效性。
+
+
+
+
+\section{Evaluation}
+
+
+\subsection{Experimental Settings}
+
+\textbf{Benchmark.} We benchmark LLaMA-2~\cite{touvron2023llama} on general language tasks, report perplexity on language modeling tasks, including WikiText-2~\cite{merity2016pointer} and C4~\cite{raffel2020exploring}, and perform zero-shot evaluations on common sense QA benchmarks, including PIQA~\cite{bisk2020piqa}, HellaSwag~\cite{zellers2019hellaswag}, WinoGrande~\cite{sakaguchi2021winogrande} and ARC~\cite{Clark2018ThinkYH}. To validate the generality of the LCD scheme, we also  evaluate Bert-large~\cite{kenton2019bert} with GLUE~\cite{wang2018glue} and GPT2-XL~\cite{radford2019language} with WikiText-2. We exploit pre-trained network
+models from TorchVision and Huggingface Model Zoo, and their validation accuracy with FP16 as baseline.
+And, when training Bert, our calibration data consists of 128 random samples of the GLUE-SST-2 dataset, and 128 random segments of the WikiText-2 for GPT and LLaMA.
+
+\textbf{Baselines.} The accuracy baseline contains various methods, including:1) FP16, we use it as a basis. 2) QServe~\cite{lin2024qserve}, an algorithm and system co-design framework that performs progressive quantization during computation; 3) GPTQ~\cite{frantar2022gptq}, a weight PTQ  method based on approximate second-order information; 4) QuIP\#~\cite{tseng2024quip}, a weight PTQ method using randomized Hadamard transform and vector quantization; 5) LLM-QAT~\cite{liu2023llm}, a QAT data-free distillation method; 6) BitDistiller~\cite{du2024bitdistiller}, a framework that synergizes QAT with KD framework using asymmetric quantization and clipping. 7) SKIM~\cite{bai2024skim}, a scaled K-means clustering with mixed precision. 
+For inference performance, the baselines include  QServe and TVM~\cite{chen2018tvm}, two mainstream neural network acceleration tools, as well as LUT-NN~\cite{tang2023lut}, an inference acceleration method based on centroid learning and table lookup. LCD adopts the inference framework described in Section~\ref{sec:infer design}. For models not provided in their original papers, we reproduce their experiments and report the results. All experiments are conducted on A100 GPUs.
+% The inference performance baselines are ONNX Runtime and TVM, two mainstream neural network acceleration tools with FP16 format, and LUT-NN, an inference acceleration method with centroid learning and table lookup, and Qserve. For the inference performance, LCD adopts the inference framework of Section~\ref{sec:infer design}. For models that are not available in their paper, we reproduce their experiments and report the results. All experiments are tested on A100 GPUs.
+
+\subsection{Evaluation Results}
+
+
+
+\begin{table}[]
+\centering
+\renewcommand{\arraystretch}{1}
+\resizebox{\linewidth}{!}{
+\begin{tabular}{c|c|cc}
+\toprule[1.5pt]
+Model           & Bert-large  & \multicolumn{1}{c|}{GPT2-XL} & LLaMA-2-7B \\ \hline
+Dataset         & SST-2(Acc\%)$\uparrow$  & \multicolumn{2}{c}{Wikitext-2(PPL)$\downarrow$}         \\ \midrule \midrule
+Baseline        & 92.9        & \multicolumn{1}{c|}{18.34}    & 5.47       \\ \hline
+LCD performance & 92.7        & \multicolumn{1}{c|}{18.78}    & 5.77       \\ \hline
+Centroids       & 5           & \multicolumn{1}{c|}{6}        & 8          \\ \bottomrule[1.5pt]
+\end{tabular}
+}
+\vspace{-5pt}
+\caption{Comparison of accuracy and clustering performance.}
+\label{tab:centroid-result}
+\vspace{-0.3cm}
+\end{table}
+
+
+\begin{table*}[]
+\vspace{-0.6cm}
+\footnotesize
+\centering
+\renewcommand{\arraystretch}{0.95}
+% \begin{tabular}{@{}c|c|c|c|c|c|c|c@{}}
+\begin{tabularx}{\textwidth}{c||>{\centering\arraybackslash}X
+|>{\centering\arraybackslash}X|>{\centering\arraybackslash}X|>{\centering\arraybackslash}X|>{\centering\arraybackslash}X|>{\centering\arraybackslash}X|>{\centering\arraybackslash}X}
+\toprule[1.5pt]
+\textbf{LLaMA-2-7B} & bits(\#C)$\downarrow$ & Wikitext2$\downarrow$ & C4$\downarrow$   & PIQA$\uparrow$  & Hella.$\uparrow$  & Wino.$\uparrow$  & ARC-c$\uparrow$  \\ \midrule \midrule
+FP 16               & 16       & 5.47      & 6.97 & 78.4  & 57.1   & 68.4   & 43.3  \\ \hline
+QServe~\cite{lin2024qserve}             & 4        & 6.76      &  -    & 78.1  & 56.0   & 68.6   & 44.8 \\ \hline
+GPTQ~\cite{frantar2022gptq}                & 3        & 6.38      &   -   & 75.5  & 51.7   & 67.2   & 38.4 \\ \hline
+LLM-QAT~\cite{liu2023llm}             & 3        & 6.02      &  -    & 77.3  & 54.7   & 68.4   & 40.6 \\ \hline
+QuIP\#~\cite{tseng2024quip}              & 3        & 5.79      & 7.32 & 77.3  & -      & 66.5   & 39.2  \\ \hline
+BitDistiller~\cite{du2024bitdistiller}        & 3        & 5.97      & -    & 77.0 & 55.4   & 68.4   & 41.2  \\ \hline
+\multirow{2}{*}{SKIM~\cite{bai2024skim}} & 3.2*     & 6.07      & 7.52 & -     & -      & -      & -     \\ \cline{2-8} 
+                      & 3*       & 6.21      & 7.68 & -     & -      & -      & -     \\ \hline
+%\rowcolor[HTML]{E5E5FF} 
+%\cellcolor[HTML]{E5E5FF}
+                       & 3.3*(10)              & \textbf{5.58}                  & \textbf{7.25}           & \textbf{78.1}           & \textbf{56.5}             & 68.3            & 42.0            \\ \cline{2-8} 
+%\rowcolor[HTML]{E5E5FF} 
+\multirow{-2}{*}{Ours} & 3*(8)                 & \textbf{5.77}                  & \textbf{7.42}           & 77.3           & 55.8             & 68.1            & 41.6            \\ \bottomrule[1.5pt]
+\end{tabularx}
+\vspace{-5pt}
+\caption{Wikitext2, C4 perplexity and accuracy on five Commonsense QA tasks for LLaMa-2 7B. 
+Avg. bit marked with $*$ indicate the equivalent bitwidth. In this table, 
+Hella. is abbreviation for Hellaswag, Wino. for Winogrande and ARC-c for Arc-challenge.
+}
+\label{tab:llama-result}
+\vspace{-12pt}
+\end{table*}
+
+
+
+\begin{figure}[t!] 
+\vspace{-5pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{3pt}
+\centering
+\includegraphics[width=0.8 \linewidth]{figure/speedup.pdf}
+\vspace{-3pt}
+\caption{Performance comparison across networks: 2.3 bits, 2.6 bits, and 3 bits correspond to 5, 6, and 8 centroids, respectively.}
+\vspace{-15pt}
+\label{fig:speedup}
+\end{figure}
+
+
+\textbf{Performance.}
+The results in Table~\ref{tab:centroid-result} show that weights can be effectively clustered into a small number of centroids, achieving compression equivalent to 2-3 bits. Remarkably, this level of compression maintains accuracy comparable to the original models. 
+Table~\ref{tab:llama-result} compares LCD’s performance with previous methods on general language tasks. LCD outperforms competing methods in terms of perplexity on WikiText-2 and C4, while also delivering consistent results across various QA benchmarks. Compared to SKIM, which also performs clustering, LCD shows superior performance. Notably, LCD achieves activation compression with extremely low centroids, a capability not found in other PTQ/QAT/clustering methods. This gives LCD a distinct advantage, highlighting its effectiveness and scalability.
+
+
+
+\textbf{Speedup.} Figure~\ref{fig:speedup} illustrates the end-to-end speedup of LCD compared to Qserve and other methods. LCD achieves speedups of 6.2x, 4.8x, and 4.7x on BERT-large, GPT2-XL, and LLaMA-2-7B, respectively. Although LLaMA, with its larger input tensor size, achieves significant performance gains after quantization, the increase in the average number of centroids reduces lookup table efficiency, partially offsetting the speedup. 
+% Figure~\ref{fig:speedup} shows the end-to-end speedup over LCD and other work compared to ONNX. LCD can achieve 23.0x, 21.0x, 16.9x speedup on Bert-large, GPT2-XL and LLaMA-2-7B. Although compared to Bert, LLaMA has a larger input tensor size and achieves more significant performance gains after quantization, the increase in the average number of centroids leads to a decrease in the performance of the lookup table, offsetting this part of the speedup. When LLaMA also uses an average of 4 centroids for weights, the speedup can reach 25.5x.
+
+% \textbf{Quantization and dequantization overhead during inference}
+% energy/speed figures
+
+\subsection{Ablation Study}
+\label{sec:ablation}
+\textbf{Distillation Optimization Techniques.}
+LCD uses DBCI centroid initialization combined with progressive and speculative optimizations for efficient clustering. Starting from 15 centroids initialized by DBCI (Figure~\ref{fig:aba-single cluster}), progressive optimization quickly reduces centroids. Once stability and Hessian Trace fluctuations are detected, speculative optimization further cuts centroids to 7. Afterward, progressive optimization resumes, converging finally to 6 centroids as output.
+We compare three strategies: naive 4-bit centroid initialization (``Naive init.''), progressive optimization only (``PO only''), and speculative optimization only (``SO only''). Figure~\ref{fig:aba-cluster compare} shows that naive initialization needs more steps due to lower accuracy, progressive-only converges prematurely at 11 centroids, and speculative-only yields unstable, suboptimal results.
+
+
+% LCD employs DBCI centroid initialization, progressive optimization, and speculative optimization for efficient clustering. As illustrated in Figure~\ref{fig:aba-single cluster}, LCD begins with 15 centroids initialized via DBCI. Progressive optimization rapidly reduces the number of centroids. When centroid stability is achieved and Hessian Trace fluctuations are observed, speculative optimization is activated, further reducing the centroids to 7. Upon successful speculative optimization, progressive optimization resumes, ultimately converging to 6 centroids, which serve as the final output.
+% We compare three strategies: 4-bit quantized centroid initialization (``Naive init.''), progressive optimization only (``PO only''), and speculative optimization only (``SO only''). As shown in Figure~\ref{fig:aba-cluster compare}, general initialization achieves the same centroid count but requires more steps due to lower accuracy compared to DBCI. Progressive-only optimization converges to local optima at 11 centroids, while speculative-only optimization yields unstable and suboptimal results.
+
+
+
+% LCD utilizes DBCI centroid initialization, progressive optimization, and speculative optimization to achieve efficient clustering. We evaluate the impact of these techniques. As shown in Figure~\ref{fig:aba-single cluster}, LCD starts with 15 centroids using DBCI. Progressive optimization quickly reduces the centroids. When the centroids stabilize, and the Hessian Trace fluctuates, speculative optimization is triggered, reducing the centroids to 7. After speculative optimization succeeds, progressive optimization resumes, ultimately converging at 6 centroids, which are used as the final output. We compared several strategies, including 4-bit quantized centroid initialization (``Naive init.''), only progressive optimization (``PO only''), and only speculative optimization (``SO only''), as shown in Figure~\ref{fig:aba-cluster compare}. Although general initialization can eventually reach the same centroid count, it requires more steps since DBCI is more accurate. Progressive-only optimization tends to get stuck in local optima, settling at 11 centroids. Speculative-only optimization finds suboptimal solutions but is unstable.
+% We conducted experiments on GPT2-XL, tracking changes in centroid count for a single layer during training, as shown in Figure~\ref{fig:aba-single cluster}. Initially, LCD starts with 15 centroids using DBCI. Progressive optimization quickly reduces the centroids. When the centroids stabilize, and the Hessian Trace fluctuates, speculative optimization is triggered, reducing the centroids to 7. After speculative optimization succeeds, progressive optimization resumes, ultimately converging at 6 centroids, which are used as the final output. We compared several strategies, including 4-bit quantized centroid initialization (``Naive init.''), only progressive optimization (``PO only''), and only speculative optimization (``SO only''), as shown in Figure~\ref{fig:aba-cluster compare}. Although general initialization can eventually reach the same centroid count, it requires more steps since DBCI is more accurate. Progressive-only optimization tends to get stuck in local optima, settling at 11 centroids. Speculative-only optimization finds suboptimal solutions but is unstable.
+
+
+% In the LCD framework, we employ a series of optimization techniques to achieve efficient clustering, including DBCI centroid initialization, progressive centroid optimization, and speculative centroid optimization. In this ablation study, we evaluate the effectiveness of these optimization techniques. We conducted experiments on GPT2-XL and reported the changes in the number of centroids for one layer over the course of training, as shown in Figure~\ref{fig:aba-single cluster}.
+
+% It can be observed that, after initialization, LCD starts training and searching with an extremely low initial centroid count of 15. Through progressive optimization, the centroid number quickly decreases within a few iterations. After a certain period of searching, when the centroids remain unchanged and the Hessian Trace fluctuates, LCD identifies a local optimum, triggering speculative optimization. This involves reinitializing clustering to reduce the centroid count to 7, followed by a new round of searching. After 6 steps, speculative optimization succeeds, and progressive optimization resumes. At the 45th step, speculative optimization is triggered again. However, this attempt fails, reverting to the original results. Ultimately, the search converges to 6 centroids, which are used as the final output.
+
+
+% As a comparison, we evaluate several different strategies, as shown in Figure~\ref{fig:aba-cluster compare}. These include using 4-bit uniform quantized values as the centroid initialization (labeled as Naive init. in the figure), applying only progressive optimization(labeled as PO only), and applying only speculative optimization(labeled as SO only). The comparison reveals that if general initialization centroids are used, it is still possible to search for the same number of centroids through optimization methods. However, significantly more steps are required compared to our approach. This is because DBCI captures critical weights more accurately than other methods, thereby reducing the adjustment steps needed. For the approach that only employs progressive optimization, the search tends to get stuck in a local optimum. For instance, in the figure, centroids eventually stabilizes at 11. On the other hand, the approach using only speculative optimization finds a suboptimal solution through multiple speculative attempts and reinitializations. However, this speculative method is unstable and struggles to achieve an optimal result.
+
+% Results shows that LCD effectively combines multiple optimization strategies to significantly improve training efficiency while achieving clustering results with extremely low centroid counts.
+
+\begin{figure}[t!]
+    \centering
+    % 第一张子图
+    \begin{subfigure}[b]{0.45\linewidth}
+        \centering
+        \includegraphics[width=\textwidth]{figure/aba-clustering.pdf}
+        \caption{Centroid changes during the LCD distillation process.}
+        \label{fig:aba-single cluster}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.45\linewidth}
+        \centering
+        \includegraphics[width=\textwidth]{figure/aba-opt.pdf}
+        \caption{Centroid changes during diverse distillation processes.}
+        \label{fig:aba-cluster compare}
+    \end{subfigure}
+    \vspace{-10pt}
+    \caption{Centroid Change vs. Training Steps (GPT2-XL).}
+    \label{fig:aba-cluster}
+    \vspace{-10pt}
+\end{figure}
+
+
+
+
+ 
+% 在LCD框架中，我们使用了一系列优化手段来实现高效聚类，包括DBCI质心初始化，渐进式质心优化和投机式质心优化。在这个消融实验中，我们将评估这些优化策略的有效性。我们在GPT2-XL上进行了实验，并汇报了其中一层的质心数随着训练轮数的变化情况，如图XXX所示。可以发现，经过初始化，LCD可以从15个质心数这个极低的初始值开始训练搜索，并经过渐进式优化在数轮内快速降低了质心数量；然后在经过一定时间的搜索后，由于质心没有发生变化且Hessian Trace 发生了波动，LCD认为陷入局部最优，触发投机式优化，进行重新聚类初始化将质心数降低至7，并进行新一轮搜索，并在6步后成功投机，并继续进行渐进式优化。并在45步时第二次进行投机搜索，然而投机失败返回原结果，并最终将搜索得到的6个质心数作为输出。
+
+% 作为对比，我们测试了数种不同的策略，如图XXXb所示。其中包括使用了4比特均匀量化值作为质心初始化值（在图中标记为Naive init.），只使用渐进式优化和只使用投机式优化的方案。通过对比可以发现，如果使用一般的初始化质心，虽然仍然可以通过质心优化手段搜索得到相同质心数的结果，但是相较于本方案需要显著更多的步数，这是因为DBCI相较于其他方法能更准确的捕捉重要的数据，从而减少后续所需的调整时间。
+
+% 对于只使用渐进式优化的方案，其搜索容易陷入了局部最优，例如图中经过搜索，质心数最终停留在11。而对于只使用投机式优化的方案，其通过多次投机和重新初始化寻找到了一个次优的方案，但是这样的投机方式并不稳定，很难最终获取一个优秀的结果。因此，LCD通过多种优化策略结合，显著提高了训练效率，并实现了极低质心数的聚类结果。
+
+\textbf{Activation Smooth.} 
+% In LCD, we employ adaptive smoothing for activations to minimize quantization errors and enable greater compression. We evaluate the model's performance under various smoothing settings post-activation quantization, alongside the corresponding number of centroids derived from weight clustering, as summarized in Table~\ref{tab:aba-smooth}. The results demonstrate that activation smoothing significantly enhances model performance, improving quantization accuracy. While increasing the smoothing parameter further compresses activations, it complicates weight clustering, leading to more centroids. In contrast, LCD's adaptive smoothing approach surpasses fixed smoothing by dynamically calibrating each layer to determine an optimal quantization configuration. This calibration is conducted offline, eliminating any additional inference overhead.
+LCD applies adaptive smoothing to activations to reduce quantization errors and enable higher compression. Table~\ref{tab:aba-smooth} summarizes model performance under different smoothing levels after activation quantization, along with the resulting centroid counts from weight clustering. Results show that smoothing improves quantization accuracy significantly. Although increasing smoothing compresses activations more, it makes weight clustering harder, increasing centroids. LCD’s adaptive smoothing outperforms fixed smoothing by dynamically calibrating each layer offline, achieving optimal quantization without adding inference overhead.
+% In LCD, we adopt adaptive smoothing for the activation, which reduces the quantization error after quantization, enabling further compression. We evaluate the model performance after activation quantization with different smooth settings, along with the corresponding number of centroids obtained from weights. The result is shown in Table~\ref{tab:aba-smooth}.
+
+% It is evident that applying smoothing leads to a significant performance improvement, highlighting the effectiveness of activation smoothing in enhancing quantization accuracy. 
+% Furthermore, increasing the smoothing parameter can further compress activations; however, it introduces more challenges to weight clustering, resulting in an increased number of centroids. In contrast, the adaptive smoothing approach employed by LCD outperforms the fixed smoothing parameter in terms of overall performance, because it automatically calibrates each layer, identifying a more effective quantization configuration. This calibration is conducted offline, ensuring no additional overhead during inference. 
+
+
+% 在LCD中，我们对激活采用了自适应平缓，使得激活量化后的量化误差减小，从而进一步压缩计算。我们测试了在固定平缓策略和本文使用的自适应平缓策略下，激活量化后的模型表现和权值对应搜索得到的质心数。The impact of different smooth settings on accuracy is shown in Table~\ref{tab:aba-smooth}.
+
+% It is evident that applying smoothing leads to a significant performance improvement, highlighting the effectiveness of activation smoothing in enhancing quantization accuracy. 
+% Furthermore, 增大平缓参数可以进一步对激活进行压缩，然而对权值的聚类带来了更多挑战以至于增加了质心数。相比之下，LCD采用的自适应smooth 的性能优于固定smooth 参数，because it automatically calibrates each layer, identifying a more effective quantization configuration. This calibration is conducted offline, ensuring no additional overhead during inference. 
+
+\begin{table}[]
+\centering
+\renewcommand{\arraystretch}{1.5}
+\resizebox{\linewidth}{!}{
+\begin{tabular}{c|cc|cc|cc|cc}
+\toprule[1.5pt]
+                  & \multicolumn{2}{c|}{Origin}      & \multicolumn{2}{c|}{$S_m$ = 0.5} & \multicolumn{2}{c|}{$S_m$ = 0.8} & \multicolumn{2}{c}{Ada Smooth (Ours)}    \\ \midrule[1.5pt]
+Activation format & \multicolumn{1}{c|}{FP16} & INT8 & \multicolumn{1}{c|}{INT8} & INT4  & \multicolumn{1}{c|}{INT8}  & INT4 & \multicolumn{1}{c|}{INT8} & INT4  \\ \hline
+PPL               & \multicolumn{1}{c|}{5.75} & 56.2 & \multicolumn{1}{c|}{5.92} & 324.5 & \multicolumn{1}{c|}{5.68}  & 8.42 & \multicolumn{1}{c|}{5.77} & 10.25 \\ \hline
+\#Centroid         & \multicolumn{1}{c|}{8}    & 8    & \multicolumn{1}{c|}{8}    & 8     & \multicolumn{1}{c|}{14}    & 14   & \multicolumn{1}{c|}{8}    & 8     \\ \bottomrule[1.5pt]
+\end{tabular}
+}
+\caption{Analyzation of smoothing settings (LLaMa-2 7B).}
+\label{tab:aba-smooth}
+\end{table}
+
+\begin{figure}[t!] 
+\vspace{-7pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{3pt}
+\centering
+\includegraphics[width=0.8 \linewidth]{figure/bitwidth.pdf}
+\vspace{-2pt}
+\caption{Layer-wise Centroids and MSE for fixed and dynamic clustering strategy on GPT2-XL.}
+\label{fig:bitwidth}
+\vspace{-8pt}
+\end{figure}
+
+\textbf{Layer-wise Dynamic Centroids.}
+Given the variability in weight distributions across layers, optimized centroids vary per layer. LCD dynamically adjusts centroid counts layer-wise and reports the average number, as shown in Figure~\ref{fig:bitwidth}. The results indicate earlier layers keep more centroids, while LCD’s dynamic allocation maintains an average of 6 centroids, achieving superior performance.
+% Given the variability in weight distributions across layers, the optimized centroids differ for each layer. In LCD, we dynamically adjust the number of centroids per layer and report the average number as the final result, as shown in Figure~\ref{fig:bitwidth}. The plot indicates that earlier layers retain more centroids, while LCD achieves superior performance through dynamic centroid allocation, maintaining an average of 6 centroids.
+% In LCD, since the weight distributions vary across layers, the centroids determined after optimization also differ. In this paper, we maintain a layer-wise dynamic number of centroids and report the average number of centroids as the final result. In contrast, with prior knowledge, it is possible to fix the number of centroids for each layer, thereby completing the search in fewer steps. We compared these two methods in Figure~\ref{fig:bitwidth} (showing only the first 50 layers) and evaluated their bitwidth per layer and the relative MSE compared to the original matrix. The results indicate that, while both methods maintain an average of 6 centroids, the dynamic method currently used in LCD achieves better performance. This is because the dynamic approach, after searching, tends to allocate more centroids to sensitive layers , thereby improving the fitting accuracy. As shown in Figure~\ref{fig:bitwidth}, the earlier layers retain more centroids. For fixed method, considering it is faster (it can directly initialize and search with a target number of centroids), this approach is more suitable for resource-constrained scenarios.
+
+\section{Conclusion}
+
+In this paper, we present LCD, a novel framework that tackles the challenges of deploying large language models by enabling ultra-low bit compression without sacrificing performance. By integrating clustering with knowledge distillation and leveraging advanced optimization techniques, LCD reduces weight bitwidths to 2–3 bits effectively. Furthermore, LCD employs an LUT-based design to significantly accelerate inference. Evaluations show that LCD outperforms existing methods, achieving remarkable speedups during inference.
+
+
+
+\clearpage
+
+
+
+\section*{Limitation}
+Although LCD can effectively cluster weights into low-bit representations, the training process is quite time-consuming. In particular, when LCD introduces adaptive smoothing, the adaptive determination of the optimal smoothing coefficient significantly expands the search space, rendering the training process of our approach relatively inefficient.
+
+
+% Bibliography entries for the entire Anthology, followed by custom entries
+%\bibliography{anthology,custom}
+% Custom bibliography entries only
+% \bibliography{latex/custom}
+\bibliography{ref}
+
+% \appendix
+
+% \section{Example Appendix}
+% \label{sec:appendix}
+
+% This is an appendix.
+
+\end{document}

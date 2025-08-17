@@ -1,0 +1,74 @@
+\vspace{-2mm}
+\section{METHODOLOGY}\label{method}
+\vspace{-2mm}
+\input{texs/fig_main_method}
+
+\subsection{Orthogonal and Scaling Transformation-based Quantization} \label{4.1}
+    We propose Orthogonal and Scaling Transformation-based Quantization (OSTQuant), a novel framework designed to optimize the distributions of weights and activations in LLMs through learnable equivalent transformation pairs, with the goal of improving quantization performance. The core motivation of OSTQuant is that the combination of orthogonal and scaling transformations enhances the QSUR, as illustrated in Fig \ref{Fig abcd} and explained in Sec \ref{motivation and pre}.
+
+     As illustrated in Fig. \ref{Fig MainMethod}, OSTQuant applies multiple transformation pairs globally within and across blocks of LLMs. Specifically, four equivalent transformation pairs are learned within each block, with each pair consisting of a learnable diagonal scaling matrix and a learnable orthogonal matrix. These transformations work together to reshape the distributions of weights and activations, making them more quantization-friendly. OSTQuant preserves equivalent transformations at a global network level. As a result, the final output of the network remains unchanged when quantization is not applied, effectively preventing overfitting.
+
+    
+    \textbf{Equivalent Transformation Pair}
+    We define a transformation pair as $\bm{T} = \bm{\Lambda O}$, where $\bm{T}$ consists of a diagonal scaling matrix $\bm{\Lambda}$ and a unit orthogonal matrix $\bm{O}$. As a result, the forward inference process is reformulated as follows:
+    \vspace{-2mm}
+    \begin{align}
+        \bm{y} = \mathcal{Q}\bm{(xW_1 O \Lambda)} \mathcal{Q}\bm{(\Lambda^{-1}O^T W_2)}
+    \end{align}
+    where $\mathcal{Q}(\cdot)$ represents the quantization operation. Since $\bm{\Lambda}$ is a diagonal matrix, its inverse is simply the reciprocal of its diagonal elements.
+    We directly optimize $\bm{O}$ because any orthogonal matrix $\bm{O}$ can be decomposed into a Hadamard transform and another orthogonal matrix.
+    
+    Equivalent Transformation Pair has three advantages:
+    \textbf{1.} Earnability and Computational Efficiency: Both $\bm{O}$ and $\bm{\Lambda}$ are learnable parameters. The inversion of the diagonal matrix $\bm{\Lambda}$ is computationally simple, enabling efficient forward passes. The orthogonal matrix $\bm{O}$ can be optimized using gradient-based optimizers, such as RiemannAdam~\citep{becigneul2018riemannian}, which supports optimization on Stiefel Manifolds. This allows the entire process to fully leverage first-order gradient information for end-to-end learning. \textbf{2.} Equivalence Preservation: Ignoring the effects of quantization, the forward process remains mathematically equivalent to the original model. This ensures that activations and weights retain their consistency while making their distributions more quantization-friendly, thus reducing the risk of overfitting. \textbf{3.} After optimization, $\bm{O}$ and $\bm{\Lambda}$ can be directly merged into the existing weights, meaning no additional computational overhead or parameters are introduced during deployment, ensuring efficient inference.
+    
+    The optimization objective for the entire network can be formalized as:
+    \begin{align}
+        \arg\min_{{\bm{A}_i,\bm{O}_i}}\mathcal{L}(\hat{y},y;{\bm{A}_i,\bm{O}_i},\theta)
+    \end{align}
+    where $\theta$ represents the frozen network parameters, and $\mathcal{L}(\hat{y}, y)$ represents the loss between the quantized network output $\hat{y}$ and the full-precision output $y$.
+
+\textbf{Weight Outlier Minimization Initialization (WOMI)} \label{WOM}
+    As shown in~\citep{cholakov2023distributional}, Weight typically follow a Gaussian distribution with zero mean. Therefore, we initialize the orthogonal matrix $\bm{O}$ using the Eq \ref{Eq rotation best} provided in appendix.
+    For the global orthogonal matrix \( \bm{R}_{res}\), we concatenate the weights of all linear layers receiving residual inputs along the input channels, denoted as \( \bm{W}^{n\cdot oc \times ic} \), and perform eigenvalue decomposition on its covariance to obtain the eigenmatrix \( \bm{Q_W} \). Then, we initialize \( \bm{R}_{res} = \bm{ {(Q_{W})}H}^T \), $\bm{H}$ is normalized Hadamard matrix. 
+        For the orthogonal matrices of the Out-projection and Value-projection layers, we split the \( \bm{O} \) matrix along the head dimension and apply the same initialization method as \( \bm{R_}{res} \). 
+        For all scaling matrices, we initialize them as identity matrices. 
+
+\textbf{Inter-Block Learning.} 
+    As illustrated in the upper half of Fig \ref{Fig MainMethod}, the global $\bm{R}_{res}$ is applied at the embedding layer and propagates through each residual path within the LLM via the projection layers. This transformation rotates activations throughout the entire residual path. Due to the norm-preserving property of unitary orthogonal matrices~\citep{tseng2024quip}, we can bypass the RMSNorm layers and apply an inverse transformation to the inputs of each residual connection’s projection layer and the final output head, ensuring equivalence is maintained.
+
+    Additionally, for the two normalization layers in each block and their respective projection layers, we introduce two diagonal scaling matrices, $\bm{S}^i_{attn}$ and $\bm{S}^i_{ffn}$, to smooth channel-wise differences. The matrix $\bm{R}_{res}$ simultaneously rotates activations along the residual paths and adjusts the weights of multiple projection layers. The scaling matrices $\bm{S}^i_{attn}$ and $\bm{S}^i_{ffn}$ apply scaling to the outputs of the RMSNorm layers and their corresponding projection layers.
+    These transformations can be absorbed into the corresponding weight matrices: the orthogonal transformation $\bm{R}_{res}$ merges with the projection weights along the residual paths, and the scaling matrices are incorporated into the weight vectors of the RMSNorm layers. As shown in Fig 5, by fusing $\bm{R}_{res}$ with all projection weights during optimization, we effectively learn how distribution shifts in weights and activations impact model accuracy. This approach helps mitigate the effects of quantization errors by adjusting for these shifts, thus improving model performance.
+
+\textbf{Intra-Block Learning.}
+    As illustrated in the lower half of Fig \ref{Fig MainMethod}, we introduce two equivalent transformation pairs within the Multi-Head Self-Attention layer of each transformer block. Specifically, the value ($\bm{V}$) and output ($\bm{O}$) projection layers are transformed across layers. For each attention head, the data flow is expressed as:
+    \vspace{-2mm}
+    \begin{align}
+        \bm{Y}=\bm{P}^h \cdot \bm{X}^{h} \cdot (\bm{W}^h_v\bm{R}^h_{ov}\bm{S}^h_{ov})\cdot (\bm{S}^{h^{-1}}_{ov}\bm{R}_{ov}^{h^T}\bm{W}^h_{o})
+    \end{align}
+    Here, $h$ denotes the head index, $\bm{P}^h$ is the attention matrix, and $\bm{X}^h$ is the input to head $h$. We learn a rotation transformation $\bm{R}_{ov}^h$ and a scaling transformation $\bm{S}_{ov}^h$ for each attention head. These transformations aim to improve QSUR for both the value cache and the output projection layer.
+
+    After the Rotary Positional Encoding (ROPE) operation, the output query and key can naturally undergo an equivalent scaling transformation $\bm{S}_{qk}$, similar to the approach in~\citep{hu2024llm}. Due to the multiplicative nature of positional encoding, this scaling transformation can be incorporated into the weight matrices $\bm{W}_q$ and $\bm{W}_k$. To further enhance the quantization efficiency of the key cache, we apply an additional Hadamard transformation like Quarot~\citep{ashkboos2024quarot} to the outputs of the query and key. Similar to $\bm{S}_{qk}$, we can optimize the diagonal matrices in the up-projection and down-projection of the FFN layer. However, the inverse of the Hadamard transformation is fused into  $\bm{W}_{down}$ from the very beginning.
+
+    
+\vspace{-2mm}        
+\subsection{KL-Top Loss.}\label{4.2} \label{sec_kl_top_loss}
+\vspace{-2mm}
+    \input{texs/fig_token_diff}
+    While LLMs are typically trained on vast datasets, OSTQuant optimization is often performed using a much smaller sample set, typically around 1,000 examples. In this limited-data setting, directly applying original cross-entropy (CE) loss can result in accuracy drop. As shown in Tab \ref{tab:ablation_loss_types}, despite the quantized model exhibiting lower perplexity compared to its full-precision counterpart after training with CE loss, its performance on zero-shot tasks declines. One likely explanation is that small and simple datasets, such as WikiText-2~\citep{merity2016pointer}, may not fully utilize the capacity of LLMs. 
+    Consequently, relying solely on CE loss, which focuses on a single label, might cause the model to overfit to a narrow set of features, thereby compromising its emergent capabilities.
+    
+    \input{tables/Method_DiffLossType}
+    
+    A natural idea is to align the prediction distributions before and after quantization to reduce 
+    overfitting risks, such as using the Kullback-Leibler (KL) divergence for optimization. However, this approach also faces challenges. LLMs typically have vocabularies of tens of thousands or more(e.g., LLaMA-3-8B has over 100,000 tokens). As illustrated in Fig \ref{Fig7}, the prediction results of the full-precision model follow a severe long-tail distribution, with only a small number of tokens having significant probabilities. If we directly apply KL divergence over all classes, the loss may be dominated by uninformative classes with negligible probabilities, adding noise to the training process.
+
+    To address this, we propose the KL-Top loss function, which computes KL divergence over only the top-$k$ classes with the highest probabilities. By focusing optimization on the model’s primary predictions, this approach enhances gradient quality. In the global KL loss, low-probability values can introduce noise, leading to inaccurate gradient updates. By restricting the computation to the top-$k$ classes, the model receives clearer and more informative gradients. Moreover, when dealing with a large number of classes (e.g., over 100,000), both computation and memory costs become substantial. Limiting the calculation to the top-$k$ classes (e.g., $k$ = 1000) not only reduces complexity but also accelerates the training process. The KL-Top loss is calculated as follows:
+    \vspace{-1mm}
+    \begin{align}
+    \label{topk}
+    idxs &= \text{top}k(\bm{z})\\
+    \mathcal{L} &= \sum_{i \in idxs} \bm{z}[i] \log \left( \frac{\bm{z}[i]}{\hat{\bm{z}}[i]} \right)
+    \end{align}
+    \vspace{-2mm}
+    where $\bm{z}$ and $\hat{\bm{z}}$ are the prediction distributions before and after quantization, respectively.
+

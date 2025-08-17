@@ -1,0 +1,671 @@
+
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+\usepackage[pagenumbers]{cvpr} % To force page numbers, e.g. for an arXiv version
+
+\input{preamble}
+
+
+\newcommand{\highblue}[1]{{\textbf{\color[RGB]{30, 85, 170}#1}}}
+\newcommand{\highred}[1]{{\textbf{\color[RGB]{220, 20, 60}#1}}}
+
+\definecolor{cvprblue}{rgb}{0.21,0.49,0.74}
+\usepackage[pagebackref,breaklinks,colorlinks,allcolors=cvprblue]{hyperref}
+
+
+\title{Adaptive Rank, Reduced Forgetting: Knowledge Retention in Continual Learning Vision-Language Models with Dynamic Rank-Selective LoRA}
+
+
+\author{
+Haodong Lu$^{1,2}$, Chongyang Zhao$^{1}$, Jason Xue$^2$, Lina Yao$^{2,1}$, Kristen Moore$^2$, Dong Gong$^1$\thanks{D. Gong is the corresponding author.}\\
+$^1$University of New South Wales,~~$^2$CSIRO's Data61\\
+\texttt{ \small \{haodong.lu, chongyang.zhao, dong.gong\}@unsw.edu.au}, \\ \texttt{ \small \{jason.xue, lina.yao, kristen.moore\}@data61.csiro.au}
+}
+
+\begin{document}
+\maketitle
+
+
+\begin{abstract}
+We investigate whether the pre-trained knowledge of vision-language models (VLMs), such as CLIP, can be retained or even enhanced during continual learning (CL) while absorbing knowledge from a data stream. Existing methods often rely on additional reference data, isolated components for distribution or domain predictions, leading to high training costs, increased inference complexity, and limited improvement potential for pre-trained models.
+To address these challenges, we first comprehensively analyze the effects of parameter update locations and ranks on downstream adaptation and knowledge retention. Based on these insights, we propose Dynamic Rank-Selective Low Rank Adaptation (LoRA), a universal and efficient CL approach that adaptively assigns ranks to LoRA modules based on their relevance to the current data. Unlike prior methods, our approach continually enhances the pre-trained VLM by retaining both the pre-trained knowledge and the knowledge acquired during CL.
+Our approach eliminates the need for explicit domain or distribution prediction and additional reference data, enabling seamless integration of new tasks while preserving pre-trained capabilities. It also maintains the original architecture and deployment pipeline of the pre-trained model without incurring any additional inference overhead.
+Extensive experiments and analyses demonstrate that our method outperforms state-of-the-art approaches in continually absorbing knowledge of downstream tasks while retaining pre-trained knowledge. 
+\end{abstract}
+
+\section{Introduction}
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=\linewidth]{figs/LoRACL-Concept.pdf}
+    \caption{Illustrations of approaches for CL of VLMs. (a) Continual full fine-tuning is applied toward a universal CL updating. Additional reference data is used to alleviate the forgetting of pre-trained knowledge (zero-shot prediction on unseen data), e.g., \cite{zscl}. It is computationally expensive and suffers from forgetting. 
+    (b) New task-specific components isolated to the pre-trained model are added in CL, \eg, \cite{boosting, rail}. They require task/domain prediction/gating in inference, increasing inference complexity and restricting the pre-trained model's improvement potential with limited usage scenarios.
+    (c) We aim to continually learn the model by memory-efficient updating of all parameters in a universal manner, similar to (a), but without requiring reference data. It allows for enhancing the pre-trained model while learning continuously from the data stream, surpassing the limitations of (b). By utilizing dynamic rank-selective LoRA, we reduce forgetting of both the knowledge in the pre-trained model and the knowledge acquired during continual learning.
+    }
+    \label{fig:concept}
+    \vspace{-0.5cm}
+\end{figure}
+
+
+% \begin{figure*}[!t]
+% \centering
+% \includegraphics[width=\linewidth]{figs/LoRACL-Main.pdf}\
+% \caption{Overview of our proposed method: we propose the dynamic rank-selection LoRA that allows the each pre-trained weight matrices to adaptively insert the necessary ranks for downstream adaptation while retaining pre-trained capabilities. 
+% After training on each task, the dynamic ranks of the parameter updates are merged back into the pre-trained weights, without incurring additional inference overhead.}
+% \label{fig:main}
+% \end{figure*}
+
+
+Continual Learning (CL) \cite{hadsell2020embracing, de2021continual, wang2024comprehensive,li2017learning, ding2022don} focuses on incrementally learning from new data streams without catastrophic forgetting \cite{nguyen2019toward,mccloskey1989catastrophic} or the need to retrain from scratch. With the advances of large-scale pre-trained models (PTMs), recent CL advances are increasingly leveraging these models. While many PTM-based CL approaches address continual adaptation for downstream tasks (e.g., class-incremental learning \cite{wortsman2022robust, wang2024self, npcl}), with an emphasis on downstream tasks' performance, there is growing interest in preserving the inherent capabilities of PTMs, such as multi-domain continual learning for Vision-Language Models (VLMs) \cite{zscl, boosting, rail}, or in continual pre-training to enhance PTMs over time \cite{roth2024a}. In this paper, we focus on multi-domain continual learning for VLMs like CLIP \cite{clip}.
+
+The ZSCL \cite{zscl} framework aims to continually improve pre-trained model by incrementally feeding it with new knowledge. However, this often results in a degradation of both pre-trained and previously acquired knowledge during continual learning steps. To address this challenge, prior works have explored strategies like using reference data \cite{zscl} or memory replay \cite{li2017learning, wortsman2022robust, rebuffi2017icarl} to distill knowledge during full fine-tuning. However, these methods incur high training costs due to the need for additional data and extensive retraining (Fig.~\ref{fig:concept}(a)), and yet they still suffered from the forgetting problem. Other approaches \cite{boosting, rail} introduce task-specific components isolated from the pre-trained model during the CL stream, which require task/domain prediction or gating at inference. This increases inference complexity and limits the model’s adaptability to unseen data, restricting its generalization potential (Fig. \ref{fig:concept}(b)).
+
+
+In this work, we explore a more general and practical form of CL for VLMs (similar to \cite{zscl}), which maintains strong performance on seen data with continually updated pre-trained model, and retains or even boosting the performance on unseen data. To ensure memory-efficient learning, we utilize low-rank parameter updates (LoRA) \cite{lora}. Rather than inserting LoRA modules at fixed locations \cite{inflora,gao2023unified}, we extend them to all pre-trained weight matrices to enhance adaptation, and crucially, to analyze the impact of each weight matrix on downstream learning and knowledge retention.
+
+Our analysis (Sec.~\ref{sec:motivation}) reveals that not all parameter updates contribute equally to downstream adaptation, with some potentially harming pre-trained capabilities. Manually selecting update locations and ranks can significantly improve the balance between adapting to new tasks and retaining pre-trained knowledge. This insight motivates our proposed method, Dynamic Rank-Selective LoRA, which adaptively determines both the locations within the pre-trained weight matrices and the ranks of parameter updates.
+
+We leverage a reformulation of parameter updates using Singular Value Decomposition (SVD) \cite{adalora, sora, alora, pissa, milora}. Our method introduces learnable importance weights that mimic the singular values in SVD, capturing the significance of each rank in the parameter update. These learnable weights enable the model to dynamically adjust the contribution of each rank during training. To ensure only the most important updates are integrated into the pre-trained weights, we optimize the importance weights using a sparse prompting approach with a soft-thresholding operation.
+Our contributions are fourfold:
+\begin{enumerate}
+    \item In this paper, we explore the universal CL of VLMs in an memory-efficient manner, maintaining strong performance on both seen and unseen data with reduced forgetting. We perform dynamic rank selective parameter updates adaptively to all pre-trained weight matrices.
+    \item Through comprehensive analyses, we show that the location and rank of parameter updates are critical for achieving an good balance between downstream task adaptation and pre-trained knowledge retention.
+    \item We propose a general low-rank parameter update method that adaptively perform dynamic rank selective updates, effectively integrating new knowledge while maximizing the retention of pre-trained knowledge.    
+    \item Extensive experiments and in-depth analyses validate our approach across a wide range of benchmarks for downstream adaptation and zero-shot transfer. Additionally, we evaluate on hold-out data to further evaluate knowledge retention.
+\end{enumerate}
+
+
+
+\section{Related Works}
+\noindent\textbf{Continual Learning.}
+Continual Learning enables models to sequentially learn new tasks while retaining previously acquired knowledge. Experience replay (ER) methods \cite{luo2023class,aljundi2019gradient,chaudhry2018riemannian,liu2020mnemonics,chaudhry2018efficient,yan2022learning,der} store subsets of past data to refresh the model on prior tasks during new training. Parameter regularization approaches \cite{kirkpatrick2017overcoming,aljundi2018memory,zenke2017continual,aljundi2019task,npcl} constrain updates to important weights to preserve past knowledge. Meanwhile, dynamic networks \cite{wang2022beef,wang2022foster,zhou2022model,wang2024self,mcdonnell2024ranpac,inflora,l2p,dualprompt,codaprompt,sprompts} adjust their architecture on the fly
+and balance learning new information while retaining old knowledge.
+
+\noindent\textbf{Multi-Domain Continual Learning of VLMs.} Continual learning of VLMs \cite{jha2024clapclip,zhang2024overcoming} aims to enable VLMs to sequentially learn across diverse domains while retaining their pre-trained generalization capabilities for previously seen tasks. The approach introduced in ZSCL \cite{zscl} addresses the challenge of preserving zero-shot capabilities while adapting to new tasks, mitigating the risk of catastrophic forgetting. Subsequent works \cite{boosting,tang2025mind,rail} have focused primarily on continual adaptation to downstream tasks while leveraging pre-trained predictions for unseen data. Recently, \cite{rail} proposed a more challenging evaluation setting, where the labels from different domains are mixed during testing.
+
+\noindent\textbf{Low-Rank Adaptation.}
+Low-Rank Adaptation (LoRA) \cite{lora} has gained popularity as a parameter-efficient method for fine-tuning large pre-trained models. Recent works enhance LoRA by reformulating parameter updates using SVD, focusing on initialization from the SVD of pre-trained weights \cite{milora,pissa}, treating each rank independently \cite{sora,adalora,alora}, or employing a mixture of ranks \cite{moslora}. These advancements highlight LoRA’s effectiveness in efficiently fine-tuning large models while preserving generalization.
+
+\section{Methodology}
+\subsection{Preliminaries}
+\noindent\textbf{Continual Learning of VLMs.}
+We focus on continual learning for VLMs within two challenging settings: multi-domain task-incremental learning (MTIL) \cite{zscl,boosting} and cross-domain task-agnostic incremental learning (X-TAIL) \cite{rail}. In the MTIL setting, the model sequentially learns from a set of $T$ tasks.
+For each task $t$
+, the dataset is represented as $\mathcal{D}^t = \{(\rvx^t_i, y^t_i)\}_{i=1}^{N^t}$, where $\rvx^t_i \in \mathbb{R}^{H \times W \times C}$ is the input image, $y^t_i \in \mathcal{C}^t$ is its corresponding class label, and $N^t$ is the number of samples in the task. The category set $\mathcal{C}^t = \{y^t_j\}_{j=1}^{M^t}$ consists of the class names within the task $t$, containing a total of $M^t$ classes.
+
+In the X-TAIL setting, however, the category set during testing encompasses both previously seen and unseen domains, denoted as $\mathcal{C} = \mathcal{C}_{\text{seen}} \cup \mathcal{C}_{\text{unseen}}$. Here, $\mathcal{C}_{\text{seen}} = \bigcup_{i=1}^{n} \mathcal{C}_i$ includes all classes learned during prior tasks, while $\mathcal{C}_{\text{unseen}}$ represents novel classes that were not encountered during training. This introduces a more challenging scenario, as the model must classify test images across a diverse range of domains, making it more complex than the MTIL setting.
+
+\noindent\textbf{Transformers.}
+A typical transformer model is composed of stacked blocks, where each block consists of two main submodules: an attention (Attn) module utilizing multi-head attention (MHA) and a multi-layer perceptron (MLP). In each transformer layer, the attention module at the $l$-th transformer layer can be defined as:
+$
+\text{Attn}(x) = \text{MHA}(x \mathbf{W}^\text{Q}_l, x \mathbf{W}^\text{K}_l, x \mathbf{W}^\text{V}_l) \mathbf{W}^\text{O}_l,
+$
+where $\text{MHA}(\cdot)$ denotes the multi-head attention operation. The input sequence is denoted as $x \in \mathbb{R}^{n \times d}$, where $n$ is the sequence length and $d$ is the hidden dimension. The matrices $\mathbf{W}^\text{Q}_l, \mathbf{W}^\text{K}_l, \mathbf{W}^\text{V}_l, \mathbf{W}^\text{O}_l \in \mathbb{R}^{d \times d}$ correspond to the Query, Key, Value, and Output projection matrices, respectively.
+
+The MLP module within each transformer block consists of two linear transformations separated by an activation function $\text{Act}(\cdot)$, such as ReLU or GELU \cite{hendrycks2016gaussian}. The MLP module at the $l$-th transformer layer is defined as:
+$
+    \text{MLP}(x) = \text{Act}(x \mathbf{W}^\text{FC}_l + b^\text{FC}_l) \mathbf{W}^\text{Proj}_l + b^\text{Proj}_l,
+$
+where $\mathbf{W}^\text{FC}_l \in \mathbb{R}^{d \times d_m}$ and $\mathbf{W}^\text{Proj}_l \in \mathbb{R}^{d_m \times d}$ are the weight matrices, with $d_m$ being the hidden dimension of the MLP. 
+
+
+\noindent\textbf{Vision-Language Models (VLMs).}
+In vision-language models like CLIP \cite{clip}, the image encoder $f_\theta$ and text encoder $g_\psi$ are implemented as transformers in our case, respectively. Given an input image $\rvx \in \mathbb{R}^{H \times W \times C}$, it is segmented into patches and processed by the vision encoder to produce latent visual 
+features $\rvz^\text{V} = f_\theta(\rvx) \in \mathbb{R}^D$. For text, the class label $y$ is embedded into prompts like “a photo of a [CLS]”, where [CLS] is the class name, resulting in text input $\rvt$. This prompt is encoded by the text encoder, yielding $\rvz^\text{T} = g_\psi(\rvt) \in \mathbb{R}^D$. During inference, the probability of classifying image $\rvx$ into class $ y_i \in \{1, \dots, C\}$  is computed as:
+$
+    p(y_i | \rvx) = \frac{\exp(\mathtt{sim}(\rvz^\text{V}, \rvz^\text{T}{y_i}) / \tau)}{\sum_{c=1}^{C} \exp(\mathtt{sim}(\rvz^\text{V}, \rvz^\text{T}_{y_c}) / \tau)},
+$
+where $\mathtt{sim}(\cdot)$ is cosine similarity, and  $\tau$  is the temperature.
+
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.8\linewidth]{figs/aircraft_forgetting.pdf}\
+\vspace{-0.2cm}
+\caption{Evaluations of adaptation to downstream tasks and retention of zero-shot capabilities after training CLIP with various LoRA insertion locations and ranks.}
+\label{fig:lora_forgetting}
+\vspace{0.3cm}
+    \centering
+    \includegraphics[width=\linewidth]{figs/aircraft_pruning.pdf}\\
+    \vspace{-0.2cm}
+    \caption{Analysis of the effects of removing trained LoRA modules on downstream task adaptation (Aircraft) and retention of pre-trained capabilities (ImageNet-1k).}
+    \label{fig:prune_motivation}
+    % \vspace{-0.7cm}
+\end{figure}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\linewidth]{figs/LoRACL-Main.pdf}\
+\caption{Overview of our proposed method: we propose the dynamic rank-selection LoRA that allows the each pre-trained weight matrices to adaptively insert the necessary ranks for downstream adaptation while retaining pre-trained capabilities. 
+After training on each task, the dynamic ranks of the parameter updates are merged back into the pre-trained weights, without incurring additional inference overhead.}
+\label{fig:main}
+\end{figure*}
+
+\subsection{Analyses on LoRA Location and Rank}
+\label{sec:motivation}
+\noindent\textbf{Analyses of locations and ranks of low-rank updates.}
+We begin by investigating the influence of performing parameter updates at different locations within the pre-trained model, varying the update strength to assess its effects on both downstream adaptation and retention of pre-trained capabilities. The results of this analysis are presented in Fig. \ref{fig:lora_forgetting}. We leverage Low-Rank Adaptation (LoRA) \cite{lora}, where low-rank parameter updates are directly applied to the pre-trained weight matrices. 
+
+
+Our findings reveal the following:
+\textbf{(1)} Updating only the vision encoder leads to catastrophic forgetting of the pre-trained capabilities, significantly diminishing zero-shot performance.
+\textbf{(2)} Updating only the attention modules generally reduces forgetting but restricts the model’s ability to adapt to new tasks.
+\textbf{(3)} Using a higher rank enhances adaptation to downstream tasks without necessarily increasing the forgetting of pre-trained knowledge.
+
+These observations highlight the need for a strategic selection of insertion locations and ranks to achieve an better balance between adaptation and zero-shot retention.
+
+
+\noindent\textbf{Analyses of pruning subsets of low-rank updates.}
+To further investigate, we analyzed the effects of selectively perturbing individual modules of the pre-trained weights, as shown in Fig. \ref{fig:prune_motivation}. Initially, we inserted LoRA into all pre-trained matrices with a rank of 16, corresponding to the ``Vision + Text, Attn + MLP, rank 16'' configuration shown in Fig. \ref{fig:lora_forgetting}. We then iteratively remove the LoRA updates learned for each module, examining the impact on both downstream adaptation and the knowledge retention.
+
+
+Our findings reveal that not all parameter updates are equally critical for downstream adaptation, and some may even degrade the model’s pre-trained capabilities. For example, removing updates in the Value projection of the Attention module within the vision encoder had minimal impact on downstream adaptation but significantly restored the model’s pre-trained zero-shot performance. Similarly, removing updates in the MLP layer of the vision encoder slightly reduced downstream task performance but, interestingly, enhanced the model’s pre-trained capabilities, even surpassing its original zero-shot performance.
+
+
+
+\subsection{CL VLMs with Dynamic Rank-Selective LoRA}
+\label{sec:our_method}
+\noindent\textbf{Overview.} As shown in Fig. \ref{fig:main}, we introduce dynamic rank-selective parameter updates for all pre-trained weight matrices, adaptively inserting updates based on the importance of each rank for current training data of task $t$. Specifically, we integrate dynamic rank-selective LoRA into all pre-trained weights within the Attention and MLP modules of both the vision and text encoders. For clarity, for learning on task $t$, we denote the pre-trained weights or those updated from the previous task as $\{\mathbf{W}^{t,m}_0\}_{m=1}^{M}$, where $M$ represents the total number of pre-trained weight matrices added with LoRA. After training on each task $t$, these dynamic rank updates are merged back into the original pre-trained weights. 
+
+
+\begin{table*}[!h]
+\centering
+    \resizebox{0.95\linewidth}{!}{
+	\begin{tabular}{l>{\centering\arraybackslash}p{1cm} >{\centering\arraybackslash}p{1cm}>{\centering\arraybackslash}p{1cm} >{\centering\arraybackslash}p{1cm} >{\centering\arraybackslash}p{1cm} >{\centering\arraybackslash}p{1cm} >{\centering\arraybackslash}p{1cm} >{\centering\arraybackslash}p{1cm} >{\centering\arraybackslash}p{1cm} >{\centering\arraybackslash}p{1cm} >{\centering\arraybackslash}p{1.6cm}}
+ 
+		\toprule
+               {\quad} \makecell[c]{Method} & \makecell[c]{\rotatebox{90}{Aircraft~\cite{maji2013fine}}} & \makecell[c]{\rotatebox{90}{Caltech101~\cite{fei2004learning}}}  & \makecell[c]{\rotatebox{90}{DTD~\cite{cimpoi2014describing}}} & \makecell[c]{\rotatebox{90}{EuroSAT~\cite{helber2019eurosat}}} & \makecell[c]{\rotatebox{90}{Flowers~\cite{nilsback2008automated}}} & \makecell[c]{\rotatebox{90}{Food~\cite{bossard2014food}}} & \makecell[c]{\rotatebox{90}{MNIST~\cite{deng2012mnist}}} & \makecell[c]{\rotatebox{90}{OxfordPet~\cite{parkhi2012cats}}} & \makecell[c]{\rotatebox{90}{Cars~\cite{krause20133d}}} & \makecell[c]{\rotatebox{90}{SUN397~\cite{xiao2010sun}}} & \makecell[c]{\textit{Average}} \\
+  
+		\midrule
+            \rowcolor{Cerulean!20}\multicolumn{12}{l}{\emph{CLIP}}\\
+		{\quad}Zero-shot & 23.5 & 76.8 & 37.3 & 36.7 & 63.6 & 84.0 & 46.7 & 86.7 & 66.1 & 63.7 & {\cellcolor{lightgrey}}58.5\\            
+            \midrule
+            \rowcolor{Cerulean!20}\multicolumn{12}{l}{\emph{Transfer}}\\
+            {\quad}Zero-shot \cite{clip} & -- & \highred{76.8}&\highred{37.3}& {36.7} &{63.6}& 84.0 &\highred{46.7}&86.7&\highred{66.1}& \highred{63.7} & {\cellcolor{lightgrey}}\highblue{62.4}\\
+            {\quad}LwF \cite{li2017learning}& -- & 66.6 & 26.9 & 19.5 & 51.0 & 78.4 & 26.6 & 68.9 & 35.5 & 56.1& {\cellcolor{lightgrey}}47.7\\
+            {\quad}WiSE-FT \cite{wortsman2022robust} & -- & 70.1 & 31.9 & 25.3 & 56.3 & 79.8 & 29.9 & 74.9 & 45.6 & 56.8 & {\cellcolor{lightgrey}}52.3\\
+            {\quad}iCaRL \cite{rebuffi2017icarl}& -- & 71.7 & 35.0 & \highblue{43.0} & 63.4 & \highred{86.9} & \highblue{43.9} & \highblue{87.8} & 63.7 & 60.0 & {\cellcolor{lightgrey}}61.7\\
+            {\quad}ZSCL \cite{zscl} & -- & 73.3 & 32.6 & 36.8 & 62.1 & 83.8 & 42.1 & 83.6 & 56.5 & 60.2 & {\cellcolor{lightgrey}}59.0\\
+            {\quad}MoE-Adapter$\dagger$ \cite{boosting} & -- & 71.0 & 34.9 & 19.2 & 63.0 & \highblue{86.6} & 20.0 & 87.2 & 63.7 & 58.6 & {\cellcolor{lightgrey}}56.0\\
+            {\quad}RAIL-Primal$\dagger$ \cite{rail}& -- & \highred{76.8}&\highred{37.3}& {36.7} &{63.6}& 84.0 &\highred{46.7}&86.7&\highred{66.1}& \highred{63.7} & {\cellcolor{lightgrey}}\highblue{62.4}\\
+             \midrule
+
+             \rowcolor[RGB]{253, 253, 255} {\quad}{Ours} & -- & \highblue{74.3} & \highblue{36.8} & \highred{44.2} &\highred{69.9}& 83.5 &42.8& \highred{88.9}& \highblue{64.6} & \highblue{63.4} & {\cellcolor{lightgrey}}\highred{63.2}\\
+
+             \rowcolor[RGB]{253, 253, 255} {\quad}{Ours$\dagger$} & -- & \highblue{74.3} & \highblue{36.8} & \highred{44.2} &\highred{69.9}& 83.5 &42.8& \highred{88.9}& \highblue{64.6} & \highblue{63.4} & {\cellcolor{lightgrey}}\highred{63.2}\\
+           \midrule
+            \rowcolor{Cerulean!20}\multicolumn{12}{l}{\emph{Average}}\\
+            {\quad}LwF \cite{li2017learning}& 24.7 & 79.7 & 38.3 & 36.9 & 63.9 & 81.0 & 36.5 & 71.9 & 42.7 & 56.7& {\cellcolor{lightgrey}}53.2\\
+            {\quad}WiSE-FT \cite{wortsman2022robust} & 27.1 & 76.5 & 40.9 & 31.3 & 68.7 & 81.6 & 31.4 & 74.7 & 51.7 & 58.4 & {\cellcolor{lightgrey}}54.2\\
+            {\quad}iCaRL \cite{rebuffi2017icarl}& 25.4 & 72.1 & 37.5 & 51.6 & 65.1 & \highred{87.1} & 59.1 & 88.0 & 63.7 & 60.1 &{\cellcolor{lightgrey}} 61.0\\
+            {\quad}ZSCL \cite{zscl} & 36.0 & 75.0 & 40.7 & 40.5 & 71.0 & 85.3 & 46.3 & 83.3 & 60.7 & 61.5 & {\cellcolor{lightgrey}}60.0\\
+            {\quad}MoE-Adapter$\dagger$ \cite{boosting}& \highblue{43.6} & 77.9 & 52.1 & 34.7 & 75.9 & \highblue{86.3} & 45.2 & 87.4 & 66.6 & 60.2 & {\cellcolor{lightgrey}}63.0\\
+            {\quad}RAIL-Primal$\dagger$ \cite{rail} & 42.4 & \highred{89.8} & 55.7 & 68.5 & \highred{84.0} & 83.3 & \highred{65.3} & 85.8 & \highred{67.9} & \highred{64.5} & {\cellcolor{lightgrey}}70.7\\
+            \midrule
+             \rowcolor[RGB]{253, 253, 255} {\quad}{Ours} & 41.4 & 81.0 & \highblue{58.6} & \highblue{77.8} &\highblue{83.4} & 84.5 &{64.5}& \highblue{90.3}&67.2&\highblue{64.4} & {\cellcolor{lightgrey}}\highblue{71.3}\\
+              \rowcolor[RGB]{253, 253, 255} {\quad}{Ours$\dagger$} &  \highred{43.9} & \highblue{81.6}& \highred{60.6} & \highred{78.8} &\highred{84.0} & 85.0 &\highblue{64.6}& \highred{90.5}&\highblue{67.4}&\highred{64.5} & {\cellcolor{lightgrey}}\highred{72.1}\\
+             \rowcolor{lightorange} 
+        
+
+             \midrule
+            \rowcolor{Cerulean!20}\multicolumn{12}{l}{\emph{Last}}\\
+            {\quad}LwF \cite{li2017learning}& 25.5 & 72.1 & 38.9 & 55.4 & 65.5 & \highblue{87.3} & 81.9 & 88.6 & 63.6 & 61.5& {\cellcolor{lightgrey}}64.0\\
+            {\quad}WiSE-FT \cite{wortsman2022robust} & 21.8 & 76.8 & 42.9 & 20.8 & 77.5 & 84.9 & 30.7 & 76.6 & 75.8 & 72.5 & {\cellcolor{lightgrey}}58.0\\
+            {\quad}iCaRL \cite{rebuffi2017icarl}& 25.5 & 72.1 & 38.9 & 55.4 & 65.5 & \highblue{87.3} & 81.9 & 88.6 & 63.6 & 61.5 & {\cellcolor{lightgrey}}64.0\\
+            {\quad}ZSCL \cite{zscl} & 33.1 & 75.3 & 43.5 & 35.2 & 74.6 & \highred{87.4} & 50.4 & 84.2 & 77.3 & 73.4 & {\cellcolor{lightgrey}}63.4\\
+            {\quad}MoE-Adapter$\dagger$  \cite{boosting} & \highblue{43.2} & 78.7 & 57.6 & 32.8 & 79.4 & 86.0 & 86.7 & 87.8 & \highblue{78.2} & \highred{74.2} & {\cellcolor{lightgrey}}70.5\\
+            {\quad}RAIL-Primal$\dagger$ \cite{rail} & 41.7 & \highred{94.0} & \highblue{66.0} & 86.4 & \highred{97.2} & 82.4 & {93.1} & 83.6 & 75.0 & 71.3 & {\cellcolor{lightgrey}}{79.1}\\
+            \midrule
+             \rowcolor[RGB]{253, 253, 255} {\quad}{Ours} & 37.7& 81.5&	65.1&	\highblue{89.9}&	91.4&	85.5&	\highblue{96.8}&	\highblue{93.3}&	77.3 &	\highblue{73.5} & {\cellcolor{lightgrey}}\highblue{79.2} \\
+             \rowcolor[RGB]{253, 253, 255} {\quad}{Ours$\dagger$} & \highred{43.9} & \highblue{82.4} &\highred{66.6} & \highred{93.0} &\highblue{93.3} & 86.3 &\highred{97.2}& \highred{94.0}&\highred{78.5}&\highblue{73.5} & {\cellcolor{lightgrey}}\highred{80.9}\\
+
+            
+             \bottomrule
+	\end{tabular}}
+   \caption{Comparison of different CL methods on X-TAIL for each domain in terms of ``Transfer'', ``Average'', and ``Last'' scores (\%). The \highred{best} and the \highblue{second best} results are highlighted in \highred{red} and \highblue{blue}, respectively. Methods marked with $\dagger$ indicate the use of domain prediction or distribution detection techniques, as in \cite{boosting, rail}.
+   }
+    \label{tab:few_xtail}
+\end{table*}
+
+
+
+
+
+\noindent\textbf{Rank-selective LoRA with importance weights.}
+LoRA \cite{lora} is a parameter-efficient fine-tuning technique designed to adapt pre-trained models using a minimal number of additional parameters. Instead of directly updating a pre-trained weight matrix $\mathbf{W}_0^{t,m} \in \mathbb{R}^{d \times k}$, LoRA introduces two low-rank matrices, $\mathbf{B}^{t,m} \in \mathbb{R}^{d \times r}$ and $\mathbf{A}^{t,m} \in \mathbb{R}^{r \times k}$, such that $\Delta \mathbf{W}^{t,m} = \mathbf{B}^{t,m} \mathbf{A}^{t,m}$, where $r \ll \min(d, k)$. The updated weight matrix is defined as:
+\begin{equation}
+\label{eq:lora}
+\mathbf{W}^{t,m} = \mathbf{W}_0^{t,m} + \Delta \mathbf{W}^{t,m} = \mathbf{W}_0^{t,m} + \mathbf{B}^{t,m} \mathbf{A}^{t,m}.
+\end{equation}
+In this formulation, the original weights $\mathbf{W}_0^{t,m}$ remain fixed, and only the matrices $\mathbf{B}^{t,m}$ and $\mathbf{A}^{t,m}$ are trained, significantly reducing the number of trainable parameters to $r(d + k)$. 
+Notably, during inference, LoRA incurs no additional computational overhead compared to the original pre-trained model, as the low-rank updates can be merged into the pre-trained weights, as shown in \Eqref{eq:lora}.
+
+Previous works reformulate the low-rank parameter update in the form of Singular Value Decomposition (SVD) \cite{adalora, sora, alora, pissa, milora}. 
+We introduce dynamic importance weights into the formulation:
+\begin{equation}
+\label{eq:sora}
+\Delta \mathbf{W}^{t,m} = \sum_{i=1}^{r} \mathbf{w}_i^{t,m} \mathbf{B}_i^{t,m} \mathbf{A}_i^{t,m},
+\end{equation}
+where $\mathbf{w}^{t,m} \in \mathbb{R}^r$ is a learnable vector that represents the importance of each rank during training. The importance weights imitate the diagonal elements in the singular value matrix of SVD and we allow these weights to be learned directly from the data.
+
+The introduction of these importance weights incurs only a minimal increase in trainable parameters, adding just $r$ additional parameters per LoRA module. For initialization, we adhere to the convention that randomly initialize the matrix $\mathbf{A}$, set the matrix $\mathbf{B}$ to zero, and we initialize the importance weights $\mathbf{w}^{t,m}$ randomly. 
+
+
+\noindent\textbf{Dynamic rank selection with sparse importance.}
+The formulation in \Eqref{eq:sora} enables the model to dynamically adjust the importance of each rank through gradient descent.\footnote{To align the training process with the pre-trained model, we use CLIP’s contrastive loss during pre-training as the supervised training loss.} However, not all ranks contribute equally to downstream task performance (as shown in Fig. \ref{fig:prune_motivation}). 
+To ensure that only the most impactful LoRA ranks are retained in the pre-trained weights, we propose to optimize the learning of importance weights in a sparse-promoting way by minimizing the $\ell_1$ norm of the importance weights. The optimization objective for paramters $\{\mathbf{w}^{t,m},\mathbf{B}^{t,m},\mathbf{A}^{t,m}\}_{m=1}^M$ learned on task $t$ are as follows:
+\begin{equation}
+\mathcal{L}_{\text{train}}^{t} := \mathcal{L}_{\text{sup}}^t + \lambda \sum_{m=1}^{M} \|\mathbf{w}^{t,m}\|_1,
+\label{eq:loss}
+\end{equation}
+where $\mathcal{L}_{\text{sup}}^t$ is the supervised training loss, $M$ denotes the total number of pre-trained weight matrices inserted with LoRA of rank $r$, and $\mathbf{w}^{t,m}$ represents the importance weights of the each rank of the LoRA module added to the pre-trained weight matrix $\mathbf{W}^{t,m}_0$, and $\lambda$ controls the strength of the $\ell_1$ regularization.
+
+We adopt the proximal gradient 
+\cite{beck2009fast} for handling the non-differentiable $\ell_1$ regularization applied to the importance weights. Specifically, the dynamic update of the importance weight for the $i$-th rank of LoRA can be written as a soft-thresholding operation:
+\begin{equation}
+    \mathbf{w}_i^{t,m} := \mathbbm{1}(\lvert \hat{\mathbf{w}}^{t,m}_i \rvert > \kappa) \cdot (\hat{\mathbf{w}}^{t,m}_i + \mathrm{sign}(\hat{\mathbf{w}}^{t,m}_i) \cdot \kappa),
+    \label{eq:sparse_update}
+\end{equation}
+where $\hat{\mathbf{w}}^{t,m}_i$ denotes the value of ${\mathbf{w}^{t,m}_i}$ after gradient update using only the supervised loss $\mathcal{L}_\text{sup}^t$. The threshold parameter $\kappa$ is initially set to zero and gradually increases until it reaches a maximum value $\kappa_{\text{max}}$. The indicator function $\mathbbm{1}(\cdot)$ returns 1 if condition is met, 0 otherwise, and $\mathrm{sign}(\cdot)$ represent the $+/-$ sign of input.
+
+This encourages that only the ranks with significant importance are preserved, while those with low importance are pruned. By adjusting the weightings iteratively, the model focuses dynamic parameter updates on the most relevant components.
+In the early stages of training, dense updates are performed without \Eqref{eq:sparse_update} to allow all ranks to capture task-relevant information.
+
+\noindent\textbf{Continually enhance the pre-trained model.} After training is complete, ranks with importance weight of zero are removed, while non-zero ranks are merged into the pre-trained weights by substituting \Eqref{eq:sora} into the original LoRA formulation \Eqref{eq:lora}. When a new task is introduced, a new set of LoRA modules is initialized, and the computations involve only the newly initialized LoRA modules in conjunction with the continually updated pre-trained model. This approach allows the model to leverage accumulated knowledge efficiently while keeping the computational footprint minimal without additional overhead.
+
+
+
+\begin{table*}[!h]
+\centering
+    \resizebox{\linewidth}{!}{
+	\begin{tabular}{l>{\centering\arraybackslash}p{1cm} >{\centering\arraybackslash}p{1cm}>{\centering\arraybackslash}p{1cm} >{\centering\arraybackslash}p{1cm} >{\centering\arraybackslash}p{1cm} >{\centering\arraybackslash}p{1cm} >{\centering\arraybackslash}p{1cm} >{\centering\arraybackslash}p{1cm} >{\centering\arraybackslash}p{1cm} >{\centering\arraybackslash}p{1cm} >{\centering\arraybackslash}p{1cm} >{\centering\arraybackslash}p{1.5cm}}
+ 
+		\toprule
+               {\quad} \makecell[c]{Method} & \makecell[c]{\rotatebox{90}{Aircraft~\cite{maji2013fine}}} & \makecell[c]{\rotatebox{90}{Caltech101~\cite{fei2004learning}}} & \makecell[c]{\rotatebox{90}{CIFAR100~\cite{krizhevsky2009learning}}} & \makecell[c]{\rotatebox{90}{DTD~\cite{cimpoi2014describing}}} & \makecell[c]{\rotatebox{90}{EuroSAT~\cite{helber2019eurosat}}} & \makecell[c]{\rotatebox{90}{Flowers~\cite{nilsback2008automated}}} & \makecell[c]{\rotatebox{90}{Food~\cite{bossard2014food}}} & \makecell[c]{\rotatebox{90}{MNIST~\cite{deng2012mnist}}} & \makecell[c]{\rotatebox{90}{OxfordPet~\cite{parkhi2012cats}}} & \makecell[c]{\rotatebox{90}{Cars~\cite{krause20133d}}} & \makecell[c]{\rotatebox{90}{SUN397~\cite{xiao2010sun}}} & \makecell[c]{\textit{Average}} \\
+  
+		\midrule
+  \rowcolor{Cerulean!20}\multicolumn{13}{l}{\emph{CLIP}}\\
+  {\quad}Zero-shot \cite{clip}& 24.3 & 88.4 & 68.2 & 44.6 & 54.9 & 71.0 & 88.5 & 59.4 & 89.0 & 64.7 & 65.2 & \cellcolor{lightgrey}65.3  \\
+            \midrule
+            \rowcolor{Cerulean!20}\multicolumn{13}{l}{\emph{Transfer}}\\
+            {\quad}Zero-shot \cite{clip} & -- & \highblue{88.4}&\highblue{68.2}& 44.6 &\highred{54.9}&\highred{71.0}& \highblue{88.5} & 59.6 & \highblue{89.0} &\highred{64.7}&\highred{65.2}& {\cellcolor{lightgrey}}\highblue{69.4}\\
+            {\quad}LwF \cite{li2017learning} & -- & 72.1 & 49.2 & 35.9 & 44.5 & 41.1 & 66.6 & 50.5 & 69.0 & 19.0 & 51.7 & \cellcolor{lightgrey}50.0   \\
+            {\quad}LwF-VR \cite{ding2022don} & -- & 82.2 & 62.5 & 40.1 & 40.1 & 56.3 & 80.0 & 60.9 & 77.6 & 40.5 & 60.8 & \cellcolor{lightgrey}60.1   \\
+            {\quad}WiSE-FT \cite{wortsman2022robust} &--  & 77.6 & 60.0 & 41.3 & 39.4 & 53.0 & 76.6 & 58.1 & 75.5 & 37.3 & 58.2 & \cellcolor{lightgrey}57.7   \\
+            {\quad}ZSCL \cite{zscl} & -- & 84.0 & 68.1 & \highblue{44.8} & 46.8 & 63.6 & 84.9 & 61.4 & 81.4 & 55.5 & 62.2 & {\cellcolor{lightgrey}}65.3\\
+            {\quad}MoE-Adapter$\dagger$ \cite{boosting} & -- & 87.9 & \highblue{68.2} & 44.1 & 48.1 & 64.7 & \highred{88.8} & \highred{69.0} & \highred{89.1} & \highblue{64.5} & \highblue{65.1} & {\cellcolor{lightgrey}}68.9\\
+            {\quad}RAIL-Primal$\dagger$ \cite{rail} & -- & \highblue{88.4}&\highblue{68.2}& 44.6 &\highred{54.9}&\highred{71.0}& \highblue{88.5} & 59.6 & \highblue{89.0} &\highred{64.7}&\highred{65.2}& {\cellcolor{lightgrey}}\highblue{69.4}\\
+            \midrule
+             \rowcolor[RGB]{253, 253, 255} {\quad}{Ours} & -- & \highred{92.4} & \highred{68.4} & \highred{45.8} & \highblue{54.5} &\highblue{69.6} & 87.4 &\highblue{65.2}& 88.5&{64.2} & {64.5} & {\cellcolor{lightgrey}}\highred{69.9}\\
+             \rowcolor[RGB]{253, 253, 255} {\quad}{Ours$\dagger$} & -- & \highred{92.4} & \highred{68.4} & \highred{45.8} & \highblue{54.5} &\highblue{69.6} & 87.4 &\highblue{65.2}& 88.5&{64.2} & {64.5} & {\cellcolor{lightgrey}}\highred{69.9}\\
+            \midrule
+            \rowcolor{Cerulean!20}\multicolumn{13}{l}{\emph{Average}}\\
+            {\quad}LwF \cite{li2017learning} &23.5 &77.4  &43.5 &41.7 &43.5  &52.2 &54.6 & 63.4 & 68.0& 21.3& 52.6&\cellcolor{lightgrey}49.2\\
+            {\quad}LwF-VR \cite{ding2022don} &24.9 & {89.1} &64.2 &53.4 &54.3  &70.8 &79.2 &66.5  &79.2 & 44.1& 61.6&\cellcolor{lightgrey}62.5\\
+            {\quad}WiSE-FT \cite{wortsman2022robust} & {32.0} & 87.7 & 61.0 &{55.8} & {68.1} & 69.3&76.8 &{71.5}  &77.6 &42.0 &59.3&\cellcolor{lightgrey}63.7  \\
+            {\quad}ZSCL \cite{zscl} & 28.2& 88.6 &{66.5} & 53.5&56.3  &{73.4} &{83.1} & 56.4 & {82.4} & {57.5}&{62.9}&\cellcolor{lightgrey}{64.4} \\
+            {\quad}MoE-Adapter$\dagger$ \cite{boosting}& {30.0} & {89.6} & \highblue{73.9}& {58.7}& {69.3} &{79.3} & \highblue{88.1}& \highred{76.5} & {89.1}& {65.3}&\highred{65.8} & \cellcolor{lightgrey}{71.4} \\
+            {\quad}RAIL-Primal$\dagger$ \cite{rail}& 32.9 &{94.5}	&69.9 &58.1& {71.8} &\highred{84.4} &\highred{88.5} &70.4 &89.0 &\highblue{66.1} & \highblue{65.7} & {\cellcolor{lightgrey}}71.9\\
+            \midrule
+            \rowcolor[RGB]{253, 253, 255} {\quad}{Ours} & \highblue{34.6} & \highblue{95.8} & \highblue{73.9} & \highblue{60.0} & \highblue{77.1} & 81.3 & 86.6 & 75.9 & \highblue{89.9} & \highblue{66.1} & 65.3 & {\cellcolor{lightgrey}}\highblue{73.3}\\
+             \rowcolor[RGB]{253, 253, 255} {\quad}{Ours$\dagger$} & \highred{37.6} & \highred{96.0} & \highred{76.6} & \highred{62.1} & \highred{78.7} & \highblue{82.0} & 86.8 & \highblue{76.0} & \highred{90.0} & \highred{66.2} & 65.3 & {\cellcolor{lightgrey}}\highred{74.3} \\
+            
+            \midrule
+            \rowcolor{Cerulean!20}\multicolumn{13}{l}{\emph{Last}}\\
+            {\quad}LwF \cite{li2017learning} & 22.1 & 58.2 & 17.9 & 32.1 & 28.1 & 66.7 & 46.0 & 84.3 & 64.1 & 31.5 & 60.1 & \cellcolor{lightgrey}46.5 \\
+            {\quad}LwF-VR \cite{ding2022don} & 22.9 & {89.8} & 59.3 & 57.1 & 57.6 & 79.2 & 78.3 & 77.7 & 83.6 & 60.1 & 69.8 & \cellcolor{lightgrey}66.9  \\
+            {\quad}WiSE-FT \cite{wortsman2022robust} & {30.8} & 88.9 & 59.6 & {60.3} & {80.9} & 81.7 & 77.1 & \highred{94.9} & 83.2 & 62.8 & 70.0 & \cellcolor{lightgrey}{71.9}  \\
+            {\quad}ZSCL \cite{zscl} &26.8 & 88.5 & {63.7} & 55.7 & 60.2 & {82.1} & {82.6} & 58.6 & {85.9} & {66.7} & {70.4} & \cellcolor{lightgrey}67.4 \\
+         {\quad}MoE-Adapter$\dagger$ \cite{boosting} & {30.1} & {89.3} &\highblue{74.9}  & \highblue{64.0} & {82.3} &  {89.4}&\highblue{87.1} & 89.0 & {89.1} &{69.5} &\highblue{72.5}  & \cellcolor{lightgrey}{76.1} \\ 
+         
+            {\quad}RAIL-Primal$\dagger$ \cite{rail} & \highblue{32.9}	&{95.1}	&70.3	&63.2	&81.5	&\highred{95.6}	&\highred{88.5}&	89.7	&89.0	&72.5	&71.0 & {\cellcolor{lightgrey}}77.2\\
+            \midrule
+             \rowcolor[RGB]{253, 253, 255} {\quad}{Ours} & 31.6 & \highblue{95.5} & 72.8 & 63.5 & \highblue{85.0} & 89.7 & 85.0 & \highblue{94.7} & \highblue{93.2} & \highblue{73.6} &\highred{ 73.0} & {\cellcolor{lightgrey}}\highblue{78.0}\\
+             \rowcolor[RGB]{253, 253, 255} {\quad}{Ours$\dagger$} &\highred{ 37.6} & \highred{96.4} & \highred{78.4} & \highred{68.2} & \highred{92.6} & \highblue{92.3} & 86.2 & \highred{94.9} & \highred{93.8} & \highred{75.2} & \highred{73.0} & {\cellcolor{lightgrey}}\highred{80.8}\\
+		\bottomrule
+	\end{tabular}}
+
+    \caption{Comparison with state-of-the-art methods on 5-shot MTIL setting in terms of ``Transfer'', ``Average'', and ``Last'' scores (\%). The \highred{best} and the \highblue{second best} results are highlighted in \highred{red} and \highblue{blue}, respectively. Methods marked with $\dagger$ indicate the use of domain prediction or distribution detection techniques, as in \cite{boosting, rail}.
+    }
+    \label{tab:few_mtil}
+\end{table*}
+
+\section{Experiments}
+\subsection{Experimental Setting}
+\noindent\textbf{Datasets.}
+We evaluate our method on two widely used continual learning settings for vision-language models: MTIL \cite{zscl, boosting} and X-TAIL \cite{rail}. For the MTIL setting, a total of 11 datasets are used, where each dataset is treated as an individual task to be incrementally learned. For the X-TAIL setting, CIFAR100 is excluded to prevent domain overlap, following the protocol in \cite{rail}. In line with \cite{rail}, we use a 5-shot split for MTIL and a 16-shot split for X-TAIL.
+
+\noindent\textbf{Evaluation Metrics.}
+We adopt the same evaluation metrics used in prior works, which include ``Transfer'', ``Average'',
+and ``Last''. The ``Transfer'' metric evaluates the model’s zero-shot transfer capability on previously unseen data. The ``Last'' metric assesses the model’s ability to retain knowledge from earlier tasks. The ``Average'' metric is a composite score that reflects the mean performance across both the ``Transfer'' and ``Last'' evaluations. 
+
+\noindent\textbf{Implementation Details.}
+We follow the experimental setups in \cite{zscl, boosting, rail} and utilize the CLIP model with a ViT-B/16 backbone \cite{clip} for all experiments. By default, our proposed importance-aware sparse LoRA is applied to all pre-trained weight matrices across both the vision encoder and text encoder, with an initial rank set to 16. Each task in both experimental settings is trained over 500 iterations using the AdamW optimizer \cite{loshchilov2017decoupled}. The dense training iteration ratio is set to 0.5 for X-TAIL and 0.7 for MTIL, relative to the total training iterations. The maximum threshold value for adaptive pruning is fixed at 0.005 for both settings.
+
+\begin{table}[!t]
+\centering
+\resizebox{\linewidth}{!}{
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\multirow{2}{*}{Method} & \multicolumn{4}{c}{Average   Transfer Accuracy on Unseen Data} \\
+ & CIFAR100 & Places365 & ImageNet-1k & \textit{Average} \\ \midrule
+Zero-Shot \cite{clip} & 68.24 & 33.77 & 66.72 & 56.24 \\
+MoE-Adapter \cite{boosting} & 68.24 & 33.77 & 66.72 & 56.24 \\
+RAIL \cite{rail} & 68.24 & 33.77 & 66.72 & 56.24 \\ \midrule
+\textbf{Ours} & \textbf{68.95} & \textbf{36.52} & \textbf{68.52} & \textbf{58.00} \\ \bottomrule
+\end{tabular}
+}
+\caption{Evaluation of average transfer accuracy on datasets that were never encountered during the continual learning stages.}
+\label{tab:unseen_transfer}
+\end{table}
+
+\begin{table}[!t]
+\centering
+\small
+\resizebox{0.75\linewidth}{!}{
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Methods & \begin{tabular}[c]{@{}l@{}}Training \\ Params.\end{tabular} & \begin{tabular}[c]{@{}l@{}}Additional Infer. \\Params. / Mem. \end{tabular} \\ \midrule
+LWF \cite{li2017learning} & 129.6M & None \\
+ZSCL \cite{zscl} & 129.6M & None \\
+MoE-Adapters \cite{boosting} & 59.8M & 13.35M \\
+RAIL \cite{rail} & N/A & 24.18M / 9.01M \\
+\midrule
+{Ours} & {4.4M} & {None} \\ 
+\bottomrule
+\end{tabular}
+}
+\caption{Comparison on computation cost with previous methods.}
+\label{tab:comp_cost}
+\end{table}
+
+\subsection{Experimental Results}
+\label{sec:main_exp}
+\noindent\textbf{Cross-domain task-agnostic incremental learning.}
+We report the evaluation results on the X-TAIL setting in Table \ref{tab:few_xtail}. Unlike previous works that rely on model parameter updates \cite{li2017learning, wortsman2022robust, rebuffi2017icarl, ding2022don} along with additional memory replay or reference data, our approach performs parameter-efficient updates without requiring any memory replay or reference data. This results in significant improvements across all evaluated metrics.
+
+In contrast to prior methods \cite{boosting, rail}\footnote{Dual version of \cite{rail} stores all the training samples' feature embeddings in the memory, for a fair comparison, we excluded the results here. We leave more detailed comparisons in Appendix.}, which use zero-shot predictions to preserve pre-trained capabilities and prevent forgetting, our method overcomes this limitation by continually refining the model. Notably, while these approaches are constrained by the upper limit of zero-shot performance, our approach surpasses this limit, achieving a higher average transfer accuracy. Although some predictions on unseen data might be slightly impacted due to the nature of continual parameter updates, our method ultimately achieves a higher overall transfer accuracy by effectively adapting the pre-trained model to new tasks while also enhancing its generalization capabilities.
+
+For both the Average and Last metrics, our method demonstrates superior or comparable performance without relying on domain ID prediction \cite{boosting}, high-dimensional projections, or storing a memory bank of previously seen sample features \cite{rail}. Instead, our method focuses purely on updating the pre-trained model, yet still delivers competitive results.
+
+Furthermore, since our approach is entirely orthogonal to the additional techniques used in previous methods \cite{boosting,rail}, these techniques can be seamlessly integrated into our framework to further enhance performance, benefited from our ultimate goal of continually enhancing the pre-trained model’s capabilities. 
+
+
+\noindent\textbf{Multi-domain task-incremental learning.}
+We further evaluate our proposed method under the few-shot MTIL setting, as shown in Table \ref{tab:few_mtil}, following \cite{boosting, rail}. Consistent with the results observed in the X-TAIL setting, our method demonstrates clear superiority in this setting. Without employing any additional techniques, our approach outperforms previous methods across all evaluation metrics, achieving an average Transfer accuracy that surpasses the upper bound set by zero-shot predictions in prior works. Moreover, by supplementing our method with techniques used in prior approaches \cite{boosting, rail}, we can further improve the performance. 
+
+
+\subsection{Discussions}
+\label{sec:discussion}
+
+
+
+
+\begin{figure*}[!h]
+    \begin{minipage}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/aircraft_heatmap.pdf}\\
+        \includegraphics[width=\textwidth]{figs/aircraft_rank_stat.pdf}\\
+        \caption{Visualization and statistical analysis of rank activation on the Aircraft dataset using our proposed method.}
+        \label{fig:aircraft_rank_stat}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/pets_heatmap.pdf}\\
+        \includegraphics[width=\textwidth]{figs/pets_rank_stat.pdf}\\
+        \caption{Visualization and statistical analysis of rank activation on the Oxford Pets dataset using our proposed method.}
+        \label{fig:pets_rank_stat}
+    \end{minipage}
+\end{figure*}
+
+\noindent\textbf{Pre-trained knowledge retention and potentially improved pre-trained model.}
+To understand how our method improves transfer performance beyond the upperbound set by zero-shot predictions in previous works, we evaluate 
+on datasets that were never encountered during the continual learning steps, specifically CIFAR100 \cite{krizhevsky2009learning}, Places365 \cite{zhou2017places}, and ImageNet-1k \cite{deng2009imagenet}, as shown in Table \ref{tab:unseen_transfer}.
+
+Unlike prior approaches \cite{boosting, rail} that rely exclusively on zero-shot predictions for unseen data, thereby limiting their performance to that of the original CLIP model, our method goes beyond this limitation. By effectively integrating new knowledge into the pre-trained parameter space without sacrificing existing capabilities, our approach enhances the model’s overall performance. Consequently, our method achieves superior transfer accuracy, surpassing the theoretical upper bound defined by zero-shot performance in previous methods. This not only demonstrates improved adaptation but also enhances the model’s generalization capabilities on completely unseen datasets during CL.
+
+
+\noindent\textbf{Rank allocation results on different datasets.}
+We visualize and analyze the distribution of activated ranks merged into the pre-trained weights across different datasets in Fig. \ref{fig:aircraft_rank_stat} and Fig. \ref{fig:pets_rank_stat}. Overall, it is evident that the Aircraft dataset generally requires more ranks to be updated in the pre-trained model compared to the Pets dataset.
+
+We observe that for the Aircraft dataset, a greater number of ranks are allocated to the Output projection of the Attention module within the text encoder (Fig. \ref{fig:aircraft_rank_stat}(b)). Additionally, a higher concentration of ranks is assigned to the deeper layers, particularly layers 6 to 10 (Fig. \ref{fig:aircraft_rank_stat}(c)).
+
+
+
+In contrast, the analysis of the Pets dataset (Fig. \ref{fig:pets_rank_stat}(b) and Fig. \ref{fig:pets_rank_stat}(c)) reveals that more ranks are allocated to the Attentions' Key and Value projection, and MLP's FC layer of vision encoder. Furthermore, the majority of rank allocations are in the first and last layers, suggesting a different pattern for promoting knowledge retention and adaptation across datasets. These findings highlight the adaptive nature of our approach, where rank allocation varies based on the characteristics of the dataset, optimizing the model’s ability to capture domain-specific information effectively.
+
+\noindent\textbf{Computation Cost.}
+We compare the computational costs in terms of trainable parameters and additional inference requirements, as summarized in Fig. \ref{tab:comp_cost}. For MoE-Adapter, the difference between training and testing parameters stems from its mixture-of-experts design: during training, all experts are active, while at inference, only the top-2 experts are selected, reducing the active parameter count. RAIL-Primal incurs additional computational overhead during inference due to its use of high-dimensional feature expansion through projection and regression layers. RAIL-Dual maintains a memory bank of image features for all training samples across 1,100 classes, which significantly increases memory usage. 
+
+Notably, these methods experience linearly growing computational costs as the number of tasks increases. In contrast, our method minimizes training overhead by selectively retaining only ranks with high importance. Once training is complete, these updates are merged into the pre-trained weights, resulting in zero additional memory overhead during inference.
+
+
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=0.493\linewidth]{figs/x_tail_lora_ablate.pdf}
+    \includegraphics[width=0.493\linewidth]{figs/mtil_lora_ablate.pdf}\\
+        \caption{Ablation studies on different insertion locations and the impact of varying the initial rank.}
+    \label{fig:lora_loc_ablate}
+\end{figure}
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=0.493\linewidth]{figs/prune_threshold.pdf}
+    \includegraphics[width=0.493\linewidth]{figs/prune_iters.pdf}\\
+    \caption{Analyses of the effects of (a) varying the maximum pruning threshold and (b) different ratios of dense training iterations.}
+    \label{fig:sora_ablate}
+\end{figure}
+
+\subsection{Ablation Studies}
+\noindent\textbf{Effects of insertion locations and number of initial ranks.}
+We examine the impact of different insertion locations and initial ranks for our method, with results presented in Fig. \ref{fig:lora_loc_ablate}. These findings are consistent with our analytical experiments shown in Fig. \ref{fig:lora_forgetting}. Our results indicate that when training is restricted to only the vision encoder, transfer accuracy is significantly reduced, suggesting that the pre-trained capabilities are negatively impacted. Conversely, increasing the maximum rank improves adaptation ability without necessarily reducing transfer accuracy. Furthermore, when limiting insertion to only the Attention modules, we observe that transfer accuracy can surpass our previously reported state-of-the-art results in Table \ref{tab:few_xtail} and Table \ref{tab:few_mtil}. However, this comes at the expense of reduced adaptation capabilities. To achieve an better balance between adaptation and retention, we enable insertion into all modules by default. This configuration ensures a better trade-off between adapting to new tasks while preserving the model’s zero-shot transfer capabilities.
+
+\noindent\textbf{Effect of maximum threshold value and ratio for dense iterations.}
+We analyze the effects of varying the maximum threshold value $\kappa_\text{max}$ and the ratio for dense training iterations in Fig. \ref{fig:sora_ablate}. The results indicate that as the threshold increases, the Transfer accuracy shows an increasing trend. This suggests that pruning more ranks can enhance the model’s performance on unseen data (\ie, improve transfer capability), but it also limits the model’s ability to adapt to downstream tasks, as evidenced by changes in the Last accuracy metric. Our experiments show that a threshold value around 0.005 strikes a good balance between retaining pre-trained knowledge and adapting to new tasks.
+
+The ratio of dense training iterations determines when the model begins the adaptive pruning process. Setting this ratio to 0 (i.e., starting pruning from the beginning of training) severely hinders adaptation, as LoRA lacks sufficient time to learn essential task-related knowledge before pruning begins. On the other hand, delaying pruning for too long can result in the model forgetting pre-trained capabilities, thereby reducing transfer accuracy. Our findings indicate that setting the ratio around 0.5 to 0.7 works best across all experimental settings, providing a good balance between adaptation and knowledge retention.
+
+\section{Conclusion}
+In this paper, we introduced a novel Dynamic Rank-Selective LoRA approach to address the challenges of continual learning for vision-language models. By dynamically adjusting the ranks based on each ranks' importance, our method optimizes knowledge retention while enabling efficient adaptation to new tasks without adding inference overhead. Extensive evaluations on multi-domain and cross-domain settings demonstrated that our method achieves state-of-the-art performance, effectively balancing downstream adaptation and zero-shot generalization. 
+\\
+\noindent\textbf{Limitations and future works.}
+Our current approach directly merges parameter updates into the pre-trained weights without explicitly considering correlations between tasks. Exploring methods to leverage inter-task relationships and shared information build a promising direction for future research.
+
+\section*{Acknowledgment}
+This work was partially supported by the ARC DECRA Fellowship (DE230101591) awarded to D. Gong. H. Lu is affiliated with CSIRO Data61 through a PhD scholarship and acknowledges the support of the Google PhD Fellowship.
+
+{
+    \small
+    \bibliographystyle{ieeenat_fullname}
+    \bibliography{main}
+}
+
+\clearpage
+\maketitlesupplementary
+
+\appendix
+
+\section{Additional Details of the Proposed Method}
+In Sec. \ref{sec:our_method} of the main paper, we introduce our method for learning dynamic rank-selective parameter updates to pre-trained weight matrices. We leverage a learnable vector to represent the importance of each rank, which is updated through a soft-thresholding operation. In this section, we provide more details to enhance clarity and understanding.
+
+\noindent\textbf{Reproducibility Statement.} The source code will be made publicly available upon acceptance of the paper.
+
+\subsection{Full Derivation of \Eqref{eq:sparse_update}}
+For simplicity, we omit the notation for the training task $t$ in the following derivations. With a slight abuse of notation, we use subscript $t$ to represent $t$-th training iteration. At the $t$-th training iteration, the training loss with $\ell_1$ sparse regularization, as defined in the main paper, is:
+\begin{equation}
+    \mathcal{L}_{\text{train}}(\Delta_t) := \mathcal{L}_{\text{sup}}(\Delta_t) + \lambda \sum_{m=1}^{M} \|\mathbf{w}^{m}_t\|_1,
+    \tag{\ref{eq:loss}}
+\end{equation}
+where $\mathcal{L}_{\text{sup}}$ is the supervised training loss, $\Delta_t$ is the all trainable parameters $\{\mathbf{w}^{m}_t,\mathbf{B}^{m}_t,\mathbf{A}^{m}_t\}_{m=1}^M$ at $t$-th iteration, $M$ is the total number of pre-trained weight matrices with LoRA of rank $r$, $\mathbf{w}^m_t$ represents the importance weights of the $m$-th LoRA module, and $\lambda > 0$ controls the strength of the $\ell_1$ regularization.
+
+We apply proximal gradient descent \cite{beck2009fast} to handle the non-differentiable $\ell_1$ regularization of the importance weights \cite{sora}. 
+At the $t$-th iteration, the update rule for the importance weights of each LoRA becomes:
+\begin{align}
+    \mathbf{w}_{t+1}^m &\leftarrow \arg \min_{\mathbf{w}^m} \, \eta_t \cdot \lambda \|\mathbf{w}^m\|_1 \notag \\
+    &\quad + \frac{1}{2} \|\mathbf{w}^m - (\mathbf{w}_t^m - \eta_t \nabla_{\mathbf{w}^m} \mathcal{L}_\text{sup}(\Delta_t))\|_2^2,
+\end{align}
+where $\eta_t > 0$ is the step-size of $t$-th iteration, and $\nabla_{\mathbf{w}^m} \mathcal{L}_\text{sup}(\Delta_t)$ is the gradient of the supervised loss with respect to $\mathbf{w}^m$. 
+This update balances the $\ell_1$ sparsity regularization term $\|\mathbf{w}^m\|_1$, with the quadratic penalty term  $\frac{1}{2} \|\mathbf{w}^m - \hat{\mathbf{w}}^{m}_t\|_2^2$ , which ensures proximity to the gradient update if importance weights $\hat{\mathbf{w}}^{m}_t := \mathbf{w}_t^m - \eta_t \nabla_{\mathbf{w}^m} \mathcal{L}_{\text{sup}}(\Delta_t)$. This can be achieved through a soft-thresholding operator $\mathcal{T}$:
+\begin{equation}
+    \mathbf{w}_{t+1}^m \leftarrow \mathcal{T}_{\eta_t \cdot \lambda}(\mathbf{w}_t^m - \eta_t \nabla_{\mathbf{w}^m} \mathcal{L}_{\text{sup}}(\Delta_t)),
+\end{equation}
+where the soft-thresholding operator \( \mathcal{T}\) is defined as:
+\begin{equation}
+    \mathcal{T}_{\kappa}(x) = \mathbbm{1}(\lvert x \rvert > \kappa) \cdot (x + \mathrm{sign}(x) \cdot \kappa),
+\end{equation}
+such that the input to the operator $\mathcal{T}_\kappa$ is the elements in $\hat{\mathbf{w}}^{m}_t$, $\hat{\mathbf{w}}^{m}_t$ is the value of $\mathbf{w}^{m}_t$ after the gradient update using only $\mathcal{L}_{\text{sup}}(\Delta_t)$, and $\kappa = \eta_t \cdot \lambda$ is the threshold. The indicator function $\mathbbm{1}(\cdot)$ returns 1 if the condition is met, and 0 otherwise, while $\mathrm{sign}(\cdot)$ denotes the sign $(+/-)$ of the input. This concludes our derivation of the dynamic update for the importance weights as presented in the main paper \Eqref{eq:sparse_update}.
+
+\section{More Experimental Results and Ablations}
+\subsection{Effects of Additional Adaptive Prediction Head on Visual Representations}
+Related continual learning methods focus on updating representations through the backbone model (e.g., \cite{l2p, zscl, boosting}, and ours) or by adding a representation alignment or adaptive prediction head \cite{ranpac, rail}. These two approaches can be considered orthogonal. We investigate how the representation updates introduced by our proposed method can complement the additional adaptive prediction head, utilizing the aggression-based adapters described in \cite{rail}.
+
+We provide a more detailed analysis of the effects of the additional prediction head on the visual representations in X-TAIL setting in Table \ref{tab:supp_ours+rail}. Note that the Dual version of RAIL \cite{rail} stores all visual representations of all samples for all seen classes and domains in memory, it is not included in Tables \ref{tab:few_xtail} and \ref{tab:few_mtil} for a fair comparison. 
+
+Since RAIL heavily relies on the frozen pre-trained model, the Transfer accuracy is limited by the zero-shot performance of the pre-trained model. In contrast, our approach gradually accumulates knowledge into the pre-trained model, enhancing its capability on unseen data and achieving improved Transfer accuracy. Moreover, by leveraging our continually enhanced pre-trained model, coupling our method with RAIL significantly outperforms the original RAIL, which uses a frozen pre-trained model, on the Average and Last metrics.
+
+
+
+\begin{table}[]
+\centering
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & Transfer & Average & Last \\ \midrule
+RAIL-Primal & 62.4 & 70.7 & 79.1 \\
+\textbf{Ours} + RAIL-Primal & \textbf{63.1} & \textbf{74.1} & \textbf{83.4} \\ \midrule
+RAIL-Dual & 62.4 & 71.9 & 82.4 \\
+\textbf{Ours} + RAIL-Dual & \textbf{63.1} & \textbf{74.2} & \textbf{83.6} \\ \bottomrule
+\end{tabular}
+\caption{Experimental results for integrating aggression-based adapters in the X-TAIL setting. Metrics for ``Transfer'', ``Average'', and ``Last'' are reported as averages across all datasets.}
+\label{tab:supp_ours+rail}
+\end{table}
+
+\subsection{Analysis of Changes/Interference w.r.t. Pre-Trained Weights}
+In Sec. \ref{sec:discussion} of the main paper, Fig. \ref{fig:aircraft_rank_stat} and Fig. \ref{fig:pets_rank_stat} visualize and analyze the dynamic ranks assigned to each module. Here, we extend the analysis by comparing parameter changes to pre-trained weights using the amplification factor as in \cite{lora}. The amplification factor is given by:
+\begin{equation}
+\text{Amp} = \frac{\|\Delta \mathbf{W}\|_F}{\|\mathbf{U}^T \mathbf{W} \mathbf{V}^T\|_F},
+\end{equation}
+where $\mathbf{W}$ is the pre-trained weight matrix, and $\Delta \mathbf{W}$ is the parameter change introduced by LoRA. For vanilla LoRA and our method, $\Delta \mathbf{W}$ is computed using \Eqref{eq:lora} and \Eqref{eq:sora}, respectively. $\mathbf{U}$ and $\mathbf{V}$ represent the top $r$ singular vectors of $\text{SVD}(\Delta \mathbf{W})$, where $r$ is the number of interested ranks in analysis.
+
+A higher amplification factor indicates that low-rank parameter updates amplify directions less emphasized in the pre-trained weights \cite{lora}. We visualize the amplification factors for both our method and vanilla LoRA trained on the Aircraft, EuroSAT and Oxford Pets datasets in Fig. \ref{fig:supp_amp}. 
+
+The results show that, compared to vanilla LoRA, our method tends to concentrate parameter updates on a more specific subset of transformer modules while reducing updates to pre-trained weights less relevant to the current data. This demonstrates that our method more effectively identifies critical pre-trained weight matrices relevant to the current data and applies targeted dynamic parameter updates. Additionally, by reducing the strength of parameter updates for pre-trained weights less related to the current data, our method minimizes the impact on pre-trained knowledge and knowledge acquired from previous tasks compared to vanilla LoRA.
+
+
+Note that this analysis differs from the visualizations of number of activated ranks in Fig. \ref{fig:aircraft_rank_stat} and Fig. \ref{fig:pets_rank_stat}. The number of activated ranks reflects the quantity of significant ranks contributing to parameter updates for leaning each task. In this analysis, the amplification factor directly measures the parameter change to each pre-trained weight matrix.
+
+
+
+\begin{figure*}[!t]
+    \centering
+    \begin{subfigure}[b]{0.32\linewidth}
+        \includegraphics[width=\linewidth]{figs/amp_aircraft_lora.pdf}
+        \caption{Aircraft - LoRA}
+    \end{subfigure}
+    \begin{subfigure}[b]{0.32\linewidth}
+        \includegraphics[width=\linewidth]{figs/amp_eurosat_lora.pdf}
+        \caption{EuroSAT - LoRA}
+    \end{subfigure}
+    \begin{subfigure}[b]{0.32\linewidth}
+        \includegraphics[width=\linewidth]{figs/amp_oxford_pets_lora.pdf}
+        \caption{Pets - LoRA}
+    \end{subfigure}
+    \\
+    \begin{subfigure}[b]{0.32\linewidth}
+        \includegraphics[width=\linewidth]{figs/amp_aircraft_dyra.pdf}
+        \caption{Aircraft - Ours}
+    \end{subfigure}
+    \begin{subfigure}[b]{0.32\linewidth}
+        \includegraphics[width=\linewidth]{figs/amp_eurosat_dyra.pdf}
+        \caption{EuroSAT - Ours}
+    \end{subfigure}
+    \begin{subfigure}[b]{0.32\linewidth}
+        \includegraphics[width=\linewidth]{figs/amp_oxford_pets_dyra.pdf}
+        \caption{Pets - Ours}
+    \end{subfigure}
+    \caption{Visualization of amplification factors when trained on (a, d) Aircraft, (b, e) EuroSAT, and (c, f) Pets, comparing (d, e, f) our method of dynamic sparse rank selective LoRA and (a, b, c) vanilla LoRA. It shows that the proposed method with adaptive rank selection can achieve more focused/concentrated updating and less interference.}
+    \label{fig:supp_amp}
+\end{figure*}
+
+
+
+
+\subsection{More Visualizations and Analyses of Rank Allocation Across Datasets}
+In Sec. \ref{sec:discussion}, Fig. \ref{fig:aircraft_rank_stat} and Fig. \ref{fig:pets_rank_stat}, we visualize and analyze the dynamic ranks assigned to each module for the Aircraft and Oxford Pets datasets under the X-TAIL experimental settings. Here, we extend these visualizations and analyses to additional datasets, as shown from Fig. \ref{fig:supp_caltech_rank_stat} to Fig. \ref{fig:supp_sun_rank_stat}.
+
+The visualizations, along with statistical analyses of transformer modules and layers, reveal distinct rank allocation patterns across datasets. These findings suggest that the rank of parameter updates needed for achieving a good downstream improvements and knowledge retention is distinct across each kind of data.
+
+
+\begin{figure*}[!t]
+    \begin{minipage}[t]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/caltech101_heatmap.pdf}\\
+        \includegraphics[width=\textwidth]{figs/caltech101_rank_stat.pdf}\\
+        \caption{Visualization and statistical analysis of rank activation on the Caltech101 dataset using our proposed method.}
+        \label{fig:supp_caltech_rank_stat}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/dtd_heatmap.pdf}\\
+        \includegraphics[width=\textwidth]{figs/dtd_rank_stat.pdf}\\
+        \caption{Visualization and statistical analysis of rank activation on the DTD dataset using our proposed method.}
+    \end{minipage}
+\end{figure*}
+
+
+\begin{figure*}
+    \begin{minipage}[t]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/eurosat_heatmap.pdf}\\
+        \includegraphics[width=0.95\textwidth]{figs/eurosat_rank_stat.pdf}\\
+        \caption{Visualization and statistical analysis of rank activation on the EuroSAT dataset using our proposed method.}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/flowers_heatmap.pdf}\\
+        \includegraphics[width=0.95\textwidth]{figs/flowers_rank_stat.pdf}\\
+        \caption{Visualization and statistical analysis of rank activation on the Flowers dataset using our proposed method.}
+    \end{minipage}
+\end{figure*}
+
+
+\begin{figure*}
+    \begin{minipage}[t]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/food_heatmap.pdf}\\
+        \includegraphics[width=0.95\textwidth]{figs/food_rank_stat.pdf}\\
+        \caption{Visualization and statistical analysis of rank activation on the Food101 dataset using our proposed method.}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/mnist_heatmap.pdf}\\
+        \includegraphics[width=0.95\textwidth]{figs/mnist_rank_stat.pdf}\\
+        \caption{Visualization and statistical analysis of rank activation on the MNIST dataset using our proposed method.}
+    \end{minipage}
+\end{figure*}
+
+
+\begin{figure*}
+    \begin{minipage}[t]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/cars_heatmap.pdf}\\
+        \includegraphics[width=0.95\textwidth]{figs/cars_rank_stat.pdf}\\
+        \caption{Visualization and statistical analysis of rank activation on the Stanford Cars dataset using our proposed method.}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/sun_heatmap.pdf}\\
+        \includegraphics[width=0.95\textwidth]{figs/sun_rank_stat.pdf}\\
+        \caption{Visualization and statistical analysis of rank activation on the SUN397 dataset using our proposed method.}
+        \label{fig:supp_sun_rank_stat}
+    \end{minipage}
+\end{figure*}
+
+
+\end{document}

@@ -1,0 +1,20 @@
+\begin{figure}[ht]
+    \subfigure[Original weight distribution]{
+       \centering
+        \includegraphics[width=0.33\textwidth]{figs/klt_weigh_ori_clip.png}
+    \label{fig womi a}
+    }\subfigure[Hadamard. Relative L1 Error: 0.79]{
+        \centering
+        \includegraphics[width=0.33\textwidth]{figs/klt_weigh_had_clip.png}
+        \label{fig womi b}
+    }\subfigure[WOMI. Relative L1 Error: 0.42]{
+        \centering
+        \includegraphics[width=0.33\textwidth]{figs/klt_weigh_ost_clip.png}
+        \label{fig womi c}
+    }
+    % \hspace{+15pt}
+       \vspace{-1mm}
+        \caption{{Impact of WOMI transform and Hadamard transform on LLaMA-2-7B weight (weight of Query projection in Layer 0) quantization. The relative error is computed by dividing the mean absolute error (MAE) between the original and quantized weights by the mean absolute value of the original weights.}} 
+        \label{fig womi}
+        % \vspace{-7mm}
+\end{figure}

@@ -1,0 +1,30 @@
+\begin{table*}
+  \centering
+  \resizebox{0.95\linewidth}{!}{
+  \begin{tabular}{l|c|ccccc|ccccc}
+    \toprule
+    \multirow{2}{*}{\textbf{Method}} & \multirow{2}{*}{\textbf{W Quantizer}} & \multicolumn{5}{c|}{\textbf{WikiText-2}} & \multicolumn{5}{c}{\textbf{C4}} \\
+    \cmidrule{3-12}
+     &  &\textbf{2-7B} & \textbf{2-13B}  & \textbf{2-70B}  & \textbf{3-8B}  & \textbf{3-70B} &\textbf{2-7B} & \textbf{2-13B}  & \textbf{2-70B}  & \textbf{3-8B}  & \textbf{3-70B} \\
+    \midrule
+    FP16          & - & 5.47 & 4.88 & 3.32 & 6.14 & 2.86 & 7.26 & 6.73 & 5.71 & 9.45 & 7.17 \\
+    \midrule
+    SmoothQuant      &   RTN   & 83.12  & 35.88  & 26.01 &  210.19 & 9.60 & 77.27 & 43.19 & 34.61 & 187.93 & 16.90        \\
+    OmniQuant        &   RTN   &  14.74  &  12.28  &   -   &    -    &   -  & 21.40  & 16.24  &   -   &    -    &   -           \\
+    AffineQuant      &   RTN   & 12.69  & 11.45  &   -   &    -    &   -  &  15.76  & 13.97  &   -   &    -    &   -         \\
+    QuaRot           &   RTN   & 8.56   & 6.10   & 4.14  &  10.60  & 55.44   & 11.86 & 8.67 & 6.42 & 17.19   &  79.48     \\
+    SpinQuant        &   RTN   & 6.14   & 5.44    & 3.82   &  7.96    & 7.58 & 9.19 & 8.11 & 6.26 & 13.45 & 15.39          \\
+    \rowcolor{tablecolor!50} \name  & RTN & \textbf{5.79} & \textbf{5.12} & \textbf{3.55}   &  \textbf{6.98} & \textbf{3.78}  & \textbf{7.79} & \textbf{7.09} & \textbf{5.91} & \textbf{11.13} & \textbf{7.86} \\
+    \midrule
+    QUIK-4B          & GPTQ & 8.87   &  7.78  &   6.91   &  -  &  -  &  -  &  - &  -  &  -   &  -            \\
+    QuaRot           & GPTQ & 6.10   &  5.40  &   3.79   &  8.16  &   6.60  & 8.32 & 7.54 & 6.12 & 13.38 & 12.87    \\
+    SpinQuant        & GPTQ & 5.96    &  5.24   &   3.70    &  7.39   &   6.21 & 8.28 & 7.48 & 6.07 & 12.19 & 12.82    \\
+    \rowcolor{tablecolor!50} \name    & GPTQ & \textbf{5.78}   &  \textbf{5.11}  &   \textbf{3.54}   &  \textbf{6.90}   &   \textbf{3.77} & \textbf{7.86} & \textbf{7.11} & \textbf{5.92} & \textbf{11.21} & \textbf{7.93} \\
+    \bottomrule
+  \end{tabular}}
+  \vspace{-1ex}
+  \caption{\label{tab:wikitext-ppl}
+    WikiText-2 and C4 perplexity of 4-bit weight \& acitvation quantized LLaMA models.
+  }
+\end{table*}
+

@@ -1,0 +1,28 @@
+\section{Fine-Tuning During Quantization}
+\label{sec:ft}
+In Algorithm~\ref{alg:FT} we describe our fine tuning procedure for \qs.
+
+\begin{algorithm}
+\caption{\qss with Fine-Tuning}
+\label{alg:FT}
+\begin{algorithmic}
+\REQUIRE Unquantized Model $M$, Development Set $\mathcal{D}$, Quantization Order $O$,
+\ENSURE Quantized Model $M$
+\STATE $X \gets M_{\mbox{embedding}}(\mathcal{D})$
+\STATE $C \gets M(\mathcal{D})_{\mbox{logits}}$
+\FOR {Decoder Block $D \in M$}
+\STATE $Y \gets D(X)$
+\STATE $X_{train}, Y_{train}, X_{valid}, Y_{valid} \gets \mbox{split}(X, Y)$
+\FOR {Linear Layer $L \in D$ in order specified by $O$}
+\STATE $\hat L \gets \mbox{\qs-NoFT}(L)$
+\STATE Disable gradients for the weight matrix (but not $S_U, S_V)$ of $\hat L$.
+\STATE Optimize $D$ to minimize $\mbox{MSE}(D(X_{train}), Y_{train})$ using $X_{valid}, Y_{valid}$ for early stopping.
+\ENDFOR
+\STATE $X \gets Y$
+\ENDFOR
+
+\COMMENT {At this point, the learnable parameters in $M$ are the layernorms, all $S_U$ and $S_V$, and the language model head.}
+\STATE $\mathcal{D}_{train}, C_{train}, \mathcal{D}_{valid}, C_{valid} \gets \mbox{split}(\mathcal{D}, C)$
+\STATE Optimize $M$ to minimize $\mbox{CrossEntropy}(M(\mathcal{D}_{train}), C_{train})$ using $\mathcal{D}_{valid}, C_{valid}$ for early stopping.
+\end{algorithmic}
+\end{algorithm}

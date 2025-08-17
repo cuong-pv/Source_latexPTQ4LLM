@@ -1,0 +1,115 @@
+\section{Background / Related Work}
+
+\subsection{Compressing LLMs}
+
+A large body of work has focused on compressing LLMs, as doing so can directly benefit LLM inference at scale.
+Methods such as pruning, quantization aware training (QAT), and post-training quantization (PTQ) all focus on different areas of this problem and are not strictly orthogonal to each other.
+Pruning \textit{removes} weights from models while preserving model quality and inference performance \cite{jerrypruning, wanda}.
+QAT focuses on training models that are more ``quantizable'' but usually requires training models from scratch \cite{nagelqat,xi20234bit}. 
+PTQ, which \qss falls under, instead quantizes \textit{pre-trained} models.
+PTQ requires less compute than QAT and achieves competitive performance \cite{chee2023quip,optq,omniquant,aqlm}.
+For the rest of this paper, we focus on PTQ.
+
+
+\subsection{Quantization and Adaptive Rounding}
+\label{sec:quantbg}
+In \qs, we follow existing \sota PTQ methods and round weights to minimize the per-layer proxy loss, as formalized by \citet{nagelround}:
+\begin{align}
+\label{eq:round_proxy}
+\ell(\hat W) &= E_x \left[ \| (\hat W - W)x \|^2 \right] \\
+  &= \operatorname{tr}\left((\hat W - W) H (\hat W - W)^T\right) .
+\label{eqn:proxy}
+\end{align}
+Here, $W \in \mathbb{R}^{m \times n}$ is the original weight matrix in a linear layer, $\hat W \in \mathbb{R}^{m \times n}$ are the quantized weights, $x \in \mathbb{R}^n$ is an input vector drawn uniformly at random from a calibration set, and $H = E_x[xx^T]$ is a proxy Hessian.
+%\qingyao{``second moment matrix'' is a little ambiguous because there are the raw moment and the central moment. Can we just explicitly define $H = E_x(x x^T)$?}
+This intra-layer formulation makes quantization tractable for LLMs.
+One way to minimize $\ell$ is to use adaptive rounding methods that iteratively round weight matrices by considering the current rounding error for that specific matrix.
+For example, the LDLQ\footnote{OPTQ \cite{optq} and QuIP independently introduced alternative formulations of this rounding method, and QuIP showed them to be equivalent. LDLQ is the name given by QuIP.} rounding algorithm iteratively rounds rows of model weights using linear feedback from quantization error of already rounded rows.
+LDLQ is optimal within the class of adaptive rounding methods with linear feedback and offers provably better error rates than nearest or stochastic rounding \cite{chee2023quip}.
+
+%To minimize $\ell$, we introduce a block version of the LDLQ rounding algorithm that is compatible with vector quantization. 
+%BlockLDLQ has similar properties to LDLQ, which is optimal within the class of adaptive rounding methods with linear feedback \cite{chee2023quip}.
+
+%% When applied to incoherent weight and Hessian matrices, 
+%\citet{chee2023quip} showed that LDLQ is optimal within the class of adpative rounding methods using linear feedback.
+%In section \ref{sec:blockldlq}, we introduce a block-matrix form of LDLQ, Block LDLQ, that is compatible with vector quantization. 
+%We show that like regular LDLQ, Block LDLQ is optimal within adaptive rounding methods using linear feedback for incoherent matrices.
+%We describe this rounding method in detail in section \ref{sec:blockldlq}.
+
+
+\subsection{Incoherence Processing}
+\label{sec:incpbg}
+
+Multiple works have observed that outliers in model activations and weights can hinder quantization quality, motivating methods that ``suppress'' outliers during quantization.
+For example, AWQ \cite{awq} scales model weights by information from activations and OmniQuant \cite{omniquant} uses simple learnable model-preserving transformations.
+However, these heuristic-based approaches tend to fail at lower bitrates.
+
+Instead, in QuIP, \citet{chee2023quip} proposed that \emph{incoherence} is important for LLM quantization.
+Informally, incoherent matrices have concentrated entry magnitudes---ruling out outliers.
+In LLMs, incoherent weight and Hessian matrices mean that both the thing being rounded (weights) and important rounding directions (Hessians) are not too large in any coordinate.
+This enables quantization with \emph{provably} bounded error.
+% Incoherence processing transforms matrices to be incoherent with high probability and can be viewed as a form of outlier suppression across weight and activation spaces.
+\begin{definition}[\citet{chee2023quip}]
+A Hessian $H \in \mathbb{R}^{n \times n}$ is $\mu$-incoherent if its eigendecomposition $H = Q \Lambda Q^T$ has \[\textstyle \max_{i,j} \; |Q_{ij}| = \max_{i,j} \; |e_i^T Q e_j| \leq \mu / \sqrt{n}.\] 
+A weight matrix $W \in \mathbb{R}^{m \times n}$ is $\mu$-incoherent if \[\max_{i,j} \; \textstyle |W_{ij}| = \max_{i,j} \; |e_i^T W e_j| \leq \mu \|W\|_F / \sqrt{mn}.\]
+\end{definition}
+%Incoherence is an important property for quantization.
+%LDLQ is only optimal within adaptive rounding methods for incoherent matrices -- without incoherence, %LDLQ achieves the same error bounds as nearest rounding and similar ``naive'' methods. 
+%\jerry{I want to explain a bit of subtlety here: LDLQ is actually within-class optimal without incoherence (using a tr(D)), but we need incoherence to show optimality with a spectral bound.}
+%\albert{I see, should we take out these sentences if they're not accurate then?}
+To exploit incoherence, \citet{chee2023quip} introduced \emph{incoherence processing} as a part of their quantization method QuIP.
+%To tractably deploy incoherence-processed models, incoherence processing must be done in a computationally and hardware-efficient manner.
+QuIP's incoherence processing works by conjugating $W$ and $H$ by structured random orthogonal matrices.
+Specifically, QuIP constructs orthogonal matrices $U \in \mathbb{R}^{m \times m}$ and $V \in \mathbb{R}^{n \times n}$ via a Kronecker product by drawing uniform random orthogonal matrices $U_1$, $U_2$ (of sizes about $\sqrt{n}$), $V_1$, and $V_2$ (of sizes about $\sqrt{m}$) and setting $U = U_1 \otimes U_2$ and $V = V_1 \otimes V_2$.
+If we assign $\tilde H \gets V H V^T$ and $\tilde W \gets U W V^T$, $\tilde H$ and $\tilde W$ become $\tilde{O}(1)$-incoherent with high probability (see their Lemma~5).
+Note that this transformation preserves the proxy objective, as $\trace{(U W V^T) (V H V^T) (V W^T U^T)} = \trace{WHW^T}$.
+After quantizing the transformed weight matrix $\tilde W$ using $\tilde H$, during inference, QuIP-quantized models transform model activations $x$ with $V$ and $U^T$ to compute \[
+\textstyle U^T (\operatorname{quantized}(\tilde W) (V x)) \approx U^T (\tilde W (V x)) = Wx. \]
+These structured orthogonal multiplies by a Kronecker product lead to a runtime overhead of $\Theta(n \sqrt{n} + m \sqrt{m})$, which is small relative to the $\Theta(mn)$ cost of the multiply by $W$.
+% The exact structure of $U, V$ determines how costly performing this multiplication is.
+% QuIP uses a 2-factor Kronecker product, and \qss presents an improved procedure using the Randomized Hadamard Transform.
+% Both methods can be computed in subquadratic time.
+% \qss uses the Randomized Hadamard Transform, which can be computed in subquadratic time.
+
+Incoherence processing can be seen as a principled alternative to more complicated and heuristic methods for outlier suppression.
+Methods such as grouping and keeping outliers in FP16 require extra storage and can negatively impact performance.
+% Furthermore, incoherence allows one to avoid complicated and heuristic methods for outlier suppression such as scaling and grouping.
+% These methods require extra storage and can negatively impact performance.
+For example, using a 16 bit scale per group of 64 weights requires an extra 0.25 bits per weight.
+This increase is significant in extreme compression regimes, whereas incoherence processing has minimal inference overhead and allows more bits to be spent on actually quantizing model weights.
+Alternatively, keeping outliers in high precision requires storing unstructured high precision matrices, which are slow to multiply by.
+
+
+
+\subsection{Vector Quantization}
+\label{sec:vq}
+Prior PTQ works have focused on quantizing each scalar weight $W_{ij}$ individually, amounting to scalar quantization (SQ) \cite{chee2023quip, awq, omniquant}. 
+However, SQ is subotimal as it ignores the shape of the source distribution.
+Vector quantization (VQ) instead quantizes a group of $d$ weights together as a $d$ dimensional vector.
+In $k$-bit VQ, a vector is quantized to one of $2^{kd}$ vectors $\in \mathbb{R}^d$ that form a $2^{kd} \times d$ codebook $C$. 
+By shaping $C$ to the source distribution of $W$, VQ can achieve lower distortion than SQ, with higher $d$ enabling better shaping \cite{kostina}.
+
+However, VQ has exponential cost in both the bitrate and vector dimension. 
+As such, VQ can be expensive and can have limited distortion gains over SQ due to practical constraints on $d$.
+For example, for fast inference on GPUs, $C$ must fit in L1 cache even after bank conflicts (32$\times$ duplication).
+This means that $kd$ can be at most $\approx10$ for an unstructured $C$.
+In \qs, we mitigate these issues by using a highly structured 2-bit codebook based on the 8D $E_8$ lattice, E8P.
+E8P achieves $kd=16$ but can be compressed $256\times$, allowing it to fit in GPU cache.
+
+
+%  the paragraph should go like this:
+% 1) here is vq, it lets you round things together
+% 2) vq is good because your codebook is higher density and has better shaping than if you didn't do vq
+% 3) vq isn't perfect, the codebook grows exponentially, but we resolve this 
+
+\subsection{Fine-Tuning vs. Quantization Aware Training}
+\label{sec:FTvsQAT}
+% We believe that accounting for the contributions of our work, and the computational overhead, that comparing to PTQ methods (some of which also employ fine-tuning) the most sensible.
+
+Fine-tuning (FT) for LLM PTQ was introduced in AQLM \cite{aqlm} as a tractable way to capture inter-layer interactions.
+As presented in AQLM and here, fine-tuning is essentially a hybrid method between pure PTQ and full QAT that requires significantly less data and compute than full QAT.
+With \qs, fine-tuning generally matches the performance of QAT, with the caveat that QAT for LLMs is a relatively underexplored area. 
+For example, with some extrapolation, LLM-QAT \cite{liu2023llmqat} 4 bit (4-16-16) performs around the same as \qss 4 bit with or without FT. 
+However, \qss can quantize a 70B parameter model in a few hours on a single 8 GPU node while LLM-QAT needs 960 GPU-hours to generate training data alone.
+Since fine-tuning for PTQ is a very recent development, both the methods presented here and in AQLM are almost certainly not optimal.
+However, they serve to show that FT is a relatively cheap way to achieve QAT-quality models, making such an approach practical and promising. 

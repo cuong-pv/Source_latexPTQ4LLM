@@ -1,0 +1,75 @@
+\section{Introduction}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{figure*}[t!]
+\centering{
+\centerline{
+  \includegraphics[width=0.85\textwidth]{figs/thumbnail_2.pdf}
+  }
+  \vspace{-1mm}
+  \caption{ 
+  (Left) 
+ \OURS incorporates two key approaches: (i) sensitivity-based non-uniform quantization (Sec.~\ref{subsec:nonuniform}), where quantization bins are allocated closer to sensitive values, and (ii) the Dense-and-Sparse decomposition (Sec.~\ref{subsec:dense_and_sparse}), which retains both sensitive values and outlier values as full-precision sparse format.
+ When applied to LLaMA-7B with 3-bit quantization, our method outperforms the state-of-the-art methods~\cite{frantar2022gptq,lin2023awq} by a large perplexity margin of over 0.3 on the C4 benchmark.
+  (Right) By applying our methods to LLaMA models of varying sizes, we can achieve improved trade-offs between perplexity and model size.
+}
+\vspace{-5mm}
+  \label{fig:thumbnail}
+  }
+\end{figure*}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+Recent advances in Large Language Models (LLMs) trained on massive text corpora, with up to hundreds of billions of parameters, have showcased their remarkable problem-solving capabilities across various domains~\cite{brown2020language, raffel2020exploring, scao2022bloom, du2022glam, hoffmann2022training,chowdhery2023palm, smith2022using, zhang2022opt, thoppilan2022lamda, touvron2023llama}.
+However, deploying these models for inference has been a significant challenge due to their demanding resource requirements.
+For instance, the LLaMA-65B model requires at least 130GB of RAM to deploy in FP16, which exceeds current GPU capacity. 
+Even storing such large-sized models has become costly and complex.
+
+As will be discussed in Sec.~\ref{sec:memorywall},
+the main performance bottleneck in LLM inference for generative tasks is memory bandwidth rather than compute. 
+ This means that the speed at which we can load and store parameters becomes the primary latency bottleneck for memory-bound problems, rather than arithmetic computations. 
+ However, recent advancements in memory bandwidth technology have been significantly slow, compared to the improvements in computes, leading to the phenomenon known as the Memory Wall \cite{patterson2004latency,aimemory}.
+  Consequently, researchers have turned their attention to exploring algorithmic methods to overcome this challenge. 
+  
+  One promising approach is quantization, where model parameters are stored at lower precision, instead of the typical 16 or 32-bit precision used for training. 
+  For instance, it has been demonstrated that LLM models can be stored in 8-bit precision without performance degradation \cite{yao2022zeroquant}, where 8-bit quantization not only improves the storage requirements by half but also has the potential to improve inference latency and throughput.
+As a result, there has been significant research interest in quantizing models to even lower precisions. 
+A pioneering approach is GPTQ~\cite{frantar2022gptq} which uses a training-free quantization technique that achieves near-lossless 4-bit quantization for LLM models with over tens of billions of parameters.
+However, achieving high quantization performance remains challenging, particularly with lower bit precision and for relatively smaller models (e.g., $<50$B parameters).
+
+
+
+
+
+\noindent
+\textbf{Contributions.} 
+In this paper, we conduct an extensive study of low-bit precision quantization, and we identify limitations in existing approaches. 
+Based on the insight that \textit{the memory, rather than the compute, is the primary bottleneck } in LLM inference with generative tasks, we introduce \OURS, a post-training quantization framework with a novel \textit{sensitivity-based non-uniform quantization} and \textit{Dense-and-Sparse decomposition}.
+These techniques enable lossless compression even at precisions as low as 3 bits with reduced model sizes and faster inference without compromising model performance. 
+Our detailed contributions include: 
+
+
+\vspace{-2mm}
+\begin{itemize}[leftmargin=3.3mm]
+    
+    \item \textbf{Sensitivity-based Non-Uniform Quantization:} 
+    We demonstrate that uniform quantization of prior works
+    is sub-optimal for LLM inference for two reasons.
+    First, the weight distributions in LLMs exhibit clear non-uniform patterns (Fig.~\ref{fig:nonuniform}).
+    Second, the inference computation in prior works does not fully benefit from uniform quantization as the arithmetic is performed in FP16 precision, not in reduced precision.
+    To address these, we propose a novel sensitivity-based non-uniform quantization method to achieve more optimal LLM quantization, which significantly improves the perplexity of 3-bit LLaMA-7B from 28.26 of uniform quantization to 7.75 on C4 (Sec.~\ref{subsec:nonuniform}).
+
+    
+    \item \textbf{Dense-and-Sparse Quantization:}
+    The weights in LLMs contain significant outliers, making low-bit quantization extremely challenging. 
+    To address this, we propose a simple solution that decomposes weights into dense and sparse components.
+    The sparse part holds outlier values in full precision using efficient sparse storage methods, and the dense part can have a more compact range to aid quantization. 
+    By  extracting only 0.45\% of the weight values as the sparse component, we further improve
+    the perplexity of LLaMA-7B from 7.75 to 7.58 on C4  (Sec.~\ref{subsec:dense_and_sparse}). 
+    
+    \item \textbf{Evaluation:} We extensively test \OURS on various models on language modeling tasks using the C4 and WikiText2 datasets as well as on the MMLU~\cite{hendryckstest2021} and Vicuna benchmarks~\cite{vicuna2023} (Sec.~\ref{subsec:instruction-following}).
+     Furthermore, our deployed models on A6000 GPUs also exhibit significant latency gains of up to 2.4$\times$ compared to the FP16 baseline,
+     showcasing the effectiveness of our method in terms of both quantization performance and inference efficiency (Sec.~\ref{subsec:deployment}).
+
+
+
+\end{itemize}
+

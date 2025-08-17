@@ -1,0 +1,27 @@
+\section{Related work}\label{sec:related_work}
+
+\paragraph{Pruning.} 
+Removing weights or connections in a trained neural network (NN) to generate an efficient, compressed model has a long history~\cite{lecun1990optimal, mozer1988skeletonization, janowsky1989pruning,mocanu2018scalable}.
+Modern NNs are frequently over-parameterized~\cite{wang2020rethinking, bhojanapalli2021leveraging}, and thus removing redundancies improves computation and memory efficiency.
+A common approach is weight-magnitude-based pruning \cite{han2015learning}, which zeros out connections with weights smaller than a specified threshold. 
+However, when it comes to pruning LLMs~\cite{brown2020language, touvron2023llama}, progress has been limited. 
+Conventional pruning typically requires a round of retraining to restore performance~\cite{blalock2020state}, which can be challenging for LLMs. 
+To address the difficulty in retraining, researchers have developed specially tailored pruning algorithms for LLMs. 
+For example, ~\citet{ma2023llm} explored sparse structured LLMs, using Taylor pruning to remove entire weight rows, followed by LoRA fine-tuning. 
+More recent research has shifted towards unstructured pruning without the need for fine-tuning, showing substantial advancements. 
+In particular, SparseGPT~\cite{frantar2023sparsegpt} uses the Hessian inverse for pruning and subsequent weight updates to reduce the reconstruction error of dense and sparse weights, while Wanda~\cite{sun2023simple} uses a criterion that incorporates weight magnitudes and input activations, in order to preserve outlier features~\cite{kovaleva2021bert,puccetti2022outliers,dettmers2022llm}. 
+Our work allocates parameters in a more theoretically-principled manner, enabling pruning LLMs to higher sparsity levels.
+
+
+\paragraph{Layerwise sparsity budgets.} 
+Although layerwise sparsity has been widely studied in pre-LLM pruning~\citep{mocanu2018scalable,evci2020rigging,liu2022unreasonable,gale2019state,lee2020layer}, relatively little attention has been devoted to determining the pruning ratios for each layer in LLMs. 
+(Interestingly, this layer-wise approach has been applied to model quantization~\cite{kim2023squeezellm,shen2020q,dong2019hawq}.)
+\citet{frantar2023sparsegpt} and \citet{sun2023simple} apply a uniform pruning ratio across all layers, and
+\citet{yin2023outlier} computes the sparsity budgets using the outlier ratio observed within each layer's token feature distribution.
+Existing work on sparsity budgets has generally used heuristics, such as different forms of size or scale metrics (such as norm-based metrics), to determine sparsity budgets per layer.
+For instance, ABCPruner~\cite{lin2020channel} reduces the number of combinations of layer sparsities to search over, but it still requires training to determine the empirical validity of its suggested layer sparsities.
+\citet{lee2020layer} modifies Magnitude-based pruning by rescaling the importance scores in a layer by a factor dependent on the magnitude of surviving connections in that layer. 
+However, these methods are suboptimal in allocating layerwise sparsities for pruning LLMs. 
+Recently, Outlier Weighed Layerwise sparsity (OWL)~\cite{yin2023outlier} designs a nonuniform layerwise sparsity based on the distribution of outlier activations in LLMs. 
+However, OWL heuristically relies on the emergence of outliers, and this can lead to suboptimal performance when outliers are absent from models.
+Our work uses HT-SR shape metrics such as \ALPHAHILL to predict layer importance, and it allocates parameters in a more theoretically principled manner, allowing pruning LLMs to higher sparsity levels than has ever been achieved before.

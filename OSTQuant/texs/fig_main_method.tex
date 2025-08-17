@@ -1,0 +1,16 @@
+\begin{figure}[thbp]
+\vspace{-3mm}
+\centering
+\begin{minipage}[t]{\linewidth}
+\centering
+% \includegraphics[width=0.95\linewidth]{figs/FigMainMethod.png}
+\includegraphics[width=0.95\linewidth]{figs/ILLMv2-normal_quant.drawio.png}
+% \vspace{-2mm}
+        \caption{
+        The overall flow diagram of OSTQuant. The top section illustrates how the global orthogonal transformation, $\bm{R}_{res}$, along with the two scaling transformations, $\bm{S}_{attn}$ and $\bm{S}_{ffn}$, collaborate within each block to adjust the distributions across the entire network while maintaining computational invariance. The bottom section highlights four equivalent transformation pairs applied to the FFN and Self-Attention layers. Each fully-connected layer’s activation and weight are influenced by one or more of these transformation pairs. During runtime, these transformation pairs are fused with the weights, ensuring minimal runtime overhead.
+        }
+    \label{Fig MainMethod}
+\end{minipage} \vspace{-2mm}
+\vspace{-2mm}
+\end{figure}
+\vspace{-1mm}

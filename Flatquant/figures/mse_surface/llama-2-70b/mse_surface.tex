@@ -1,0 +1,31 @@
+\begin{figure*}[t]
+\centering
+
+% % legend
+% \begin{minipage}[b]{\textwidth}
+%     \centering
+%     \includegraphics[width=0.65\linewidth]{figures/legends/legends.pdf}
+% \end{minipage}
+% % \vspace{0.25em}
+
+\subfloat[Per-channel Scaling.]{
+        \includegraphics[width=0.22\linewidth]{figures/mse_surface/llama-2-70b/SmoothQuant.pdf}
+        \label{fig:mse_surface_llama_2_70b-a}
+    }
+\subfloat[Hadamard Transform.]{
+        \includegraphics[width=0.22\linewidth]{figures/mse_surface/llama-2-70b/Hadamard.pdf}
+        \label{fig:mse_surface_llama_2_70b-b}
+    }
+\subfloat[\name.]{
+        \includegraphics[width=0.22\linewidth]{figures/mse_surface/llama-2-70b/FlatQuant.pdf}
+        \label{fig:mse_surface_llama_2_70b-c}
+    }
+\subfloat[Stacked View.]{
+        \includegraphics[width=0.22\linewidth]{figures/mse_surface/llama-2-70b/All.pdf}
+        \label{fig:mse_surface_llama_2_70b-d}
+    }
+\vspace{-1ex}
+\caption{The MSE of quantization across Transformer layers and input sequence in LLaMA-2-70B. Figure~\ref{fig:mse_surface_llama_2_70b-a}-\ref{fig:mse_surface_llama_2_70b-c} plot the MSE surface of each method, while Figure~\ref{fig:mse_surface_llama_2_70b-d} overlays these  surfaces by dividing each MSE with that of \name.}
+% allowing for a clearer visualization of the relative magnitudes of different MSE surfaces.}
+\label{fig:mse_surface_llama_2_70b}
+\end{figure*}

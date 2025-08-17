@@ -1,0 +1,98 @@
+\section{Alpha-Pruning}
+
+In this section, we first outline the motivation behind \ourmethod, followed by an introduction to the layer-wise importance metric, \ALPHAHILL, and the sparsity allocation function, as shown in Figure~\ref{fig:teaser}. 
+Our empirical analysis reveals that shape metrics generally outperform scale metrics in guiding sparsity allocation with the same function. 
+Notably, \ALPHAHILL, the shape metric used in \ourmethod, achieves the best results in preliminary evaluations.
+
+\subsection{Rationale}
+HT-SR theory, introduced in Section~\ref{sec:def-metric}, examines the ESD of weight matrices and finds a strong correlation between heavy-tailed structures in the ESD and training quality.
+It suggests that heavy-tailed structures emerge from feature learning, where useful correlations are extracted during optimization. Layers with more heavy-tailed ESDs tend to capture more signals, indicating better training quality. 
+Inspired by these findings, we propose to assign sparsity based on the heavy-tailed properties of each layer’s ESD. 
+Layers with more heavy-tailed ESDs, which contain more learned signals, are assigned lower sparsity, while layers with light-tailed ESDs are assigned higher sparsity. 
+In practice, the heavy-tailed structure is measured by fitting a PL distribution to the ESD, and extracting the PL exponent $\alpha$ as the indicator. This is why our method is named \ourmethod.
+
+
+
+\subsection{Estimating layer quality by HT metric}\label{sec:ht-metric}
+
+
+\ourmethod relies on estimating the layer quality based on the HT characteristic of the layer ESDs, which is quantified by HT metric \ALPHAHILL.
+Given an ESD $\mu_{\mathbf{X}_i}$ of a weight matrix's correlation matrix, we fit a PL density function $p(\lambda)$ on it, taking values within an interval ($\lambda_\text{min}$, $\lambda_\text{max}$), formally defined as:
+\begin{equation}\label{eqn:ALPHA}
+    p(\lambda) \propto \lambda^{-\alpha}, \lambda_\text{min} < \lambda < \lambda_\text{max}.
+\end{equation}
+
+
+The estimated exponent $\alpha$ is then used as a metric to characterize the HT extent of the ESD, with a lower value means more HTed. 
+We estimate the PL coefficient using the Hill estimator~\cite{hill1975simple, xiao2023heavy,zhou2023temperature}, and we refer to it as the \ALPHAHILL metric.
+The Hill estimator is defined as: 
+\begin{equation}
+\label{eqn:hill_estimator}
+\ALPHAHILL= 1+\frac{k}{(\sum_{i=1}^k \ln\frac{\lambda_{n-i+1}}{\lambda_{n-k}})},
+\end{equation}
+where $\lbrace \lambda_{i} \rbrace_{i=1}^n$ is sorted in ascending order, and $k$ is a tunable parameter that adjusts the lower eigenvalue threshold $\lambda_\text{min}$ for (truncated) PL estimation. 
+We adopt the Fix-finger method~\cite{yang2023test} to select the $k$, which sets $k$ such that $\lambda_\text{min}$ aligns with the peak of the ESD.
+Note that \ALPHAHILL and other scale/shape metrics are calculated for each weight matrix individually.
+
+
+\subsection{Allocating sparsity based on the layer quality}
+\label{sec:allocation}
+
+\ourmethod allocates sparsity for each layer (transformer block) by using a mapping function $\phi: \mathbb{R}^L \rightarrow \mathbb{R}^L$ to map a sequence of layer quality measures $\mathbf{q} = (q_1, q_2,..,q_L)$ into corresponding sparsities $\phi(\mathbf{q})$. 
+
+\begin{equation}\label{eqn:sparsity-all}
+\phi(\mathbf{q})_i = \eta \left[ \frac{q_i - q_{\text{min}}}{q_{\text{max}} - q_{\text{min}}} (s_2 - s_1)  + s_1 \right].
+\end{equation}
+
+Here, $\phi(\mathbf{q})_i$ represents the $i$-th element of the resulting vector $\phi(\mathbf{q})$, $q_i$ represents the $i$-th element of the input vector $\mathbf{q}$, and $q_\text{min}$, $q_\text{max}$ represent the minimum and maximum values of $\mathbf{q}$.
+The normalization factor $\eta$ adjusts the sparsity levels to achieve the target global sparsity $S$. 
+Each layer's sparsity is normalized within the interval $\left[\eta s_1, \eta s_2 \right]$. $\eta$ is calculated using the equation $\sum_{i=1}^L \phi(\mathbf{q})_i  d_i = S \cdot \sum_{i=1}^L d_i$, in which $d_i$ is the number of parameters of $\mathbf{W}_i$. 
+Both sides of the equation represent the total number of remaining parameters.
+The $(s_1, s_2)$ are tunable hyperparameters that adjust the non-uniformity of the sparsity distribution. We note that sparsity allocation is executed on a per-block basis, averaging the HT-SR metric across all matrices within a block to determine $q_i$.
+This design is supported by an ablation study, presented in Appendix~\ref{app:ablation-allocation}, which shows that it yields superior performance over a per-matrix allocation.
+Hyperparameter settings for all experiments are provided in Appendix~\ref{sec:supp-hyper}.
+
+
+
+\subsection{Shape vs. scale metrics for sparsity allocation}
+In this study, we evaluated various HT-SR metrics, as defined in Section~\ref{sec:def-metric}, to assess their effectiveness in estimating layer quality $\mathbf{q}$ for computing layer-wise sparsity. 
+Our preliminary experiments involved pruning the LLaMA-7B model to 70\% sparsity and assessing its performance through WikiText perplexity and accuracy across seven zero-shot tasks, with results presented in Table~\ref{tb:shape-scale-llm}.
+We applied each HT-SR metric in conjunction with three intra-layer pruning techniques (which only determine which matrix elements to prune), such as Magnitude, Wanda, and SparseGPT, to thoroughly evaluate their efficacy.
+Further experiments on Vision Transformers (ViT) are described in Appendix~\ref{sec:supp-vit}. 
+Across all tests, shape metrics consistently outperformed scale metrics in assigning layer-wise sparsities. 
+This finding suggests that shape metrics are more robust and yield more reliable predictions of layer quality, which extends previous research~\cite{yang2023test, zhou2023temperature, martin2020predicting_NatComm} on estimating model quality.
+Notably, the shape metric \ALPHAHILL that focuses on estimating the HT shape, proved to be the most effective.
+Consequently, we have adopted \ALPHAHILL as the primary metric in our proposed method, \ourmethod.
+
+
+
+\begin{table*}[!thb]
+    \centering
+    \resizebox{1.0\textwidth}{!}{
+    \begin{tabular}{c|ccc|ccc}
+        \toprule
+        Metric used for & \multicolumn{3}{c|}{Perplexity on WikiText ($\downarrow$)} & \multicolumn{3}{c}{Average accuracy on 7 zero-shot tasks ($\uparrow$)} \\
+        layerwise pruning ratios & Magnitude & Wanda & SparseGPT & Magnitude & Wanda & SparseGPT \\
+        \midrule 
+        Uniform & 48419.13 & 85.77 & 26.30 & 32.30 & 36.73 & 41.52  \\
+        \midrule
+        \cellcolor{smallColorT} \NORM & 30136.37 & 59.82 & 24.95 & 33.23 & 37.62 & 43.67 \\
+        \cellcolor{smallColorT} \SPECTRALNORM & 48073.99 & 246.84 & 29.01 & 32.81 & 33.15 & 41.14 \\
+        \midrule
+        \cellcolor{largeColorT} \ENTROPY & 3716.07 & 41.15 & 22.02 & 33.58 & 39.39 & 43.53 \\
+        \cellcolor{largeColorT} \STABLERANK & 851.65 & 41.24 & 24.91 & 34.91 & 39.74 & 42.97 \\
+        \cellcolor{largeColorT} \ALPHAHAT & 1256.02 & 27.60 & 20.02 & 33.48 & 43.57 & 43.83 \\
+        \rowcolor{LightBlue}
+        \cellcolor{largeColorT} \ALPHAHILL & \bf{231.01} & \bf{23.86} & \bf{18.54}  & \bf{35.67} & \bf{44.42} & \bf{45.48} \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{\textbf{Evaluating shape metrics versus scale metrics on allocating layerwise sparsities on LLMs.} \colorbox{largeColorT}{\textit{Shape metrics}} are obtained from the shapes
+    of the ESDs. \colorbox{smallColorT}{\textit{Scale metrics}} are norm-based metrics measuring the scale of weights matrices (which can also be obtained from the ESD). The results are conducted on LLaMA-7B at 70\% sparsity. We show WikiText validation perplexity and average accuracy on seven different zero-shot tasks as evaluation metrics. We observe that shape metrics outperform scale metrics and \ALPHAHILL performs the best.} \label{tb:shape-scale-llm} 
+\end{table*}
+
+
+
+
+
+

@@ -1,0 +1,40 @@
+\section{Memory Wall}
+\label{sec:memorywall}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{figure}[t!]
+\centering
+\includegraphics[width=1.1\linewidth]{figs/performance_model.pdf}
+\vspace*{-7mm}
+ \caption{ 
+ Normalized runtime for LLaMA-7B when reducing the bit precision for the weights with sequence lengths of 128 (left) and 2048 (right).
+Results were obtained using a roofline-based performance model for an A5000 GPU.
+Reducing only the precision of the weights (and not the activations) is sufficient to obtain significant latency reductions.
+  }
+  \vspace{-2mm}
+  \label{fig:performance-model}
+\end{figure}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+Inference behavior broadly falls into two categories: \textit{compute-bound} inference that is limited by computational throughput, and \textit{memory-bound} inference that is bottlenecked by the rate at which data can be fed into the processing cores from memory. 
+\textit{Arithmetic intensity}, the ratio of compute to memory operations, is a typical metric used to assess this behavior. 
+High and low arithmetic intensity indicates a compute-bound and memory-bound problem, respectively.
+For memory-bound problems, the speedup can be achieved by reducing the memory traffic rather than compute since the compute units in hardware are often underutilized waiting to receive data from memory.
+
+
+Generative LLM inference exhibits extremely low arithmetic intensity compared to other workloads\footnote{{To be precise, we limit this discussion to single batch
+inference where the arithmetic involves matrix-vector operations. For large batch inference, compute can become important.}}~\cite{kim2023full}.
+This is because it consists almost entirely of matrix-vector operations, which limits the data reuse as each weight load can only process a single vector for a single token, and cannot be amortized across the multiple vectors for different tokens.
+This low arithmetic intensity needs to be contrasted with the compute operations on a typical GPU which is orders of magnitude higher than the memory operations.\footnote{{For instance, A5000 GPU has peak computational throughput of 222 TeraFLOPs per second, which is 290$\times$ higher than the peak memory bandwidth of 768 GigaBytes per second.}}
+The disparity between compute and memory bandwidth, along with the growing memory requirements of deep learning, has been termed the \textit{Memory Wall} problem \cite{aimemory}.
+To further illustrate this problem, we used a simple roofline-based performance modeling approach~\cite{kim2023full} to study LLaMA-7B's runtime on an A5000 GPU with different bit precisions (Fig.~\ref{fig:performance-model}). 
+While we assume that all computations are kept at FP16, we see that the latency decreases linearly as we reduce the bit precision, indicating that the main bottleneck is memory, not compute.
+
+
+
+
+
+In summary, in generative LLM inference, loading weights  into memory is the primary bottleneck, while the cost of dequantization and FP16 computation is relatively small. 
+Thus, by quantizing just the weights to lower precision, while leaving the activations in full precision, we can attain significant speedup as well as reduced model size.
+Given this insight, the appropriate strategy is to \textit{minimize the memory size even if it may add overhead to arithmetic operations}.

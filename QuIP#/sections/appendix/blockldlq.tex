@@ -1,0 +1,109 @@
+\section{Block LDLQ}
+\label{sec:blockldlqtheory}
+
+
+\begin{lemma}
+\label{lemma:C1}
+Let $H \in \mathbb{R}^{nd \times nd}$ be a positive definite matrix with $d$-block LDL decomposition $H = L^T D L$. Then
+\[
+    \trace{D} \le \trace{H^{1/2}} \cdot \norm{ H^{1/2} \odot M_D }_2,
+\]
+where $M_D = I \otimes \mathbf{1}_{d \times d}$ is the block diagonal mask.
+If, in addition, $H$ is $\mu$-incoherent in the sense that its matrix of eigenvectors $U$ has
+\[
+    \| U_{ij} \| \le \frac{\mu}{\sqrt{nd}},
+\]
+then
+\[
+    \trace{D} \le \frac{\mu^2}{n} \trace{H^{1/2}}^2.
+\]
+\end{lemma}
+\begin{proof}
+Consider the optimization problem
+\begin{align*}
+\mbox{minimize: } & \trace{R^T H R}
+\\\mbox{subject to: } & R \text{ unit block lower diagonal}.
+\end{align*}
+Observe that the derivative of the loss is
+\[
+    \nabla f(R) = HR.
+\]
+If $R = L^{-1}$, then $HR = L^T D$.
+But this must be a block upper triangular matrix, because it's the product of a unit upper triangular matrix ($L^T$) and a block diagonal matrix $D$. It follows that $\nabla f(L^{-1})$ is zero in all the directions in which we could move $R$, since $R$ only varies in the strictly lower triangular directions. Therefore, $R = L^{-1}$ is the solution to this optimization problem, and for any $R$, $\nabla f(R) \ge \nabla f(L^{-1}) = \trace{D}$.
+
+Now, let $M$ denote the strictly block lower triangular mask, and observe that $M + M^T + M_D = \mathbf{1}_{nd \times nd}$.
+Set $\alpha = \norm{ H^{1/2} \odot M_D }_2^{-1}$, and consider $R = \left( I + \alpha M \odot H^{1/2} \right)^{-1}$.
+Observe that
+\begin{align*}
+    \left( I + \alpha M \odot H^{1/2} \right)^T \left( I + \alpha M \odot H^{1/2} \right)
+    &=
+    I + \alpha M \odot H^{1/2} + \alpha M^T \odot H^{1/2} + \alpha^2 (M^T \odot H^{1/2}) (M \odot H^{1/2})
+    \\&\succeq
+    I + \alpha (M + M^T) \odot H^{1/2}
+    \\&\succeq
+    \alpha M_D \odot H^{1/2} + \alpha (M + M^T) \odot H^{1/2}
+    \\&\succeq
+    \alpha H^{1/2}.
+\end{align*}
+It follows by inverting both sides that $R R^T \preceq  \alpha^{-1} H^{-1/2}$.
+
+So, for this $R$,
+\[
+    \trace{R^T H R}
+    =
+    \trace{H R R^T}
+    \le
+    \alpha^{-1} \trace{H^{1/2}}.
+\]
+This proves the first part of the lemma.
+For the second part, observe that
+\begin{align*}
+    \norm{ H^{1/2} \odot M_D }_2
+    &\le
+    \sum_{i=1}^{nd} \lambda_i^{1/2} \norm{ (u_i u_i^T) \odot M_D }_2
+    \\&\le
+    \frac{\mu^2}{n} \trace{H^{1/2}}.
+\end{align*}
+This proves the lemma.
+\end{proof}
+
+\thmLDLQ*
+% \jerry{\@ Chris}
+% \lemmablockldlq*
+\begin{proof}
+First recall that from the description of block LDLQ,
+\[
+\hat W_k = \mathbf{Q}(W_k + (W_{:(k-1)} - \hat W_{:(k-1)})\mathbf{A}_k).
+\]
+We can also write this in matrix form in terms of the matrix $\mathbf{L}_k$ as
+\[
+\hat W = \mathbf{Q}(W + (W - \hat W)( \mathbf{L}^T - I )).
+\]
+Here, $\mathbf{Q}$ is interpreted as operating independently block-wise. Let $\eta$ denote the quantization error
+\[
+    \eta = (W + (W - \hat W)( \mathbf{L}^T - I )) -  \mathbf{Q}(W + (W - \hat W)( \mathbf{L}^T - I )).
+\]
+Then
+\[
+\hat W = (W + (W - \hat W)( \mathbf{L}^T - I )) - \eta,
+\]
+which simplifies to
+\[
+(W - \hat W) \mathbf{L}^T = \eta.
+\]
+This means that
+\[
+\mathbf{E}[\operatorname{tr}((\hat W - W)H(\hat W - W)^T)]
+=
+\mathbf{E}[\operatorname{tr}((\hat W - W)\mathbf{L}^T \mathbf{D} \mathbf{L} (\hat W - W)^T)]
+=
+\mathbf{E}[\operatorname{tr}(\eta^T \mathbf{D} \eta)].
+\]
+But by assumption, $\mathbf{E}[\eta \eta^T] \preceq m \sigma^2 I$ (since each block is just an independent application of $\mathbf{Q}$ and we sum over $m$ rows), so
+\[
+\mathbf{E}[\operatorname{tr}((\hat W - W)H(\hat W - W)^T)]
+\le
+m \sigma^2 \mathbf{E}[\operatorname{tr}(\mathbf{D})].
+\]
+Combining this with the result of Lemma~\ref{lemma:C1} proves the theorem.
+\end{proof}

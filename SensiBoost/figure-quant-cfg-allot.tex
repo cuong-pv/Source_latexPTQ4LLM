@@ -1,0 +1,17 @@
+%!TeX root = report.tex
+
+\begin{figure*}[t]
+  \centering
+\includegraphics[width=0.95\textwidth]{circos-Llama-3-8B-4.25.pdf}
+\caption[Quantization Config Allocation Comparison]{
+This figure presents a comparison of quantization configuration allocations as
+determined by SensiBoost, KurtBoost, HQQ and MXQ for the Llama-3-8B model,
+under a bit budget of 4.25. The colored rings represent the assigned
+quantization configurations denoted as b2g128 through b8g32, while the text in
+the center indicates the perplexity scores. As demonstrated by this figure, MXQ
+allocates far more configurations than other approaches, however, the
+perplexity scores are considerably worse than others. For optimal clarity, the
+figure is best viewed in color and with zoom.
+}
+\label{fig:llama-8b-cfg-allocation}
+\end{figure*}

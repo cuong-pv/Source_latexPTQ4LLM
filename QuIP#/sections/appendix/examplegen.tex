@@ -1,0 +1,82 @@
+\section{Example Generation}
+
+Below are some example generations from Llama 2 70B chat quantized with \qss to 2 bits, truncated to 256 tokens.
+
+
+\begin{tcolorbox}
+\textbf{Prompt:}  How much wood could a woodchuck chuck if a woodchuck could chuck wood?
+\vspace{1em}
+
+\textbf{\qs:} 
+
+The answer to this tongue-twister is a bit of a mystery. Woodchucks, also known as groundhogs, are rodents that burrow in the ground and are known for their ability to move large amounts of soil. However, there is no scientific evidence to suggest that they can actually chuck wood.
+The phrase ``how much wood could a woodchuck chuck'' was first used in a song called ``The Woodchuck's Song'' in the late 19th century. The song was popularized by the singer and songwriter, Johnny Mercer, and it became a hit in the 1940s. The song's lyrics include the line ``How much wood could a woodchuck chuck if a woodchuck could chuck wood?'' but they don't provide an answer.
+In reality, woodchucks don't chuck wood, they dig burrows. They are able to move a lot of soil and dirt as they dig their burrows, but they don't have the ability to move wood. So, the answer to the tongue-
+\end{tcolorbox}
+
+\begin{tcolorbox}
+\textbf{Prompt:} Write a song about large language models to the tune of Mariah Carey's ``All I Want For Christmas Is You''
+\vspace{1em}
+
+\textbf{\qs:}   
+
+    Verse 1:\\
+    I don't want a lot for Christmas\\
+There's just one thing I'm wishing for\\
+A language model that's large and bright\\
+To help me with my writing, day and night\\
+\\
+    Chorus:\\
+    All I want for Christmas is a language model\\
+A big, smart, AI that's my ideal\\
+I'll be happy with just a few billion parameters\\
+All I want for Christmas is a language model, yeah\\
+\\
+    Verse 2:\\
+    I'll be good, I won't be naughty\\
+I'll use it for good, not foraughty\\
+I'll generate text that's nice and neat\\
+And make my writing life a treat\\
+\\
+    Chorus:\\
+    All I want for Christmas is a language model\\
+A big, smart, AI that's my ideal\\
+I'll be happy with just a few billion parameters\\
+All I want for Christmas is a language model, yeah\\
+\\
+    Bridge:\\
+    I'\\
+
+\end{tcolorbox}
+
+\begin{tcolorbox}
+\textbf{Prompt:} Write some CUDA code that does a matrix multiply
+\vspace{1em}
+
+\textbf{\qs:} 
+
+Here is a simple example of a matrix multiply using CUDA:
+
+\begin{verbatim}
+#include <cuda.h>
+#include <cuda_runtime.h>
+
+__global__ void matrixMultiply(float *A, float *B, float *C, int rowsA, int co
+lsA, int rowsB, int colsB) {
+  int i = blockIdx.x * blockDim.x + threadIdx.x;
+  int j = blockIdx.y * blockDim.y + threadIdx.y;
+  if (i < rowsA && j < colsB) {
+    float sum = 0;
+    for (int k = 0; k < rowsB; k++) {
+      sum += A[i + k * colsA] * B[k + j * rowsB];
+    }
+    C[i + j * rowsB] = sum;
+  }
+}
+
+int main() {
+  int rowsA = 3;
+  int colsA = 3;
+  int rowsB = 3;
+\end{verbatim}
+\end{tcolorbox}

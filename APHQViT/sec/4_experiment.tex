@@ -1,0 +1,179 @@
+\section{Experimental Results and Analysis}
+
+\subsection{Experimental Setup} \label{sec:detail}
+\noindent \textbf{Datasets and Models.}~For the classification task, we evaluate our method on ImageNet~\cite{imagenet} with representative Vision Transformer architectures, including ViT~\cite{vit}, DeiT~\cite{deit} and Swin~\cite{swin}. For object detection and instance segmentation, we evaluate on COCO~\cite{coco} by utilizing the Mask R-CNN~\cite{maskrcnn} and Cascade Mask R-CNN~\cite{cascadercnn} frameworks based on the Swin backbones. 
+
+\noindent \textbf{Implementation Details.}~All pretrained full-precision Vision Transformers are obtained from the timm library\footnote{https://github.com/huggingface/pytorch-image-models}. The pretrained detection and segmentation models are obtained from MMDetection \cite{mmdetection}. Following existing works \cite{BRECQ,qdrop,oasq,isvit}, we randomly select 1024 unlabeled images from ImageNet and 256 unlabeled images from COCO as the calibration sets for classification and object detection, respectively. We adopt channel-wise uniform quantizers for weight quantization and layer-wise uniform quantizers for activation quantization, including the attention map. We follow the hyper-parameter settings as used in QDrop \cite{qdrop} by setting the batch size, learning rate for activation quantization, learning rate for tuning weight, the maximal iteration number in both MLP Reconstruction and QDrop reconstruction as 32, 4e-5, 1e-3 and 20000, respectively. In addition, we set the percentile \(p=0.99\) in \cref{eq:mlprecon}.
+
+\subsection{Quantization Results on ImageNet}
+
+We first compare our method to the state-of-the-art approaches for post-training quantization of ViTs on ImageNet: 1) the calibration-only methods including PTQ4ViT~\cite{PTQ4ViT}, APQ-ViT \cite{APQViT}, RepQ-ViT~\cite{RepQViT}, ERQ \cite{erq}, IGQ-ViT \cite{igqvit} and AdaLog \cite{adalog}; and 2) the reconstruction-based methods including DopQ-ViT~\cite{dopq}, QDrop \cite{qdrop} and OASQ~\cite{oasq}. 
+
+\begin{table*}[t]
+\setlength\tabcolsep{7pt}
+\centering
+\caption{Quantization results (\%) on COCO for the object detection and instance segmentation tasks. Here, `Baseline' refers to the results by using only uniform quantizers for calibration. * and $\dagger$ indicate that the results are re-produced by using the official code.}
+\begin{tabular}{cccccccccccc}
+   \toprule
+   \multirow{3} * {\textbf{Method}} & \multirow{3} * {\textbf{Opt.}} & \multirow{3} * {\textbf{PSQ}} & \multirow{3} * {\textbf{W/A}} & \multicolumn{4}{c}{\textbf{Mask R-CNN}} & \multicolumn{4}{c}{\textbf{Cascade Mask R-CNN}} \\
+   \cmidrule(lr){5-8}\cmidrule(lr){9-12}
+   ~ & ~ & ~ & ~ & \multicolumn{2}{c}{\textbf{Swin-T}} & \multicolumn{2}{c}{\textbf{Swin-S}} & \multicolumn{2}{c}{\textbf{Swin-T}} & \multicolumn{2}{c}{\textbf{Swin-S}} \\
+   ~ & ~ & ~ & ~ & AP\textsuperscript{b} & AP\textsuperscript{m} & AP\textsuperscript{b} & AP\textsuperscript{m} & AP\textsuperscript{b} & AP\textsuperscript{m} & AP\textsuperscript{b} & AP\textsuperscript{m} \\
+   \midrule
+   Full-Precision & - & - & 32/32  & 46.0 & 41.6 & 48.5 & 43.3 & 50.4 & 43.7 & 51.9 & 45.0 \\
+   \midrule
+   Baseline* & $\times$ & Uniform & 4/4 & 34.6 & 34.2 & 40.8 & 38.6 & 45.9 & 40.2 & 47.9 & 41.6 \\
+   RepQ-ViT \cite{RepQViT} & $\times$ & $\log\sqrt{2}$ & 4/4 & 36.1 & 36.0 & $44.2_{42.7}\dagger$ & 40.2 & 47.0 & 41.1 & 49.3 & 43.1 \\
+   ERQ \cite{erq} & $\times$ & $\log\sqrt{2}$ & 4/4 & 36.8 & 36.6 & 43.4 & 40.7 & 47.9 & 42.1 & 50.0 & 43.6 \\
+   I\&S-ViT \cite{isvit} & \checkmark & SULQ & 4/4 & 37.5 & 36.6 & 43.4 & 40.3 & 48.2 & 42.0 & \textbf{50.3} & 43.6 \\
+   DopQ-ViT \cite{dopq} & \checkmark & TanQ & 4/4 & 37.5 & 36.5 & 43.5 & 40.4 & 48.2 & 42.1 & \textbf{50.3} & \textbf{43.7} \\
+   QDrop* \cite{qdrop} & \checkmark & Uniform & 4/4 & 36.2 & 35.4 & 41.6 & 39.2 & 47.0 & 41.3 & 49.0 & 42.5 \\
+    \rowcolor{lightgray!45}\textbf{APHQ-ViT (Ours)} & \checkmark & Uniform & 4/4 & \textbf{38.9} & \textbf{38.1} & \textbf{44.1} & \textbf{41.0} & \textbf{48.9} & \textbf{42.7} & \textbf{50.3} & \textbf{43.7} \\
+   \bottomrule
+\end{tabular}
+\label{tab:detection}
+\end{table*}
+
+
+As summarized in Table~\ref{tab:classification}, for 4-bit quantization, some of the compared methods suffer a remarkable degradation in accuracy due to severe quantization loss of weights and activations. However, the performance of the proposed APHQ-ViT remains competitive compared to the full-precision models and consistently outperforms existing methods. As for 3-bit quantization, calibration-only methods yield an extremely low performance (\emph{e.g.}~0.1\%) in most scenarios. Reconstruction-based methods like DopQ-ViT and I\&S-ViT also suffer significant accuracy loss on models that are challenging to quantize (\emph{e.g.} ViT-S and DeiT-T). By contrast, APHQ-ViT maintains more stable accuracy when reducing the precision from 32 bits to 3 bits. It surpasses the second-best method, DopQ-ViT, by \(10.71\%\) when using the DeiT-T backbone and achieves an average improvement of $7.21\%$. 
+
+\subsection{Quantization Results on COCO}
+
+We further evaluate our method on COCO for object detection and instance segmentation. As shown in Table~\ref{tab:detection}, the baseline method, which employs only uniform quantizers and QDrop, achieves lower accuracy compared to other calibration-only and reconstruction-based methods that utilize specific quantizers. By employing the APH loss and MLP Reconstruction, our method achieves results on par with or superior to those using specific quantizers.
+
+\subsection{Ablation Studies}
+
+\begin{table}[t]
+\setlength\tabcolsep{4pt}
+\centering
+\caption{Ablation results w.r.t the top-1 accuracy (\%) of the proposed main components on ImageNet with the W3/A3 setting.}
+\begin{tabular}{cccccc}
+    \toprule
+    \textbf{Method} & \textbf{ViT-S} & \textbf{ViT-B} & \textbf{DeiT-T} & \textbf{DeiT-S} & \textbf{Swin-S} \\
+    \cmidrule(lr){1-6}
+    Full-Prec. & 81.39 & 84.54 & 72.21 & 79.85 & 81.80 \\
+    \midrule
+     QDrop      & 38.31 & 73.79 & 46.69 & 52.55 & 74.11 \\
+     +APH          & 59.11 & 76.05 & 53.82 & 67.40 & 75.44 \\
+     +APH +MR & \textbf{63.17} & \textbf{76.31} & \textbf{55.42} & \textbf{68.76} & \textbf{76.10} \\
+   \bottomrule
+\end{tabular}
+\label{tab:ablation_main}
+\end{table}
+
+\textbf{Effect of the Main Components.} We first evaluate the effectiveness of the proposed Average Perturbation Hessian (APH) loss and the MLP Reconstruction (MR) method. As displayed in Table~\ref{tab:ablation_main}, applying the APH loss on QDrop reconstruction significantly promotes the top-1 accuracy across distinct Vision Transformer architectures. Specifically, the accuracy is improved by 20.80\%, 14.85\%, and 7.13\% when using ViT-S, DeiT-S, and DeiT-T on W3/A3, respectively. MLP Reconstruction consistently boosts the accuracy when combined with the APH loss.
+
+\textbf{Average Perturbation Hessian.} To validate the effectiveness of the proposed APH loss, we compare it with the alternative representative quantization loss, including the MSE loss \cite{qdrop} and the BRECQ based Hessian (BH) loss. We further compare it with the original Perturbation Hessian (PH) without averaging. As shown in Table~\ref{tab:ab_hessian}, the PH loss outperforms other quantization losses in most ViT architectures, and the APH loss further improves the accuracy.
+
+\textbf{MLP Reconstruction.} We separately reconstruct the MLP module, \emph{i.e.}, performing MLP Reconstruction one by one without utilizing QDrop reconstruction. As summarized in Table~\ref{tab:ab_mr}, except for a performance drop of over 1\% on DeiT-T, the accuracy loss on other models is less than 0.5\%. On ViT-B, the accuracy even surpasses that of the full-precision model by adopting the MR method.
+
+We provide more ablation results in Sec.~\ref{sec:more_res} of the \emph{supplementary material}.
+
+
+\begin{table}[t]
+\setlength\tabcolsep{4.8pt}
+\centering
+\caption{Ablation results w.r.t the top-1 accuracy (\%) of the proposed  Perturbation Hessian, compared to other losses on ImageNet with the W3/A3 setting. ``BH", ``PH" and ``APH" denote ``BRECQ-based Hessian", ``Perturbation Hessian"  and ``Average Perturbation Hessian", respectively.}
+\begin{tabular}{cccccc}
+    \toprule
+    \textbf{Method} & \textbf{ViT-S} & \textbf{ViT-B} & \textbf{DeiT-T} & \textbf{DeiT-S} & \textbf{Swin-S} \\
+    \midrule
+    Full-Prec. & 81.39 & 84.54 & 72.21 & 79.85 & 83.23 \\
+    \midrule
+     MSE \cite{qdrop} & 38.31 & 73.79 & 46.69 & 52.55 & 74.11 \\
+     BH \cite{BRECQ}  & 54.33 & 66.62 & 49.27 & 63.72 & 75.20 \\
+     PH & 55.14 & 72.80 & 52.25 & 66.12 &  75.40 \\
+     \textbf{APH} & \textbf{59.11} & \textbf{76.05} & \textbf{53.82} & \textbf{67.40} & \textbf{75.44} \\
+   \bottomrule
+\end{tabular}
+\label{tab:ab_hessian}
+\end{table}
+
+\begin{table}[t]
+\setlength\tabcolsep{3.8pt}
+\centering
+\caption{Ablation results w.r.t the top-1 accuracy (\%) of the proposed MLP Reconstruction method on ImageNet.}
+\begin{tabular}{cccccc}
+    \toprule
+    \textbf{Method} & \textbf{ViT-S} & \textbf{ViT-B} & \textbf{DeiT-T} & \textbf{DeiT-S} & \textbf{Swin-S} \\
+    \cmidrule(lr){1-6}
+    Full-Prec. & 81.39 & 84.54 & 72.21 & 79.85 & 83.23 \\
+    \midrule
+    MLP Recon.      & 80.90	& 84.84	& 71.07	& 79.38 & 83.12 \\
+   \bottomrule
+\end{tabular}
+\label{tab:ab_mr}
+\end{table}
+
+\subsection{Analysis of Inference Efficiency on MR}
+
+\begin{table}[t]
+    \centering
+    \caption{Comparison of latency and throughput of ViTs under W8A8 quantization to full-precision models. ``AF" indicates the adopted activation function. ``Lat." refers to the model latency (in milliseconds). ``TP" stands for the throughput (in images per second). ``SR" is the speedup rate.}
+    \begin{tabular}{cccccc}
+        \toprule
+        \multirow{2}{*}{\begin{minipage}{0.95cm}\centering \textbf{Model} \end{minipage} } & 
+        \multirow{2}{*}{\begin{minipage}{0.6cm}\centering \textbf{AF} \end{minipage} } & 
+        \multirow{2}{*}{\begin{minipage}{0.6cm}\centering \textbf{Bits} \end{minipage} } & 
+        \multirow{2}{*}{\begin{minipage}{0.6cm}\centering \textbf{Lat.} \end{minipage} } & 
+        \multirow{2}{*}{\begin{minipage}{0.95cm}\centering \textbf{TP}\end{minipage} } & 
+        \multirow{2}{*}{\begin{minipage}{0.7cm}\centering \textbf{SR}\end{minipage} } \\
+        ~ \\
+        \midrule
+        \multirow{3}{*}{\begin{minipage}{1.1cm}\centering \textbf{DeiT-T} \end{minipage} } & GELU & 32 & 30.93 & 32.08 & $\times 1$ \\
+        ~ & GELU & 8 & 22.34 & 44.76 & $\times$ 1.40 \\
+        ~ & ReLU & 8 & \textbf{20.66} & \textbf{48.40} & $\times$ \textbf{1.51} \\
+        \midrule
+        \multirow{3}{*}{\begin{minipage}{1.1cm}\centering \textbf{DeiT-S} \end{minipage} } & GELU & 32 & 100.03 & 9.97 & $\times 1$ \\
+        ~ & GELU & 8 & 63.89 & 15.65 & $\times$ 1.57 \\
+        ~ & ReLU & 8 & \textbf{58.40} & \textbf{17.12} & $\times$ \textbf{1.72} \\
+        \midrule
+        \multirow{3}{*}{\begin{minipage}{1.1cm}\centering \textbf{DeiT-B} \end{minipage} } & GELU & 32 & 346.93 & 2.88 & $\times 1$ \\
+        ~ & GELU & 8 & 217.96 & 4.59 & $\times$ 1.59 \\
+        ~ & ReLU & 8 & \textbf{198.80} & \textbf{5.03} & $\times$ \textbf{1.75} \\
+        \midrule
+        \multirow{3}{*}{\begin{minipage}{1.1cm}\centering \textbf{Swin-S} \end{minipage} } & GELU & 32 & 255.56 & 3.90 & $\times 1$ \\
+        ~ & GELU & 8 & 180.42 & 5.54 & $\times$ 1.42 \\
+        ~ & ReLU & 8 & \textbf{171.88} & \textbf{5.82} & $\times$ \textbf{1.49} \\
+        \midrule
+        \multirow{3}{*}{\begin{minipage}{1.1cm}\centering \textbf{Swin-B} \end{minipage} } & GELU & 32 & 411.07 & 2.43 & $\times 1$ \\
+        ~ & GELU & 8 & 282.28 & 3.54 & $\times$ 1.44 \\
+        ~ & ReLU & 8 & \textbf{264.38} & \textbf{3.78} & $\times$ \textbf{1.54} \\
+        \bottomrule
+    \end{tabular}
+    \label{tab:latency}
+\end{table}
+
+
+MLP Reconstruction replaces the GELU activation function with ReLU. Unlike GELU, which incurs additional computational overhead, ReLU can be folded into the preceding linear layer. As a consequence, the proposed MR method not only promotes quantization accuracy but also accelerates inference. Since quantization below 8 bits typically requires specialized hardware \cite{erq,packqvit,BRECQ}, we benchmark the quantized model at W8A8 on an Intel i5-12400F CPU. As shown in Table \ref{tab:latency}, 8-bit quantization generally achieves a 1.4 to 1.6 times speedup. By replacing GELU with ReLU via MR, we further improve inference efficiency.
+
+
+\subsection{Discussion on Training Efficiency}
+
+\begin{table}[t]
+    \centering
+    \setlength\tabcolsep{4.5pt}
+    \caption{Comparison of the training time cost and accuracy (\%) under W3/A3 by using distinct quantization methods on a single Nvidia RTX 4090 GPU.}
+    \begin{tabular}{cccccc}
+        \toprule
+        \multirow{2}{*}{\begin{minipage}{1.1cm}\centering \textbf{Model} \end{minipage} } & 
+        \multirow{2}{*}{\begin{minipage}{1.1cm}\centering \textbf{Method} \end{minipage} } & 
+        \multirow{2}{*}{\begin{minipage}{0.6cm}\centering \textbf{PTQ} \end{minipage} } & 
+        \multirow{2}{*}{\begin{minipage}{0.65cm}\centering \textbf{Data} \\ \textbf{Size} \end{minipage} }  & 
+        \multirow{2}{*}{\begin{minipage}{0.65cm}\centering \textbf{Time} \\ \textbf{Cost} \end{minipage} }  & 
+        \multirow{2}{*}{\begin{minipage}{0.6cm}\centering \textbf{Acc.} \end{minipage} }\\
+        ~ \\
+        \midrule
+        \multirow{3}{*}{\begin{minipage}{1.1cm}\centering \textbf{DeiT-S} \end{minipage} } & LSQ \cite{stepsize} & $\times$ & 1280 K & $ \sim $170 h & 77.3 \\
+        ~ & QDrop \cite{qdrop} & \checkmark & 1024 & 47 min & 52.6 \\
+        ~ & APHQ-ViT & \checkmark & 1024 & 62 min & 68.8 \\
+        \midrule
+        \multirow{3}{*}{\begin{minipage}{1.1cm}\centering \textbf{Swin-S} \end{minipage} } & LSQ \cite{stepsize} & $\times$ & 1280 K & $ \sim $450 h & 80.6 \\
+        ~ & QDrop \cite{qdrop} & \checkmark & 1024 & 130 min & 74.1 \\
+        ~ & APHQ-ViT & \checkmark & 1024 & 170 min & 76.1 \\
+        \bottomrule
+    \end{tabular}
+    \label{tab:traincost}
+\end{table}
+
+The MLP Reconstruction method in APHQ-ViT introduces additional training overhead. However, the extra training cost is acceptable. As shown in Table \ref{tab:traincost}, our method incurs less training overhead, compared to QAT methods such as LSQ. Furthermore, our approach requires only 1024 unlabeled images as a calibration set, eliminating fine-tuning on the entire dataset, as is typically required by QAT methods.

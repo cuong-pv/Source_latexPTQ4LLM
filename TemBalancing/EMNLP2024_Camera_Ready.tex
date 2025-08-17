@@ -1,0 +1,139 @@
+\newif\ifisTR
+
+\isTRtrue
+
+
+
+\documentclass{article} % For LaTeX2e
+
+\usepackage{fullpage}
+
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs} % for professional tables
+\usepackage{placeins}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{subcaption}
+\usepackage{tcolorbox}
+\usepackage{nicefrac}  
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{multirow}
+\usepackage{colortbl}
+\usepackage{xspace}
+\usepackage{wrapfig}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage[export]{adjustbox}
+\usepackage{amsthm}
+\usepackage{xcolor}
+\usepackage{tikz}
+\newcommand*\circled[1]{\tikz[baseline=(char.base)]{
+            \node[shape=circle,draw,inner sep=2pt] (char) {#1};}}
+\usepackage[capitalize,noabbrev]{cleveref}
+
+\usepackage{overpic}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\definecolor{mygray}{gray}{0.85}
+\definecolor{LightBlue}{cmyk}{0.06, 0.03, 0.01, 0.0}
+\newcommand\ga{ \rowcolor{gray!0}}
+\newcommand\gb{ \rowcolor{gray!15}}
+\newcommand\gc{ \rowcolor{gray!40}}
+\newcommand\gd{ \rowcolor{gray!45}}
+
+\usepackage[textsize=tiny]{todonotes}
+
+\usepackage[round,semicolon,sort]{natbib}
+
+\newcommand{\fix}{\marginpar{FIX}}
+\newcommand{\new}{\marginpar{NEW}}
+\newcommand{\traine}{$\mathcal{E}_\text{tr}$\,}
+\newcommand{\trainl}{$\mathcal{L}_\text{tr}$\,}
+\newcommand{\mc}{ $\matcal{C}$\,}
+\newcommand{\cka}{ $\operatorname{cka}$\,}
+\newcommand{\hessianT}{ $\lambda_{\max }\left(\nabla_\Theta^2 \mathcal{L}\left(\cdot\right)\right)$ } 
+\newcommand{\hessianE}{ $\operatorname{tr}\left(\nabla_\Theta^2 \mathcal{L}\left(\cdot\right)\right)$}
+\newcommand{\bigspace}{\hspace{15em}}
+
+\definecolor{LightBlue}{HTML}{F3F3F3}
+\newcommand\glb{ \rowcolor{LightBlue}}
+\newcommand{\ourmethod}{\texttt{TempBalance}\xspace}
+\newcommand{\ALPHA}{\texttt{PL\_Alpha}\xspace}
+\newcommand{\ALPHAHILL}{\texttt{PL\_Alpha\_Hill}\xspace}
+\newcommand{\SPECTRALNORM}{\texttt{Spectral\_Norm}\xspace}
+\newcommand{\STABLERANK}{\texttt{Stable\_Rank}\xspace}
+\newcommand{\LINEARMAP}{\texttt{TB\_Linear\_Map}\xspace}
+\newcommand{\SIGMOID}{\texttt{TB\_Sigmoid}\xspace}
+\newcommand{\TBLAYER}{\texttt{TB\_Layer}\xspace}
+
+
+
+
+\let\oldcite\cite
+\renewcommand{\cite}[1]{\citep{#1}}
+\title{Model Balancing Helps Low-data Training and Fine-tuning}
+\date{}
+
+\author{
+ Zihang Liu$^*$\textsuperscript{1, 2},
+ Yuanzhe Hu$^*$\textsuperscript{1, 3},
+ Tianyu Pang\textsuperscript{1},
+ Yefan Zhou\textsuperscript{1},
+\\
+ Pu Ren\textsuperscript{4},
+ Yaoqing Yang\textsuperscript{1}
+\\
+ \textsuperscript{1}Dartmouth College \\
+ \textsuperscript{2}University of California, Berkeley \\
+ \textsuperscript{3}University of California, San Diego \\
+ \textsuperscript{4}Lawrence Berkeley National Lab \\
+}
+
+
+\begin{document}
+\maketitle
+
+\def\thefootnote{*}\footnotetext{Equal contribution. Work completed during an internship at Dartmouth College.}
+
+
+
+\renewcommand{\thefootnote}{\arabic{footnote}}
+\input{sections/abstract}
+\input{sections/introduction}
+\input{sections/related_works}
+\input{sections/method}
+\input{sections/experiments}
+\input{sections/conclusion}
+\input{sections/ack}
+\input{sections/limitations}
+\input{sections/ethics}
+
+
+
+\bibliographystyle{plainnat}
+\bibliography{custom}
+
+
+
+\newpage
+\appendix
+
+\input{sections/appendix}
+
+
+
+
+\end{document}

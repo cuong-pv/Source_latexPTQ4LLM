@@ -1,0 +1,378 @@
+\section{Quantization Experiments}
+
+%In the experimental section, we demonstrate the effectiveness of the CherryQ for both base LLMs and chat LLMs. We also compare different cherry parameter selection criteria to highlight the effect of impact-based heterogeneity.
+
+\subsection{Implementation Details}
+\label{sec:exp:implement_details}
+
+%All experiments were completed on a single node with 8*A100 80G GPUs.
+
+\textbf{Parameter Representation:} Based on the observation that cherry parameters occupy a very small proportion, for each row of parameters in each parameter matrix, we consider only the top 1/256 parameters with the highest impact as cherry parameters and retain their FP16 precisions. For example, the parameter matrix size of LLaMA2-7B is $4096 \times 4096$. So we average the impact across all rows for each column and then select the top $16$ columns with the highest average impact, resulting in $16 \times 4096$ parameters as cherry parameters. Furthermore, to recover the complete parameter matrix, an INT16 is required to record the indices of these $16$ columns. Thus, the storage overhead for the column indices is minimal. For normal parameters, we employ {\it full range symmetric MinMax quantization} to quantize their weights. And we adopt a widely-used parameter grouping strategy. For more details, see Sec~\ref{sec:append:quant}.
+
+
+%\subsection{Experimental Setup}
+
+%\textbf{Baselines:} We compare our method with various quantization methods, including QAT~\cite{liu2023llm}, GPTQ~\cite{frantar2023gptq}, SqueezeLLM~\cite{kim2023squeezellm}, OmniQuant~\cite{shao2023omniquant}, and AWQ~\cite{lin2023awq}. More details of the baselines are shown in \S~\ref{sec:append:setup}.
+
+%The 4-bit GPTQ model is obtained from the open-source community~\footnote{https://huggingface.co/TheBloke}. Due to the lack of a 3-bit GPTQ model, we quantize the model ourselves via Auto-GPTQ~\footnote{https://github.com/AutoGPTQ/AutoGPTQ}. We implement the QAT quantization ourselves. 
+
+%For a fair comparison, we do not use knowledge distillation as in LLM-QAT~\cite{liu2023llm}. All settings are equivalent for CherryQ and QAT, \textcolor{red}{except for the absence of additional processing of cherry parameters, the implementations of QAT are consistent with CherryQ.} 
+
+
+%The perplexity baselines of OmniQuant and AWQ from \cite{shao2023omniquant}. 
+% It is suggested to create a seperate Chapter named "Evaluation" to explain the evaluation details.
+%All quantization methods use LLaMA2 as the base model for quantization and Vicuna 1.5 as the chat model for quantization.
+
+\textbf{Quantization Datasets:} For the quantization of the base LLMs, we follow~\cite{frantar2023gptq} to use C4~\cite{raffel2020exploring} as the training data. We selected the first four partitions of C4 and chose data with a length of $\geq 2048$ tokens, resulting in a total of 50k samples of 2048 tokens. 
+%For GPTQ, we follow~\cite{frantar2023gptq} to use 128 randomly selected 2048-token segments from the first partition of C4.
+For the chat LLMs, since Vicuna-1.5~\cite{chiang2023vicuna} is obtained by supervised fine-tuning based on ShareGPT~\cite{chiang2023vicuna}, we also use the ShareGPT dataset for training. We used a total of 20k training samples from ShareGPT for QAT and Cherry. 
+%For GPTQ, We follow~\cite{frantar2023gptq} to use 128 randomly selected 2048-token segments from the 20k samples as the calibration data.
+
+\textbf{Baselines} We compare our method with various quantization methods, including QAT~\cite{liu2023llm}, GPTQ~\cite{frantar2023gptq}, SqueezeLLM~\cite{kim2023squeezellm}, OmniQuant~\cite{shao2023omniquant}, and AWQ~\cite{lin2023awq}.
+For OmniQuant and AWQ, we use their results reported in~\cite{shao2023omniquant}. For SqueezeLLM, we use the results in its original paper~\cite{kim2023squeezellm}. For GPTQ, its 4-bit model is obtained from the open-source~\footnote{https://huggingface.co/TheBloke}. Due to the lack of a 3-bit GPTQ model, we quantize the model ourselves via the implementation of Auto-GPTQ~\footnote{https://github.com/AutoGPTQ/AutoGPTQ}. Since CherryQ is based on QAT, for fair comparisons, the implementation of QAT is the same as CherryQ, except that it does not handle cherry parameters.
+
+
+% We select the first 4 partitions of C4 and choose data with a length of $\geq 2048$ tokens, resulting in a total of 50k samples.
+%\textcolor{red}{Except for the calibration dataset of GPTQ consisting of 128 randomly selected 2048-token segments from the first partition of C4, we select the first 4 partitions of C4 and choose data with a length of $\geq 2048$ tokens, resulting in a total of 50k samples of 2048 token.}
+%For the quantization of the chat LLMs, since Vicuna-1.5~\cite{chiang2023vicuna} is obtained by supervised fine-tuning based on ShareGPT~\cite{chiang2023vicuna}, we also use the ShareGPT dataset for quantization. We utilize a total of 20k ShareGPT data samples. \textcolor{red}{To negate data bias, we randomly select 128 samples from those 20k samples as the chat calibration dataset of GPTQ.}
+
+%More details of the setup are shown in \S~\ref{sec:append:setup}.
+
+\subsection{Effect of Base LLM Quantization}
+
+In this section, we present the main experimental results to demonstrate the effectiveness of CherryQ on LLaMA2~\cite{touvron2023llama}. We evaluate CherryQ with both perplexity and downstream tasks, comparing its performance with state-of-the-art quantization methods.
+
+\subsubsection{Perplexity Results}
+
+We follow~\cite{frantar2023gptq,shao2023omniquant} to evaluate the perplexity of CherryQ on two widely used corpora: C4 and WikiText-2~\cite{merity2016pointer}. We use the validation split of C4 to avoid data leakage. We show the results of 3-bit quantization using different quantization approaches in Table~\ref{tab:model_comparison_3bit}. We show the results of different model scales and different group sizes.
+
+From the results, CherryQ consistently outperforms all other approaches across both model sizes (7B and 13B) and grouping sizes (64 and 128), achieving the lowest perplexity on both the C4 and WikiText-2 datasets. Notably, CherryQ's perplexity is significantly closer to the full-precision (FP16) baseline compared to other methods, highlighting its ability to preserve model performance after quantization.
+
+Table~\ref{tab:model_comparison_4bit} compares different 4-bit quantization methods. Again, CherryQ achieves the lowest perplexity scores in most settings, demonstrating its effectiveness in higher-bit quantization settings.
+
+\subsubsection{Downstream Task Performance}
+
+To further validate the effectiveness on specific tasks, we evaluated the quantized models on various downstream tasks from the HuggingFace OpenLLM Leaderboard. 
+Table~\ref{tab:quantization_comparison_transposed_formatted} presents the performance comparison of different 3-bit quantization methods for LLaMA2. {\bf CherryQ consistently outperforms other methods across almost all tasks}, achieving the highest average score. This showcases CherryQ's ability to maintain the model's generalization capabilities for downstream tasks.
+
+
+% \begin{table}[h]
+% \centering
+% \caption{Perplexity (\textcolor{red}{$\downarrow$}) of 3-bit quantization on LLaMA2 models . gX means the group size is X. The results of OmniQuant and AWQ are from~\cite{shao2023omniquant}. The results of SqueezeLLM are from~\cite{kim2023squeezellm}.}
+% \label{tab:model_comparison_3bit}
+% \begin{tabular}{lcccccccc}
+% \toprule
+% Method  & \multicolumn{2}{c}{7B-3bit-g128} & \multicolumn{2}{c}{7B-3bit-g64} & \multicolumn{2}{c}{13B-3bit-g128} & \multicolumn{2}{c}{13B-3bit-g64} \\
+% \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9}
+% & c4 & wiki2 & c4 & wiki2 & c4 & wiki2 & c4 & wiki2 \\
+% \midrule
+% FP16& 6.97 & 5.47 & 6.97 & 5.47 & 6.47 & 4.88 & 6.47 & 4.88 \\
+% QAT  & 9.25 & 6.90 & 8.74 & 7.13 & 7.19 & 5.63 & 7.02 & 5.48 \\
+% GPTQ & 8.28 & 6.74 & 8.20 & 6.62 & 7.24 & 5.63 & 7.10 & 5.56 \\
+% OmniQuant & 7.75 & 6.03 & - & - & 6.98 & 5.28 & - & - \\
+% AWQ & 7.84 & 6.24 & - & - & 6.94 & 5.32 & - & - \\
+% SqueezeLLM  & 7.51 & 5.96 & - & -  & 6.82 & {\bf 5.23} & - & - \\
+% \cellcolor{highlight}\textbf{CherryQ} & \cellcolor{highlight}\textbf{7.39} & \cellcolor{highlight}\textbf{5.93} & \cellcolor{highlight}\textbf{7.34} & \cellcolor{highlight}\textbf{5.87} & \cellcolor{highlight}\textbf{6.80} & \cellcolor{highlight}5.26 & \cellcolor{highlight}\textbf{6.76} & \cellcolor{highlight}\textbf{5.21} \\
+% \bottomrule
+% \end{tabular}
+% \end{table}
+
+\begin{table}[h]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Perplexity (\textcolor{red}{$\downarrow$}) of 3-bit quantization on LLaMA2 models. gX means the group size is X. The results of OmniQuant and AWQ are from~\cite{shao2023omniquant}. The results of SqueezeLLM are from~\cite{kim2023squeezellm}.}
+\label{tab:model_comparison_3bit}
+\begin{tabular}{lcccccccccccc}
+\toprule
+Method & \multirow{2}{*}{\shortstack{Avg.\\bit}} & \multicolumn{2}{c}{7B-3bit-g128} & \multirow{2}{*}{\shortstack{Avg.\\bit}} & \multicolumn{2}{c}{7B-3bit-g64} & \multirow{2}{*}{\shortstack{Avg.\\bit}} & \multicolumn{2}{c}{13B-3bit-g128} & \multirow{2}{*}{\shortstack{Avg.\\bit}} & \multicolumn{2}{c}{13B-3bit-g64} \\
+\cmidrule(lr){3-4} \cmidrule(lr){6-7} \cmidrule(lr){9-10} \cmidrule(lr){12-13}
+& & c4 & wiki2 & & c4 & wiki2 & & c4 & wiki2 & & c4 & wiki2 \\
+\midrule
+FP16& 16 & 6.97 & 5.47 & 16 & 6.97 & 5.47 & 16 & 6.47 & 4.88 & 16 & 6.47 & 4.88 \\
+QAT  & 3.13 & 9.25 & 6.90 & 3.25 & 8.74 & 7.13 & 3.13 & 7.19 & 5.63 & 3.25 & 7.02 & 5.48 \\
+GPTQ & 3.15 & 8.28 & 6.74 & 3.30 & 8.20 & 6.62 & 3.15 & 7.24 & 5.63 & 3.30 & 7.10 & 5.56 \\
+AWQ & 3.15 & 7.84 & 6.24 & - & - & - & 3.15 & 6.94 & 5.32 & - & - & - \\
+OmniQuant & 3.15 & 7.75 & 6.03 & - & - & - & 3.15 & 6.98 & 5.28 & - & - & - \\
+SqueezeLLM  & - & - & - & 3.24 & 7.51 & 5.96  & - & - & - & 3.24 & 6.82 & 5.23 \\
+\cellcolor{highlight}\textbf{CherryQ} & \cellcolor{highlight}3.17 & \cellcolor{highlight}\textbf{7.39} & \cellcolor{highlight}\textbf{5.93} & \cellcolor{highlight}3.30 & \cellcolor{highlight}\textbf{7.34} & \cellcolor{highlight}\textbf{5.87} & \cellcolor{highlight}3.17 & \cellcolor{highlight}\textbf{6.80} & \cellcolor{highlight}\textbf{5.26} & \cellcolor{highlight}3.29 & \cellcolor{highlight}\textbf{6.76} & \cellcolor{highlight}\textbf{5.21} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+
+Table~\ref{tab:quantization_comparison_4bit_adjusted} extends the comparison to 4-bit quantization. CherryQ continues to excel, achieving the highest scores on most individual tasks and the highest average score overall. These results highlight the generalization ability of CherryQ across different quantization bits and model sizes.
+
+
+% \begin{table}[h]
+% \centering
+% \caption{Perplexity (\textcolor{red}{$\downarrow$}) of 4-bit quantization on LLaMA2 models.}
+% \label{tab:model_comparison_4bit}
+% \begin{tabular}{lcccc}
+% \toprule
+% Method & \multicolumn{2}{c}{7B-4bit-g128} & \multicolumn{2}{c}{13B-4bit-g128} \\
+% \cmidrule(lr){2-3} \cmidrule(lr){4-5}
+% & c4 & wiki2 & c4 & wiki2 \\
+% \midrule
+% FP16 & 6.97 & 5.47 & 6.47 & 4.88 \\
+% QAT & 7.29 & 5.81 & 6.67 & 5.12 \\
+% GPTQ & 7.30 & 5.73 & 6.63 & 4.97 \\
+% OmniQuant & 7.12 & 5.58 & 6.56 & \textbf{4.95} \\
+% AWQ & 7.13 & 5.62 & 6.56 & 4.97 \\
+% %SqLLM & 7.08 & 5.57 & 6.54 & 4.96 \\
+% \rowcolor{highlight}\textbf{CherryQ} & \textbf{7.07} & \textbf{5.58} & \textbf{6.56} & 4.99 \\
+% \bottomrule
+% \end{tabular}
+% \end{table}
+
+
+\begin{table}[h]
+\centering
+\caption{Perplexity (\textcolor{red}{$\downarrow$}) of 4-bit quantization on LLaMA2 models.}
+\label{tab:model_comparison_4bit}
+\begin{tabular}{lcccccc}
+\toprule
+Method & \multirow{2}{*}{\shortstack{Avg.\\bit}} & \multicolumn{2}{c}{7B-4bit-g128} & \multirow{2}{*}{\shortstack{Avg.\\bit}} & \multicolumn{2}{c}{13B-4bit-g128} \\
+\cmidrule(lr){3-4} \cmidrule(lr){6-7}
+& & c4 & wiki2 & & c4 & wiki2 \\
+\midrule
+FP16 & 16 & 6.97 & 5.47 & 16 & 6.47 & 4.88 \\
+QAT & 4.13 & 7.29 & 5.81 & 4.13 & 6.67 & 5.12 \\
+GPTQ & 4.15 & 7.30 & 5.73 & 4.15 & 6.63 & 4.97 \\
+AWQ & 4.15 & 7.13 & 5.62 & 4.15 & 6.56 & 4.97 \\
+OmniQuant & 4.15 & 7.12 & 5.58 & 4.15 & 6.56 & \textbf{4.95} \\
+%SqLLM & 7.08 & 5.57 & 6.54 & 4.96 \\
+\rowcolor{highlight}\textbf{CherryQ} & 4.17 & \textbf{7.07} & \textbf{5.58} & 4.16 & \textbf{6.56} & 4.99 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\begin{table}[h]
+\centering
+\caption{Performance of different 3-bit quantization methods on Huggingface OpenLLM for LLaMA2-7B and
+LLaMA2-13B.}
+\label{tab:quantization_comparison_transposed_formatted}
+\begin{tabular}{l|cccccc|c}
+\toprule
+Method & Hellaswag & Winogrande & ARC & TruthfulQA & GSM8K & MMLU & Average (\textcolor{red}{$\uparrow$}) \\
+\midrule
+\multicolumn{8}{c}{LLaMA2-7B-3bit-g64} \\
+\midrule
+FP16 & 78.6 & 74.0 & 53.2 & 38.8 & 14.5 & 46.7 & 51.0 \\
+QAT & 75.5 & 71.6 & 49.2 & 37.3 & 7.3 & 40.6 & 46.9 \\
+GPTQ & 73.9 & 71.7 & 48.6 & 38.8 & 8.1 & 39.4 & 46.8 \\
+\cellcolor{highlight}\textbf{CherryQ} & \cellcolor{highlight}{\bf 77.0} & \cellcolor{highlight}{\bf 71.8} & \cellcolor{highlight}{\bf 50.6} & \cellcolor{highlight}{\bf 38.6} & \cellcolor{highlight}{\bf 10.4} & \cellcolor{highlight}{\bf 43.9} & \cellcolor{highlight}\textbf{48.7} \\
+\midrule
+\multicolumn{8}{c}{LLaMA2-7B-3bit-g128} \\
+\midrule
+FP16 & 78.6 & 74.0 & 53.2 & 38.8 & 14.5 & 46.7 & 51.0 \\
+QAT & 75.4 & 70.8 & 48.2 & 37.7 & 6.7 & 39.0 & 46.3 \\
+GPTQ & 72.9 & 70.8 & 48.6 & 39.1 & 5.4 & 38.2 & 45.8 \\
+\cellcolor{highlight}\textbf{CherryQ} & \cellcolor{highlight}{\bf 76.3} & \cellcolor{highlight}{\bf 72.4} & \cellcolor{highlight}{\bf 49.7} & \cellcolor{highlight}{\bf 38.1} & \cellcolor{highlight}{\bf 8.8} & \cellcolor{highlight}{\bf 41.6} & \cellcolor{highlight}\textbf{47.8} \\
+
+\midrule
+\multicolumn{8}{c}{LLaMA2-13B-3bit-g64} \\
+\midrule
+FP16 & 82.1 & 76.6 & 59.4 & 37.4 & 22.5 & 55.7 & 55.6 \\
+QAT & 80.7 & 75.1 & 55.5 & {\bf 39.0} & 16.8 & 52.9 & 53.3 \\
+GPTQ & 79.2 & 74.4 & 56.5 & 36.0 & 16.4 & 52.4 & 52.5 \\
+\cellcolor{highlight}\textbf{CherryQ} & \cellcolor{highlight}{\bf 81.1} & \cellcolor{highlight}{\bf 76.2} & \cellcolor{highlight}{\bf 57.3} & \cellcolor{highlight}38.0 & \cellcolor{highlight}{\bf 18.4} & \cellcolor{highlight}{\bf 53.5} & \cellcolor{highlight}\textbf{54.1} \\
+
+\midrule
+\multicolumn{8}{c}{LLaMA2-13B-3bit-g128} \\
+\midrule
+FP16 & 82.1 & 76.6 & 59.4 & 37.4 & 22.5 & 55.7 & 55.6 \\
+QAT & 80.7 & {\bf 75.5} & 55.3 & 38.8 & 16.0 & 51.9 & 53.0 \\
+GPTQ & 79.1 & 75.4 & 54.1 & 34.9 & 15.6 & 50.3 & 51.6 \\
+\cellcolor{highlight}\textbf{CherryQ} & \cellcolor{highlight}{\bf 81.0} & \cellcolor{highlight}75.4 & \cellcolor{highlight}{\bf 56.7} & \cellcolor{highlight}{\bf 38.9} & \cellcolor{highlight}{\bf 17.8} & \cellcolor{highlight}{\bf 52.5} & \cellcolor{highlight}\textbf{53.7} \\
+
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\begin{table}[htbp]
+\centering
+\caption{Performance comparison of different 4-bit quantization methods for LLaMA2-7B and LLaMA2-13B models over Huggingface OpenLLM Leaderboard.}
+\label{tab:quantization_comparison_4bit_adjusted}
+\begin{tabular}{l|cccccc|c}
+\toprule
+Method & Hellaswag & Winogrande & ARC & TruthfulQA & GSM8K & MMLU & Average (\textcolor{red}{$\uparrow$}) \\
+\midrule
+\multicolumn{8}{c}{LLaMA2-7B-4bit-g128} \\
+\midrule
+FP16 & 78.6 & 74.0 & 53.2 & 38.8 & 14.5 & 46.7 & 51.0 \\
+QAT & 77.5 & 72.2 & {\bf 52.0} & 39.0 & 10.6 & 43.7 & 49.2 \\
+GPTQ & 77.6 & 72.9 & {\bf 52.0} & 39.1 & 11.1 & 43.8 & 49.4 \\
+\cellcolor{highlight}\textbf{CherryQ} & \cellcolor{highlight}{\bf 77.8} & \cellcolor{highlight}{\bf 73.5} & \cellcolor{highlight}51.5 & \cellcolor{highlight}{\bf 39.5} & \cellcolor{highlight}{\bf 12.9} & \cellcolor{highlight}{\bf 44.4} & \cellcolor{highlight}\textbf{49.9} \\
+\midrule
+\multicolumn{8}{c}{LLaMA2-13B-4bit-g128} \\
+\midrule
+FP16 & 82.1 & 76.6 & 59.4 & 37.4 & 22.5 & 55.7 & 55.6 \\
+QAT & 81.9 & 75.7 & 57.9 & {\bf 38.9} & 19.6 & 54.2 & 54.7 \\
+GPTQ & 81.5 & 76.8 & 57.4 & 36.1 & 20.4 & 54.6 & 54.5 \\
+\cellcolor{highlight}\textbf{CherryQ} & \cellcolor{highlight}{\bf 82.0} & \cellcolor{highlight}{\bf 77.0} & \cellcolor{highlight}{\bf 58.6} & \cellcolor{highlight}38.8 & \cellcolor{highlight}{\bf 21.0} & \cellcolor{highlight}{\bf 54.6} & \cellcolor{highlight}\textbf{55.3} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Effect of Chat LLM Quantization}
+
+%In this subsection, we investigate the effect of quantization on open-ended chat models. We focus on evaluating the effectiveness of different quantization methods in preserving the quality of generated responses compared to the full-precision (FP16) models.
+
+We conducted experiments on Vicuna-1.5~\cite{chiang2023vicuna}. We apply 3-bit quantization with group size=128 for CherryQ and other baselines.
+
+{\bf Evaluation} To assess the performance of quantized open-ended chat models, we employ a pairwise comparison on the Vicuna-bench~\cite{zheng2024judging}, which consists of 80 test samples. We compare the responses generated by the quantized models against those generated by the original 16-bit Vicuna-1.5. The evaluation is performed using GPT-4, which automatically classifies the quantized model's response as ``win'', ``tie'', or ``lose'' relative to the FP16 model's response. To get rid of the ordering effect of the evaluation, we follow~\cite{lin2023awq} to compare the responses with both orders, resulting in 160 trials.
+
+Figure~\ref{fig:vicuna_bench} presents the results of the pairwise comparison for each quantized model against its FP16 counterpart. The results demonstrate that CherryQ consistently outperforms other quantization baselines in preserving the performance of chat models. It achieves the highest number of wins and ties against the FP16 models, while minimizing the number of losses.
+
+Notably, {\bf 3-bit CherryQ achieves a slightly better win-tie-lose ratio over the FP16 Vicuna model}, indicating that the 3-bit quantized model performs on par with or even better than the FP16 model. As intuitively CherryQ cannot surpass the target 16 bit model, we think the result suggests that CherryQ maintains almost all its performance even at 3 bit, making GPT-4 hard to distinguish the quality of low-bit and FP16 models. 
+
+
+
+%The superior performance of CherryQ can be attributed to its ability to identify and preserve the critical "cherry" parameters during quantization. By minimizing the quantization error for these influential parameters, CherryQ ensures that the quantized models retain their expressiveness and generate high-quality responses.
+
+%These findings highlight the effectiveness of CherryQ in quantizing chat models while maintaining their performance, paving the way for more efficient deployment and utilization of open-ended dialogue systems.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=1.0\textwidth]{figs/win_tie_lost.pdf}
+\caption{Comparison of 3-bit quantized models to FP16 Vicuna-1.5. (Left) Comparisons to Vicuna-1.5-7B. (Right) Comparisons to Vicuna-1.5-13B. CherryQ even shows competitive quality compared to the 16-bit counterpart.}
+\label{fig:vicuna_bench}
+\end{figure*}
+
+\subsection{Extreme 2-Bit Quantization}
+
+We further explore the extreme case of 2-bit quantization. Although 2-bit quantization greatly reduces memory requirements for model storage and inference, existing methods still show a significant performance gap compared to their 16-bit counterparts.
+
+{\bf Implementation Details} To achieve high-quality 2-bit quantization, we integrated the scaling-up trick introduced in \cite{lin2023awq}. Specifically, after identifying cherry and normal parameters, we automatically search for the optimal scale of each column of normal parameters that minimizes the output difference after quantization for each layer. The quantization function is formulated as $Q'(w) = Q(w \cdot s)/s$, where $Q(\cdot)$ represents standard asymmetric quantization on the min-max grid, and $s$ is a constant that scales up the normal parameters and remains fixed during the training process. The cherry parameters are excluded from quantization and retain their 16-bit precision throughout the grid search.
+
+\begin{table}[h]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Perplexity (\textcolor{red}{$\downarrow$}) of 2-bit quantization on LLaMA2 models. The
+results of GPTQ, AWQ and OmniQuant are from~\cite{shao2023omniquant}.}
+\label{tab:ablation_model_comparison_2bit}
+\begin{tabular}{lcccccccccccc}
+\toprule
+Method & \multirow{2}{*}{\shortstack{Avg.\\bit}} & \multicolumn{2}{c}{7B-2bit-g128} & \multirow{2}{*}{\shortstack{Avg.\\bit}} & \multicolumn{2}{c}{7B-2bit-g64} & \multirow{2}{*}{\shortstack{Avg.\\bit}} & \multicolumn{2}{c}{13B-2bit-g128} & \multirow{2}{*}{\shortstack{Avg.\\bit}} & \multicolumn{2}{c}{13B-2bit-g64} \\
+\cmidrule(lr){3-4} \cmidrule(lr){6-7} \cmidrule(lr){9-10} \cmidrule(lr){12-13}
+& & c4 & wiki2 & & c4 & wiki2 & & c4 & wiki2 & & c4 & wiki2 \\
+\midrule
+FP16 & 16 & 6.97 & 5.47 & 16 & 6.97 & 5.47 & 16 & 6.47 & 4.88 & 16 & 6.47 & 4.88 \\
+GPTQ & 2.15 & 33.70 & 36.77 & 2.30 & 19.40 & 20.85 & 2.15 & 20.97 & 28.14 & 2.30 & 12.48 & 22.44 \\
+AWQ & 2.15 & $> 10^5$ & $>10^5$ & 2.30 & $>10^5$ & $>10^5$ & 2.15 & $>10^4$ & $>10^5$ & 2.30 & $>10^4$ & $>10^5$ \\
+OmniQuant & 2.15 & 15.02 & 11.06 & 2.30 & 12.72 & 9.62 & 2.15 & 11.05 & 8.26 & 2.30 & 10.05 & 7.56 \\
+\cellcolor{highlight}\textbf{CherryQ} & 
+\cellcolor{highlight}2.19 & 
+\cellcolor{highlight}\textbf{9.55} & \cellcolor{highlight}\textbf{8.34} & 
+\cellcolor{highlight}2.34 & 
+\cellcolor{highlight}\textbf{9.08} & \cellcolor{highlight}\textbf{7.84} & 
+\cellcolor{highlight}2.19 & 
+\cellcolor{highlight}\textbf{8.40} & \cellcolor{highlight}\textbf{7.20} & 
+\cellcolor{highlight}2.33 & 
+\cellcolor{highlight}\textbf{8.02} & \cellcolor{highlight}\textbf{6.72} \\
+\bottomrule
+\end{tabular}
+\label{tab:exp:2bit}
+\end{table}
+
+{\bf Results} Table~\ref{tab:exp:2bit} presents the perplexities of 2-bit quantization on LLAMA2 models. Compared to existing methods such as GPTQ, AWQ, and OmniQuant, our proposed CherryQ method demonstrates superior performance across all metrics. Specifically, CherryQ achieves perplexity scores of 9.55 and 8.34 in the 7B-3bit-g128 and 7B-3bit-g64 settings, respectively. These results significantly outperform other methods, validating the effectiveness of CherryQ in 2-bit quantization.
+
+% \textcolor{red}{Within the framework of mixed-precision training, CherryQ is compatible with essentially other quantization functions, e.g. asymmetric quantization, as long as the normal parameters can be correctly updated through the Straight-Through Estimator (STE). CherryQ is also orthogonal to other Post-Training Quantization (PTQ) methods, as PTQ essentially provides CherryQ with an optimized set of initial training parameters. From this perspective, we can push the limit of CherryQ by integrating the scaling-up trick introduced in \cite{lin2023awq}, which is both effective and simple to implement.}
+
+% \textcolor{red}{Specifically, after identifying cherry and normal parameters, we automatically search for the optimal scale of each column of normal parameters that minimizes the output difference after quantization for a specific layer as detailed in \cite{lin2023awq}. The cherry parameters are excluded from quantization and maintains their 16-bit precision during the grid search. The quantization function is formulated as:}
+
+% $Q'(w) = Q(w\cdot s)/s$
+
+% \textcolor{red}{where $Q(\cdot)$ is the standard asymmetric quantization on the min-max grid since the scales obtained through the grid search are predominantly close to 1 if symmetric quantization is applied, indicating the absence of any scaling-up effect. $s$ is the constant that scales up the normal parameters and is frozen during the training process.}
+
+
+\subsection{Comparison of Parameter Selection Criteria}
+\label{sec:exp:criteria}
+
+To evaluate the effectiveness of our proposed impact-based parameter selection criterion, we conducted experiments comparing it with the criterions of parameter weights and activations. Table~\ref{tab:ablation_model_comparison_3bit} presents the perplexity of LLaMA2-7B-3bit and LLaMA2-13B-3bit models, using both criteria for cherry parameter selection.
+
+From the results, it is evident that the impact-based criterion consistently outperforms other criterions across all settings. %For LLaMA2-7B-3bit, using impact with a group size of 64 achieves perplexities of 7.34 and 5.87 on C4 and WikiText-2, respectively, which are significantly lower than the corresponding perplexities of 7.93 and 6.40 obtained using magnitude. Similar results can be found for other settings (LLaMA2-13B-3bit and group size $=64$).
+These results demonstrate that our proposed impact-based criterion is a more effective measure to identify cherry parameters. The impacts identify and preserve the most critical parameters during the quantization process. These results are consistent with the analysis in Sec~\ref{sec:phenomenon} regarding the effectiveness of heterogeneity scores in selecting cherry parameters.
+%We think this justify the heterogeneity of parameter impacts against parameter magnitudes as we highlighted in \S~\ref{sec:phenomenon}.
+
+\begin{table}[h]
+\centering
+\caption{Perplexity (\textcolor{red}{$\downarrow$}) of different parameter selection criteria.}
+\label{tab:ablation_model_comparison_3bit}
+\begin{tabular}{lcccc}
+\toprule
+ Method & \multicolumn{2}{c}{LLaMA2-7B-3bit} & \multicolumn{2}{c}{LLaMA2-13B-3bit} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} & c4 & wiki2 & c4 & wiki2 \\
+\midrule
+Weight-g64 & 7.93 & 6.40 & 6.91 & 5.35 \\
+Activation-g64 & 7.37 & 5.89 & 6.77 & 5.22 \\
+\cellcolor{highlight}{\bf Impact-g64} & \cellcolor{highlight}{\bf 7.34} & \cellcolor{highlight}{\bf 5.87} & \cellcolor{highlight}{\bf 6.76} & \cellcolor{highlight}{\bf 5.21} \\
+\midrule
+Weight-g128 & 8.12 & 6.58 & 6.94 & 5.37 \\
+Activation-g128 & 7.51 & 6.03 & 6.81 & 5.27 \\
+\cellcolor{highlight}{\bf Impact-g128} & \cellcolor{highlight}{\bf 7.39} & \cellcolor{highlight}{\bf 5.93} & \cellcolor{highlight}{\bf 6.80} & \cellcolor{highlight}{\bf 5.26} \\
+\midrule
+ & \multicolumn{2}{c}{LLaMA2-7B-4bit} & \multicolumn{2}{c}{LLaMA2-13B-4bit} \\
+\midrule
+Weight-g128 & 7.19 & 5.68 & 6.62 & 5.05 \\
+Activation-g128 & 7.09 & 5.59 & 6.56 & 5.00 \\
+\cellcolor{highlight}{\bf Impact-g128} & \cellcolor{highlight}{\bf 7.07} & \cellcolor{highlight}{\bf 5.58} & \cellcolor{highlight}{\bf 6.56} & \cellcolor{highlight}{\bf 4.99} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+% \begin{table}[h]
+% \centering
+% \caption{Perplexity (\textcolor{red}{$\downarrow$}) of 2-bit quantization on LLaMA2 models.}
+% \label{tab:ablation_model_comparison_3bit}
+% \begin{tabular}{lcccc}
+% \toprule
+%  Method & \multicolumn{2}{c}{LLaMA2-7B-2bit} & \multicolumn{2}{c}{LLaMA2-13B-2bit} \\
+% \cmidrule(lr){2-3} \cmidrule(lr){4-5} & c4 & wiki2 & c4 & wiki2 \\
+% \midrule
+% FP16 & 6.97 & 5.47 & 6.47 & 4.88 \\
+% GPTQ-g64 & 19.40 & 20.85 & 12.48 & 22.44 \\
+% AWQ-g64 & $>10^5$ & $>10^5$ & $>10^4$ & $>10^5$ \\
+% OmniQuant-g64 & 12.72 & 9.62 & 10.05 & 7.56 \\
+% \cellcolor{highlight}{\bf CherryQ-g64} & \cellcolor{highlight}{\bf 9.08} & \cellcolor{highlight}{\bf 7.84} & \cellcolor{highlight}{\bf 8.02} & \cellcolor{highlight}{\bf 6.72} \\
+% \midrule
+% FP16 & 6.97 & 5.47 & 6.47 & 4.88 \\
+% GPTQ-g128 & 33.70 & 36.77 & 20.97 & 28.14 \\
+% AWQ-g128 & $>10^5$ & $>10^5$ & $>10^4$ & $>10^5$ \\
+% OmniQuant-g128 & 15.02 & 11.06 & 11.05 & 8.26 \\
+% \cellcolor{highlight}{\bf CherryQ-g128} & \cellcolor{highlight}{\bf 9.55} & \cellcolor{highlight}{\bf 8.34} & \cellcolor{highlight}{\bf 8.40} & \cellcolor{highlight}{\bf 7.20} \\
+% \bottomrule
+% \end{tabular}
+% \end{table}
+
+
+% \begin{table}[h]
+% \centering
+% \caption{Perplexity (\textcolor{red}{$\downarrow$}) of 2-bit quantization on LLaMA2 models.}
+% \label{tab:ablation_model_comparison_2bit}
+% \begin{tabular}{lccccccccc}
+% \toprule
+% Method & \multicolumn{2}{c}{7B-2bit-g128} & \multicolumn{2}{c}{7B-2bit-g64} & \multicolumn{2}{c}{13B-2bit-g128} & \multicolumn{2}{c}{13B-2bit-g64} \\
+% \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9}
+% & c4 & wiki2 & c4 & wiki2 & c4 & wiki2 & c4 & wiki2 \\
+% \midrule
+% FP16 & 6.97 & 5.47 & 6.97 & 5.47 & 6.47 & 4.88 & 6.47 & 4.88 \\
+% GPTQ & 33.70 & 36.77 & 19.40 & 20.85 & 20.97 & 28.14 & 12.48 & 22.44 \\
+% AWQ & $>10^5$ & $>10^5$ & $>10^5$ & $>10^5$ & $>10^4$ & $>10^5$ & $>10^4$ & $>10^5$ \\
+% OmniQuant & 15.02 & 11.06 & 12.72 & 9.62 & 11.05 & 8.26 & 10.05 & 7.56 \\
+% \cellcolor{highlight}\textbf{CherryQ} & \cellcolor{highlight}\textbf{9.55} & \cellcolor{highlight}\textbf{8.34} & \cellcolor{highlight}\textbf{9.08} & \cellcolor{highlight}\textbf{7.84} & \cellcolor{highlight}\textbf{8.40} & \cellcolor{highlight}\textbf{7.20} & \cellcolor{highlight}\textbf{8.02} & \cellcolor{highlight}\textbf{6.72} \\
+% \bottomrule
+% \end{tabular}
+% \end{table}
+
+
+
+
+
+%\paragraph{} The extensive experimental results presented in this section clearly demonstrate the superiority of CherryQ compared to existing quantization methods. By effectively identifying the critical cherry parameters and unifying the mixed-precision parameter optimization, CherryQ achieves state-of-the-art performance for both base LLMs and chat LLMs. 

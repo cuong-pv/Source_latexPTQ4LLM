@@ -1,0 +1,146 @@
+\section{BlockLDLQ and Lattice Codebooks}
+\label{sec:blockround}
+It follows from the central limit theorem that RHT-transformed weights follow a roughly ball-shaped Gaussian distribution.
+However, rounding weights one at a time, as QuIP does with its LDLQ, ignores this shaping---producing a set of representable weight vectors that is shaped like a hypercube rather than a ball.
+Vector quantization (VQ) lets us shape codebooks to better match the source distribution.
+VQ codebooks quantize multiple weights to a single codebook entry, and we design the overall shape of our codebook to better match the roughly ball shape of the RHT transformed weights.
+In Section \ref{sec:blockldlq}, we introduce BlockLDLQ, which adaptively rounds blocks of weights with VQ.
+Within BlockLDLQ's VQ step, \qss uses the 2 bit E8P codebook (Section \ref{sec:e8pconstruct}).
+E8P is based on the $E_8$ lattice, which achieves the highest density unit ball packing in $\mathbb{R}^8$ \cite{maryna}.
+% E8P contains $2^{16}$ elements but only requires projecting onto $2^8$ elements, with the remaining 8 bits used to encode arithmetic operations.
+E8P achieves good shaping while enabling fast inference by only needing to look up from a $256\times 8$ codebook. 
+
+\subsection{Adaptive Rounding for Vector Quantization}
+\label{sec:blockldlq}
+
+\citet{chee2023quip} formulated a class of adaptive rounding algorithms with linear feedback.
+These methods round columns one at a time with linear feedback $a_k$ from the already rounded columns.
+Specifically, columns of a weight matrix $W \in \mathbb{R}^{m \times n}$ are iteratively rounded for $k = 1, 2, \dots, n$:
+% The class of adaptive rounding algorithms with linear feedback iteratively rounds a matrix column-by-column $W \in \mathbb{R}^{m\times n}$ by performing the following update for $k = 1, 2, ..., n$: 
+$\hat W_k = \mathcal{Q}(W_k + (W_{:(k-1)} - \hat W_{:(k-1)})a_k),$
+where $W_k$ is the $k$-th column of $W$, $W_{:(k-1)}$ is the first $k-1$ columns of $W$, $\mathcal{Q}$ performs nearest or stochastic rounding, and $a_k \in \mathbb{R}^{k-1}$.
+The resulting $\hat W$ satisfies $\hat W = \mathcal{Q}(W + (W - \hat W) U)$, where $U \in \mathbb{R}^{n \times n}$ is a upper triangular matrix whose columns are $a_k$ and $\mathcal{Q}$ acts elementwise.
+
+The LDLQ algorithm sets U to be $L^T - I$ where $H = L^TDL$ is the LDL decomposition of the proxy Hessian $H$.
+From QuIP, we know that LDLQ is optimal within adaptive rounding methods with linear feedback when rounding to the integers.
+However, LDLQ does not work with vector quantization, which rounds multiple columns together.
+%Here, we extend LDLQ by using a $g$-block LDL decomposition of $H = \hat L^T \hat D \hat L$ and setting $\hat U = \hat L^T - \hat I$, where $\hat I$ is the $g$-block identity matrix and $g \mid n$. 
+Here, we extend LDLQ to support vector quantization. Given a block size $g$ that evenly divides $n$, our block LDLQ is based on a novel $g$-block LDL decomposition $H = \mathbf{L}^T \mathbf{D} \mathbf{L}$, where $\mathbf{L}$ is a unit block lower triangular matrix (among the $n^2/g^2$ $g \times g$ blocks of $L \in \mathbf{R}^{n \times n}$, the $n/g$ diagonal blocks are all $I$ and all blocks above the diagonal are $0$), and $\mathbf{D}$ is a block diagonal matrix.\footnote{It is straightforward to produce the $g$-block LDL decomposition from the Cholesky decomposition of $H$.}
+As before, we set $\mathbf{U} = \mathbf{L}^T - I$, and round $W$ in a block-wise fashion via
+%$$\hat W_k = \mathcal{\hat Q}(W_k + (W_{:(k-1)} - \hat W_{:(k-1)})A_k),$$
+\[\hat W_k = \mathbf{Q}(W_k + (W_{:(k-1)} - \hat W_{:(k-1)})\mathbf{A}_k),\]
+where $\mathbf{A}_k \in \mathbb{R}^{n \times g}$ contains the $k - g + 1$ through $k$-th columns of $\mathbf{U}$ (the $k$th block), $W_k$ similarly denotes the $k$th block of $W$, and $\mathbf{Q}$ denotes a vector quantizer.
+As in the original QuIP paper, we can bound the error of this method.
+\begin{restatable}{theorem}{thmLDLQ}
+\label{theorem:LDLQ}
+Suppose that we round $W \in \mathbb{R}^{m \times n}$ using $g$-block LDLQ with Hessian $H$, producing $\hat W$. Suppose that $H$ is $\mu$-incoherent, and that we use a (possibly stochastic) vector quantizer $\mathbf{Q}$ that satisfies $\mathbf{E}[(\mathbf{Q}(x) - x)(\mathbf{Q}(x) - x)^T] \preceq \sigma^2 I$ for any $x \in \mathbb{R}^g$. Then
+\[
+\textstyle
+\mathbf{E}[\operatorname{tr}((\hat W - W)H(\hat W - W)^T)]
+\le
+\frac{g m \mu^2 \sigma^2}{n} \operatorname{tr}(H^{1/2})^2.
+\]
+\end{restatable}
+Observe that under the same conditions, just quantizing all blocks independently would yield $\mathbf{E}[\operatorname{tr}((\hat W - W)H(\hat W - W)^T)]
+\le
+g m \sigma^2 \operatorname{tr}(H)$: this ``improvement'' from the trace of $H$ to the square of the trace of its square root divided by $n$ is the same factor achieved in the scalar case in QuIP.\footnote{The original QuIP paper also included multiple other technical guarantees, including a bound that considers more rigorously the ``real'' case of finite-sized codebooks. While these results could also be generalized to the block-LDLQ case, we view this as not providing much insight relevant to \qss{} beyond Theorem~\ref{theorem:LDLQ}, so (if desired) they are left as an exercise for the reader.}
+
+% One can show that if $H\in \mathbb{R}^{nd \times nd}$ is $\mu$-incoherent and has $d$-block LDL decomposition $H = \mathbb{L}^T \mathbb{D} \mathbb{L}$, $\trace{\mathbb{D}} \le \frac{\mu^2}{n} \trace{H^{1/2}}^2$.
+% This inequality is a generalization of regular ($d=1$) LDLQ, where $\trace{D} \le \frac{\mu^2}{nd} \trace{H^{1/2}}^2$, meaning that LDLQ and BlockLDLQ have similar properties.
+
+% \albert{chris write this}
+% \begin{restatable}{lemma}{lemmablockldlq}
+% \label{lemma:blockldlq}
+% LEMMA STUFF HERE
+% \end{restatable}
+
+
+\subsection{The E8P (``E8 Padded'') Codebook}
+
+%\jerry{can we add notation that differentaites between a standard codebook with $2^{kd}$ entries, and a compressed codebook with $2^p$ entries where $p < kd$?}
+%\albert{why? where would this notation be used?}
+
+% In \qs, we use ``compressible'' codebooks $C$ where, for a $kd$ bit word, $p < kd$ bits are used to encode an ``absolute entry'' and the remaining $kd - p$ bits are used to decode the desired entry in $C$ from the absolute entry.
+% During inference, we can lookup into a much smaller $2^p$ codebook and trade performance-killing main memory accesses for a few operations encoded by the remaining $kd-p$ bits.
+% Geometric lattices have many degrees of symmetry and offer high packing densities, making them suitable candidates for compressible codebooks.
+% For example, the $D_4$, $E_8$, and Leech lattices are all mostly sign-symmetric and achieve the 4, 8, and 24 dimension kissing numbers, respectively.
+%Here, we construct the E8P codebook, a 2 bit 8-dimensional codebook that forms the basis of \qs.
+
+\label{sec:e8pconstruct}
+
+BlockLDLQ relies on an internal vector quantization (VQ) step $\mathbf{Q}$ that rounds a $d$-dimension ($g$ in the previous section) vector to a codebook $C$.
+To effectively apply VQ, $C$ should be shaped like the source distribution and have high packing density.
+One way to improve shaping is by increasing $d$. %: the higher $d$ is, the closer $C$ can be to the source distribution.
+However, recall from Section \ref{sec:vq} that to quantize a vector $v \in \mathbb{R}^{d}$ to $k$ bits with VQ, $C$ must have size $2^{kd} \times d$.
+Since the codebook size is exponential in both the vector dimension and bitrate, VQ quickly becomes intractable at high dimensions or bitrates.
+
+In \qs, we introduce the novel 2-bit 8 dimensional \emph{E8P codebook}, which contains $2^{16}$ entries but only requires lookups into a $2^8$-entry table, with the remaining $8$ bits being used to store signs and shifts.
+E8P requires only 1KiB of space and therefore fits in the L1 cache of any modern GPU, even after duplicating for bank conflicts ($32 \times$).
+E8P mitigates the scaling issues of VQ by taking advantage of the structure and symmetries of the $E_8$ lattice on which it is based.
+The $E_8$ lattice is composed of all-integer or all-half-integer vectors in $\mathbb{R}^8$ whose sum is an even number, that is
+\[ 
+    \textstyle
+    E_8 = \left(\mathbb{Z}^8 \cup \left(\mathbb{Z}^8+\frac{1}{2}\right) \right)
+    \cap
+    \left\{ x \mid \mathbf{1}^T x \text{ is even} \right\}.
+\]
+% In set-builder notation, $E_8 =$
+% \[\left\{x \mid x \in \left(\mathbb{Z}^8 \cup \left(\mathbb{Z}^8+\frac{1}{2}\right)\right) \land \sum_i x_i \equiv 0 \pmod 2\right\}.\]
+The construction of the E8P codebook starts with an equivalent way to write $E_8$ via the $\hat D_8$ lattice, where $\hat D_8 = \left\{ x \in \mathbb{Z}^8 + \frac{1}{2} \mid \mathbf{1}^T x \text{ is even} \right\}$ is the set of half-integer vectors with even parity: here, $E_8 = \hat D_8 \cup (\hat D_8 + \frac{1}{2})$. It follows that $(\hat D_8 - \frac{1}{4}) \cup (\hat D_8 + \frac{1}{4}) = E_8 + \frac{1}{4}$ is just a shifted copy of $E_8$ (keeping the same optimal packing density).
+
+$\hat D_8$ has nice symmetry properties: flipping any (nonzero) even number of signs of an element in $\hat{D}_8$, yields another distinct element in $\hat{D}_8$. This means that if $|\hat D_8|$ denotes the set of elementwise absolute values of entries in $\hat D_8$, then each element of $\hat D_8$ can be expressed (uniquely) as the elementwise product of an entry $s \in |\hat D_8|$ and a sign vector of appropriate parity.
+% To construct E8P, note that $E_8 + \frac{1}{4}$ has the same packing density of $E_8$ and is equivalent to $D_8 + \frac{1}{2} \pm \frac{1}{4}$, where $D_8$ is the set of 8 dimensional all-integer vectors with even sum.
+% Denote $D_8 + \frac{1}{2}$ as $\hat{D_8}$; all elements in $\hat{D_8}$ also have even sum parity.
+% If we flip an even number of signs of an element $\in \hat{D_8}$, we get another element in $\hat{D_8}$, whereas flipping an odd number of signs results in something $\not\in\hat{D_8}$.
+So, if we start from some ``source codebook'' of absolute entries $S \subset |\hat{D_8}|$, we can use the 128 possible odd- or even-parity sign flips to generate a subset of $\hat{D_8}$.
+Each entry in $S$ is either an odd or even number of flips away from an entry in $\hat{D_8}$, but not both.
+Thus, given $s \in S$ and 7 out of the 8 sign flips, we can infer the last one from the parity of the 7 sign flips and $s$.
+This lets us use the following pattern to store a 16-bit codeword in $E_8 + \frac{1}{4}$: 8 bits for the entry in $S$, 7 bits for sign flips, and 1 bit to $\pm\frac{1}{4}$.
+This lets us decode a size $2^{16}$ codebook by looking up into only a size $2^8$ codebook ($S$) and performing some operations.
+All that remains is how to choose $S$:
+we set $S$ to be the 227 elements of $|\hat{D_8}|$ with norm $\le \sqrt{10}$ plus 29 ``padding'' elements from $|\hat{D_8}|$ with norm $\sqrt{12}$ (see Section \ref{sec:e8ps}).
+We call this ball-shaped $2^{16}$-entry lattice codebook ``E8P.''
+
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth]{fig/lattice_err.png}
+\vspace{-0.25in}
+\caption{Minimum achievable elementwise MSE of quantizing a Gaussian to various codebooks. $E_8$-based codebooks outperform other presented codebooks due to the underlying packing density and high dimensionality of $E_8$.
+}
+\label{fig:latticemse}
+\vspace{-0.25in}
+\end{figure}
+
+Figure \ref{fig:latticemse} plots the elementwise MSE of quantizing a standard multivariate Gaussian to various $k$ bit codebooks.
+%\qingyao{I feel like ``minimum achievable elementwise MSE'' can be simplified to ``MSE'', because we are not minimizing anything.}
+%\qingyao{Also we should specify that it's a memoryless and standard Gaussian.}
+Each $k$-bit codebook consists of a $d$-dimensional base lattice intersected with a ball to reach $2^{kd}$ points.
+%To create each codebook, we intersected a ball with the base lattice and increased the radius of the ball to get more bits.
+%The half integer codebooks are formed from the $n$-dimensional half integer grids. 
+The $E_8$-based codebooks achieve lower MSEs than all other presented codebooks, including those based on the $D_4$ lattice (the even-parity vectors in $\mathbb{Z}^4$), which achieves the kissing number in $\mathbb{R}^4$. 
+This figure illustrates the importance of dimension for vector quantization.
+Increasing the vector dimension decreases the error for the half integer grid, as the resulting codebook is closer in shape to the source distribution.
+Finally, while K-means on the source distribution would achieve lower MSE \cite{lloyd}, there are a number of practical reasons why a K-means based codebook would be less practical, including worse end-to-end empirical performance.
+We discuss this more in Section \ref{sec:kmeans}.
+
+
+%\jerry{Is there a better way to show the graph? Not much separation between lines, hard to read.}
+%\albert{I tried before but I couldn't find a better way. It's a bunch of closely related lines}
+%Since the E8P codebook is actually the union of two shifted codebooks, each of which is a ball intersected with $\hat{D_8}$, it is not perfectly round.
+%This is reflected in the MSE plot, where it sits slightly above the $E_8$ line.
+%However, there does not exist a $E_8$ codebook with exactly 2 bits, so E8P is still practically superior.
+%Specifically, each point in the graph below plots $(k, y)$ where
+%$$y = \min_{s \in \mathbb{R}^+} \frac{1}{n}\left\|\mbox{quant}\left(\frac{\mathcal{N}(0_n, I_n)}{s}, \mbox{CB}\right)s - \mathcal{N}(0_n, I_n)\right\|^2$$
+
+\subsection{Scaling $E_8$ to Higher Bitrates}
+
+The $E_8$ lattice works well for low bitrates (e.g. 2 bits), but quickly becomes intractable at higher bitrates due to codebook size.
+%For example, a 4 bit $E_8$-based codebook would have size $2^{4*8} = 2^{32}$.
+%Projecting onto a size $2^{32}$ codebook is intractable, and even using a construction like E8P would still require projecting onto $2^{24}$ elements.
+In \qs, we use residual vector quantization (RVQ) \cite{rvq} to get the benefits of lattice codebooks at higher bitrates.
+RVQ quantizes a vector $x$ to $p$ bits with a set $q$ of $q_i$-bit codebooks (denoted $\mbox{RVQ}(x, p, q)$ where $p = \sum_{0 \le i < |q|} q_i$) by repeatedly quantizing the quantization residual.
+That is, $\mbox{RVQ}(x, p, q) = \sum_{0 \le i < |q|} \delta_i$ where $\delta_i = Q_{q_i}\left((x - \sum_{0 \le j < i}\delta_j) / s_i \right) \cdot s_i$, we let $Q_{q_i}(\cdot)$ denote quantizing to a $q_i$ bit codebook, and $s_i \in \mathbb{R}$.
+Using RVQ, we can quantize to 4 bits by rounding with the 2 bit E8P codebook twice.
+We can also quantize to 3 bits by using the 2 bit E8P codebook and a 1-bit $E_8$ codebook (elements of $E_8$ with norm $\le 2$ and 15 elements of $E_8$ with norm 4).
+One could also use more advanced multi-codebook quantization approaches other than RVQ, but we found that RVQ was sufficient to achieve strong quantization performance.
+%\jerry{Is the abbreviation MCQ used anywhere else, or planned to? if not don't need to include it.}

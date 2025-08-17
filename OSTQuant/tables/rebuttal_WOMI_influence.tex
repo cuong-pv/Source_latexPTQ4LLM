@@ -1,0 +1,24 @@
+\begin{table}[ht]
+\centering
+\caption{{Comparison of the impact of WOMI initialization and Hadamard initialization on the performance of quantized models. }}
+\resizebox{0.75\linewidth}{!}{
+    \begin{tabular}{ccccc}
+    \toprule
+    \textbf{Model} & \textbf{Quant Setting} & \textbf{Method} & \textbf{Zero-Shot$^9$} & \textbf{Wiki PPL} \\
+    \midrule
+    \multirow{5}[2]{*}{LLaMA-2-7B} & Full-Precision & -     & 65.21 & 5.47 \\
+          & W4A16KV16 & Hadamard & 63.32 & 5.62 \\
+          & W4A16KV16 & WOMI  & 63.45 & 5.59 \\
+          & W4A4KV4 & Hadamard & 61.47 & 6.11 \\
+          & W4A4KV4 & WOMI  & 61.52 & 6.09 \\
+    \midrule
+    \multirow{5}[2]{*}{LLaMA-3-8B} & Full-Precision & -     & 68.09 & 6.14 \\
+          & W4A16KV16 & Hadamard & 67.27 & 6.53 \\
+          & W4A16KV16 & WOMI  & 67.41 & 6.48 \\
+          & W4A4KV4 & Hadamard & 61.38 & 8.18 \\
+          & W4A4KV4 & WOMI  & 61.40 & 8.17 \\
+    \bottomrule
+    \end{tabular}%
+    }
+\label{tab:woni}
+\end{table}

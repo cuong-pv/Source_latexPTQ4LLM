@@ -1,0 +1,219 @@
+\documentclass{article}
+
+
+% if you need to pass options to natbib, use, e.g.:
+%     \PassOptionsToPackage{numbers, compress}{natbib}
+% before loading neurips_2024
+
+
+% ready for submission
+\usepackage[final]{neurips_2024}
+
+
+% to compile a preprint version, e.g., for submission to arXiv, add add the
+% [preprint] option:
+%     \usepackage[preprint]{neurips_2024}
+
+% to compile a camera-ready version, add the [final] option, e.g.:
+%     \usepackage[final]{neurips_2024}
+
+
+% to avoid loading the natbib package, add option nonatbib:
+%    \usepackage[nonatbib]{neurips_2024}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{color, colortbl}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{placeins}
+\usepackage{subcaption}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{subfigure}
+\usepackage{booktabs} % for professional tables
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{color}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\definecolor{LightBlue}{HTML}{F3F3F3}
+\definecolor{dullGray}{HTML}{F3F3F3}
+\definecolor{smallColorT}{HTML}{fff1e6}
+\definecolor{largeColorT}{HTML}{edf2fb}
+\definecolor{composeColorT}{HTML}{fff5ff}
+
+\usepackage{utfsym}
+
+% hyperref makes hyperlinks in the resulting PDF.
+% If your build breaks (sometimes temporarily if a hyperlink spans a page)
+
+\usepackage{hyperref}
+
+% Attempt to make hyperref and algorithmic work together better:
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+
+\usepackage[utf8]{inputenc} % allow utf-8 input
+\usepackage[T1]{fontenc}    % use 8-bit T1 fonts
+%\usepackage{hyperref}       % hyperlinks
+\usepackage{url}            % simple URL typesetting
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{amsfonts}       % blackboard math symbols
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+\usepackage{xcolor}         % colors
+
+\usepackage{utfsym}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{amsthm}
+\usepackage{xspace}
+\usepackage{minitoc}
+% if you use cleveref..
+\usepackage[capitalize,noabbrev]{cleveref}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% THEOREMS
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+
+
+
+\newcommand{\ourmethod}{\texttt{AlphaPruning}\xspace}
+\newcommand{\ALPHA}{\texttt{PL\_Alpha}\xspace}
+\newcommand{\ALPHAHILL}{\texttt{PL\_Alpha\_Hill}\xspace}
+\newcommand{\ALPHAHAT}{\texttt{Alpha\_Hat}\xspace}
+\newcommand{\LTWODIST}{\texttt{l2\_dist}\xspace}
+\newcommand{\LTWO}{\texttt{l2}\xspace}
+\newcommand{\PARAMNORM}{\texttt{param\_norm}\xspace}
+\newcommand{\FRODIST}{\texttt{fro\_dist}\xspace}
+\newcommand{\LOGNORM}{\texttt{log\_norm}\xspace}
+\newcommand{\NORM}{\texttt{Frobenius\_Norm}\xspace}
+\newcommand{\LOGSUMOFFRO}{\texttt{log\_sum\_of\_fro}\xspace}
+\newcommand{\LOGSPECTRALNORM}{\texttt{log\_spectral\_norm}\xspace}
+\newcommand{\SPECTRALNORM}{\texttt{Spectral\_Norm}\xspace}
+\newcommand{\DISTSPECINIT}{\texttt{dist\_spec\_int}\xspace}
+\newcommand{\LOGPRODOFFRO}{\texttt{log\_prod\_of\_fro}\xspace}
+\newcommand{\LOGSUMOFSPEC}{\texttt{log\_sum\_of\_spec}\xspace}
+\newcommand{\LOGPRODOFSPEC}{\texttt{log\_prod\_of\_spec}\xspace}
+\newcommand{\PATHNORM}{\texttt{path\_norm}\xspace}
+\newcommand{\WCKA}{\texttt{w\_cka}\xspace}
+\newcommand{\MPSOFTRANK}{\texttt{mp\_softrank}\xspace}
+\newcommand{\STABLERANK}{\texttt{Stable\_Rank}\xspace}
+\newcommand{\EXPONENT}{\texttt{E\_TPL\_lambda}\xspace}
+\newcommand{\ETPLBETA}{\texttt{E\_TPL\_beta}\xspace}
+\newcommand{\EXPDISTEXPONENT}{\texttt{EXP\_lambda}\xspace}
+\newcommand{\LOGNORMALSIGMA}{\texttt{lognormal\_sigma}\xspace}
+\newcommand{\KSDISTANCE}{\texttt{ks\_distance}\xspace}
+\newcommand{\PLKSDISTANCE}{\texttt{PL\_ks\_distance}\xspace}
+\newcommand{\ETPLKSDISTANCE}{\texttt{E\_TPL\_ks\_distance}\xspace}
+\newcommand{\TAILVARVECENTROPY}{\texttt{tail\_var\_vec\_entropy}\xspace}
+\newcommand{\TAILMEANVECENTROPY}{\texttt{tail\_mean\_vec\_entropy}\xspace}
+\newcommand{\BULKVARVECENTROPY}{\texttt{bulk\_var\_vec\_entropy}\xspace}
+\newcommand{\BULKMEANVECENTROPY}{\texttt{bulk\_mean\_vec\_entropy}\xspace}
+\newcommand{\ENTROPY}{\texttt{Entropy}\xspace}
+\newcommand{\RANDDISTANCE}{\texttt{rand\_distance}\xspace}
+\newcommand{\ALPHAWEIGHTED}{\texttt{alpha\_weighted}\xspace}
+\newcommand{\LOGALPHANORM}{\texttt{log\_alpha\_norm}\xspace}
+\newcommand{\INVERSEMARGIN}{\texttt{inverse\_margin}\xspace}
+\newcommand{\LOGPRODOFSPECOVERMARGIN}{\texttt{log\_prod\_of\_spec\_over\_margin}\xspace}
+\newcommand{\LOGSUMOFSPECOVERMARGIN}{\texttt{log\_sum\_of\_spec\_over\_margin}\xspace}
+\newcommand{\LOGPRODOFFROOVERMARGIN}{\texttt{log\_prod\_of\_fro\_over\_margin}\xspace}
+\newcommand{\LOGSUMOFFROOVERMARGIN}{\texttt{log\_sum\_of\_fro\_over\_margin}\xspace}
+\newcommand{\PATHNORMOVERMARGIN}{\texttt{path\_norm\_over\_margin}\xspace}
+\newcommand{\PACBAYESINIT}{\texttt{pacbayes\_init}\xspace}
+\newcommand{\PACBAYESORIG}{\texttt{pacbayes\_orig}\xspace}
+\newcommand{\PACBAYESFLATNESS}{\texttt{pacbayes\_flatness}\xspace}
+\newcommand{\PACBAYESMAGINIT}{\texttt{pacbayes\_mag\_init}\xspace}
+\newcommand{\PACBAYESMAGORIG}{\texttt{pacbayes\_mag\_orig}\xspace}
+\newcommand{\PACBAYESMAGFLATNESS}{\texttt{pacbayes\_mag\_flatness}\xspace}
+
+\newcommand\glb{\rowcolor{LightBlue}}
+
+
+\usepackage[colorlinks,citecolor=mydarkblue,urlcolor=mydarkblue,linkcolor=mydarkblue]{hyperref}
+
+\renewcommand{\citet}[1]{\cite{#1}}
+
+\usepackage{wrapfig}
+\usepackage{overpic}
+\usepackage{placeins}
+
+
+\renewcommand{\baselinestretch}{0.98}
+
+
+\title{AlphaPruning: Using Heavy-Tailed Self Regularization Theory for Improved Layer-wise Pruning of Large Language Models}
+
+
+
+\author{%
+  Haiquan Lu* \\
+  Nankai University\\
+  haiquanlu@mail.nankai.edu.cn \\
+  \And
+   Yefan Zhou\thanks{First two authors contributed equally.}{*} \\
+   Dartmouth College \\
+   yefan.zhou.gr@dartmouth.edu \\
+   \And
+   Shiwei Liu \\
+   University of Oxford \\
+   shiwei.liu@maths.ox.ac.uk \\
+   \AND
+   Zhangyang Wang \\
+   University of Texas at Austin \\
+   atlaswang@utexas.edu
+   \And
+   Michael W. Mahoney \\
+   ICSI, LBNL, UC Berkeley \\
+   mmahoney@stat.berkeley.edu \\
+   \And
+   Yaoqing Yang \\
+   Dartmouth College \\
+   yaoqing.yang@dartmouth.edu
+}
+
+
+\begin{document}
+
+
+\maketitle
+
+\input{sections/abstract}
+\input{sections/introduction}
+\input{sections/background}
+\input{sections/method}
+\input{sections/experiments}
+\input{sections/conclusion}
+\input{sections/acknowledgment}
+
+\small
+\bibliographystyle{unsrt}
+\bibliography{example_paper}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\appendix
+\newpage
+
+
+\clearpage
+\input{sections/appendix}
+\clearpage
+
+\input{sections/checklist}
+
+
+\end{document}

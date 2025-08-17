@@ -1,0 +1,68 @@
+
+\begin{table}[t]
+\caption{Total GPU cost and disk usage incurred during the gradient and Hessian caching processes for each objective—weighted $k$-means (SqueezeLLM), layer-wise (LNQ, QTIP), and GuidedQuant. We specify the number and type of GPU used in the parentheses. R6A and A100 denote the RTX 6000 Ada GPU and the A100 GPU, respectively. The calibration data are 1024 sentences of the RedPajama dataset, each containing 4096 tokens.}
+\vspace{0.5em}
+\centering
+\begin{adjustbox}{max width=0.8\columnwidth}
+\begin{tabular}{l l cc cc}
+\toprule
+ & &  
+\multicolumn{2}{c}{Gradient Caching} &  
+\multicolumn{2}{c}{Hessian Caching} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Model & Method &  
+GPU Cost &  
+Disk Size & 
+GPU Cost &  
+Disk Size 
+\\
+\cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Llama-2-7B & Weighted $k$-means (SqueezeLLM)
+& 0.3 h (1$\times$A100) & 13 GiB & -- & -- 
+\\
+& Layer-wise (LNQ, QTIP)
+& -- & -- & 0.3 h (4$\times$R6A) & 27 GiB
+\\
+& Layer-wise + GQuant ($g=1$)
+& 0.3 h (1$\times$A100) & 2 GiB & 0.3 h (4$\times$R6A) & 27 GiB
+\\
+& Layer-wise + GQuant ($g=2$)
+& 0.3 h (1$\times$A100) & 4 GiB & 0.4 h (4$\times$R6A) & 53 GiB
+\\
+& Layer-wise + GQuant ($g=4$)
+& 0.3 h (1$\times$A100) & 7 GiB & 0.8 h (4$\times$R6A) & 106 GiB 
+\\
+\cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Llama-2-13B & Weighted $k$-means (SqueezeLLM)
+& 0.6 h (2$\times$A100) & 25 GiB& -- & -- 
+\\
+& Layer-wise (LNQ, QTIP)
+& -- & -- & 0.5 h (4$\times$R6A) & 52 GiB
+\\
+& Layer-wise + GQuant ($g=1$)
+& 0.6 h (2$\times$A100) & 3 GiB & 0.5 h (4$\times$R6A) & 52 GiB
+\\
+& Layer-wise + GQuant ($g=2$)
+& 0.6 h (2$\times$A100) & 7 GiB & 0.9 h (4$\times$R6A) & 104 GiB
+\\
+& Layer-wise + GQuant ($g=4$)
+& 0.6 h (2$\times$A100) & 13 GiB & 1.5 h (4$\times$R6A) & 208 GiB 
+\\
+\cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Llama-2-70B & Weighted $k$-means (SqueezeLLM)
+& 2.7 h (6$\times$A100) & 129 GiB& -- & -- 
+\\
+& Layer-wise (LNQ, QTIP)
+& -- & -- & 3.5 h (4$\times$R6A) & 366 GiB
+\\
+& Layer-wise + GQuant ($g=1$)
+& 2.7 h (6$\times$A100) & 5 GiB & 3.5 h (4$\times$R6A) & 366 GiB
+\\
+& Layer-wise + GQuant ($g=2$)
+& 2.7 h (6$\times$A100) & 9 GiB & 5.8 h (4$\times$R6A) & 731 GiB
+\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\label{tab:cost_hess}
+\end{table}

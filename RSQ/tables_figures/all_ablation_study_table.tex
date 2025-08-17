@@ -1,0 +1,125 @@
+
+
+\begin{table*}
+    \begin{minipage}{0.25\linewidth}
+        \centering
+        % \vspace{+5pt}
+        \includegraphics[width=0.98\linewidth]{figures/model_scaling_mistral.pdf}
+        \vspace{-12pt}
+        \captionof{figure}{Ablation on model sizes.}
+        \label{fig:model scaling}
+    \end{minipage}
+    \begin{minipage}{0.41\linewidth}
+        % \centering
+        % \caption{Calibration Dataset}
+        % \label{tab:calibration dataset}
+        % \resizebox{0.98\linewidth}{!}{
+        % \begin{tabular}{lcccc}
+        % \toprule
+        % & \multicolumn{4}{c}{Calibration Dataset} \\
+        % \cmidrule{2-5}
+        % & \makecell{Wiki} & \makecell{RedPajama} & \makecell{C4} & \makecell{PTB} \\ 
+        % \midrule
+        % \multicolumn{5}{c}{Quarot} \\
+        % \midrule
+        % Wiki PPL $\downarrow$ & 9.34 & 9.77 & 9.90 & 9.98\\
+        % Avg Acc (\%) $\uparrow$ & 64.1 & 64.2 & 64.0 & 63.7  \\ 
+        % \midrule
+        % \multicolumn{5}{c}{\MethodName{}} \\
+        % \midrule
+        % Wiki PPL $\downarrow$ & 9.00 & 9.31 & 9.41  & 9.61 \\
+        % & \textcolor{OliveGreen}{(-0.34)} & \textcolor{OliveGreen}{(-0.46)} & \textcolor{OliveGreen}{(-0.49)} & \textcolor{OliveGreen}{(-0.37)} \\
+        % Avg Acc (\%) $\uparrow$ & 65.1 & 65.5 & 65.6 & 64.5  \\ 
+        % & \textcolor{OliveGreen}{(+1.0)} & \textcolor{OliveGreen}{(+1.3)} & \textcolor{OliveGreen}{(+1.6)} & \textcolor{OliveGreen}{(+0.8)} \\
+        % \bottomrule
+        % \end{tabular}
+        % }
+        \centering
+        \caption{Ablation on calibration dataset.}
+        \label{tab:calibration dataset}
+        \resizebox{0.98\linewidth}{!}{
+        \begin{tabular}{lccccc}
+        \toprule
+        \multirow{2}[2]{*}{Metric} & \multirow{2}[2]{*}{Method} & \multicolumn{4}{c}{Calibration Dataset} \\
+        \cmidrule{3-6}
+        & & \makecell{Wiki} & \makecell{RedPajama} & \makecell{C4} & \makecell{PTB} \\ 
+        \midrule
+        \multirow{2}{*}{Wiki PPL $\downarrow$} & QuaRot & 9.34$_{.03}$ & 9.77$_{.09}$ & 9.90$_{.02}$ & 9.98$_{.06}$\\
+        & \MethodName{} & \textbf{9.00}$_{.01}$ & \textbf{9.31}$_{.03}$ & \textbf{9.41}$_{.03}$  & \textbf{9.61}$_{.08}$ \\
+        \midrule
+        \multirow{2}{*}{Avg Acc (\%) $\uparrow$} & QuaRot & 64.1$_{0.2}$ & 64.2$_{0.3}$ & 64.0$_{0.2}$ & 63.7$_{0.2}$  \\ 
+        & \MethodName{} & \textbf{65.1}$_{0.2}$ & \textbf{65.5}$_{0.3}$ & \textbf{65.6}$_{0.3}$ & \textbf{64.5}$_{0.1}$  \\  
+        \bottomrule
+        \end{tabular}
+        }
+    \end{minipage}
+    \begin{minipage}{0.34\linewidth}
+        \centering
+        \caption{Ablation on number of bits}
+        \label{tab:bits}
+        \resizebox{0.98\linewidth}{!}{
+        \begin{tabular}{lcccc}
+        \toprule
+        \multirow{2}[2]{*}{Metric}  & \multirow{2}[2]{*}{Method} & \multicolumn{3}{c}{Number of Bits} \\
+        \cmidrule{3-5}
+        & & \makecell{4} & \makecell{3} & \makecell{2}\\ 
+        \midrule
+        \multirow{2}{*}{Wiki PPL $\downarrow$} & QuaRot & 8.57$_{.06}$ & 9.34$_{.03}$ & 22.71$_{0.5}$ \\
+        & \MethodName{} & \textbf{8.47}$_{.01}$ & \textbf{9.00}$_{.01}$ & \textbf{16.26}$_{.12}$ \\
+        \midrule
+        \multirow{2}{*}{Avg Acc (\%) $\uparrow$} & QuaRot & 68.1$_{0.0}$ &  64.1$_{0.2}$ & 35.3$_{0.8}$ \\ 
+        & \MethodName{} & \textbf{68.3}$_{0.1}$ & \textbf{65.1}$_{0.2}$ & \textbf{40.6}$_{0.3}$ \\ 
+        \bottomrule
+        \end{tabular}
+        }
+        % \centering
+        % \caption{Number of Bits\pyc{can make table multirow}}
+        % \label{tab:bits}
+        % \resizebox{0.98\linewidth}{!}{
+        % \begin{tabular}{lccc}
+        % \toprule
+        % & \multicolumn{3}{c}{Number of Bits} \\
+        % \cmidrule{2-4}
+        % & \makecell{4} & \makecell{3} & \makecell{2}\\ 
+        % \midrule
+        % \multicolumn{4}{c}{Quarot} \\
+        % \midrule
+        % Wiki PPL $\downarrow$ & 8.57 & 9.34 & 22.71 \\
+        % Avg Acc (\%) $\uparrow$ & 68.1 &  64.1 & 35.3 \\ 
+        % \midrule
+        % \multicolumn{4}{c}{\MethodName{}} \\
+        % \midrule
+        % Wiki PPL $\downarrow$ & 8.47 & 9.00 & 16.26 \\
+        % & \textcolor{OliveGreen}{(-0.10)} & \textcolor{OliveGreen}{(-0.34)} & \textcolor{OliveGreen}{(-6.45)} \\
+        % Avg Acc (\%) $\uparrow$ & 68.3 & 65.1 & 40.6 \\ 
+        % & \textcolor{OliveGreen}{(+0.2)} & \textcolor{OliveGreen}{(+1.0)} & \textcolor{OliveGreen}{(+5.3)} \\
+        % \bottomrule
+        % \end{tabular}
+        % }
+    \end{minipage}
+    % \begin{minipage}{0.31\linewidth}
+    %     \centering
+    %     \caption{Model size}
+    %     \label{tab:bits}
+    %     \resizebox{0.98\linewidth}{!}{
+    %     \begin{tabular}{lccc}
+    %     \toprule
+    %     & \multicolumn{3}{c}{Qwen2.5} \\
+    %     \cmidrule{2-4}
+    %     & \makecell{7B} & \makecell{12B} & \makecell{34B}\\ 
+    %     \midrule
+    %     \multicolumn{4}{c}{Quarot} \\
+    %     \midrule
+    %     Wiki PPL $\downarrow$ & 8.04 & 6.65 & 6.01 \\
+    %     Avg Acc (\%) $\uparrow$ & 69.5 &  75.0 & 75.0 \\ 
+    %     \midrule
+    %     \multicolumn{4}{c}{\MethodName{}} \\
+    %     \midrule
+    %     Wiki PPL $\downarrow$ & 8.04 & 6.59 & 5.98 \\
+    %     Avg Acc (\%) $\uparrow$ & 69.6 & 74.2 & 74.5 \\ 
+    %     \bottomrule
+    %     \end{tabular}
+    %     }
+    % \end{minipage}
+    \vspace{-5pt}
+\end{table*}

@@ -1,0 +1,43 @@
+
+\begin{table*}[t]
+\caption{Weight-only high-dimensional quantization results.}
+\vspace{0.5em}
+\centering
+\begin{adjustbox}{max width=2.0\columnwidth}
+\begin{tabular}{l ccc ccc ccc}
+\toprule
+& \multicolumn{3}{c}{Llama-2-7B} & \multicolumn{3}{c}{Llama-2-13B} & \multicolumn{3}{c}{Llama-2-70B} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+Method & 
+Bits $\downarrow$ & 
+Wiki2 $\downarrow$ & 
+C4 $\downarrow$ & 
+Bits $\downarrow$ & 
+Wiki2 $\downarrow$ & 
+C4 $\downarrow$ & 
+Bits $\downarrow$ & 
+Wiki2 $\downarrow$ & 
+C4 $\downarrow$ \\
+\cmidrule(lr){1-1}\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+GPTVQ                     &  &  &  &  &  &  &  &  &   \\
+QuIP\#                     &  &  &  &  &  &  &  &  &   \\
+AQLM                      &  &  &  &  &  &  &  &  &   \\
+QTIP                      &  &  &  &  &  &  &  &  &   \\
+QTIP + GQuant (Ours)     &  &  &  &  &  &  &  &  &   \\
+\cmidrule(lr){1-1}\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+GPTVQ                     &  &  &  &  &  &  &  &  &   \\
+QuIP\#                     &  &  &  &  &  &  &  &  &   \\
+AQLM                      &  &  &  &  &  &  &  &  &   \\
+QTIP                      &  &  &  &  &  &  &  &  &   \\
+QTIP + GQuant (Ours)     &  &  &  &  &  &  &  &  &   \\
+\cmidrule(lr){1-1}\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+GPTVQ                     &  &  &  &  &  &  &  &  &   \\
+QuIP\#                     &  &  &  &  &  &  &  &  &   \\
+AQLM                      &  &  &  &  &  &  &  &  &   \\
+QTIP                      &  &  &  &  &  &  &  &  &   \\
+QTIP + GQuant (Ours)     &  &  &  &  &  &  &  &  &   \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\label{tab:rn34}
+\end{table*}

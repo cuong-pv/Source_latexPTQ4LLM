@@ -1,0 +1,45 @@
+
+\begin{table*}[t]
+\caption{Weight-and-activation quantization results on Llama-2 models.}
+\vspace{0.5em}
+\centering
+\begin{adjustbox}{max width=2.0\columnwidth}
+\begin{tabular}{c l cc cc cc}
+\toprule
+& & \multicolumn{2}{c}{Llama-2-7B} & \multicolumn{2}{c}{Llama-2-13B} & \multicolumn{2}{c}{Llama-2-70B} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+% & \multicolumn{2}{c}{Llama-2-7B} & \multicolumn{2}{c}{Llama-2-13B} & \multicolumn{2}{c}{Llama-2-70B} \\
+% \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Bits & Method &  
+Acc$\uparrow$($\%$) & 
+Wiki2$\downarrow$ &  
+Acc$\uparrow$($\%$) & 
+Wiki2$\downarrow$ &  
+Acc$\uparrow$($\%$) & 
+Wiki2$\downarrow$ 
+\\
+% \cmidrule(lr){1-1}\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+% \cmidrule(lr){1-2}\cmidrule{3-4}\cmidrule(lr){5-6}\cmidrule{7-8}
+\cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+16& FP16 & & 5.47 & & 4.88 \\
+\cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+\multirow{3}{*}{\shortstack[c]{W4A4KV4}}
+&QuaRot & & 6.08 & & 5.39
+\\
+&SpinQuant & & 5.94 & & 5.25
+\\
+&SpinQuant + GQuant (Ours) & & \textbf{5.89} & & \textbf{5.20}
+\\
+\cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+\multirow{3}{*}{\shortstack[c]{W4A4KV16}}
+&QuaRot & & 6.02 & & 5.34
+\\
+&SpinQuant & & 5.90 & & 5.21
+\\
+&SpinQuant + GQuant (Ours) & & \textbf{5.84} & & \textbf{5.17}
+\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\label{tab:wa}
+\end{table*}

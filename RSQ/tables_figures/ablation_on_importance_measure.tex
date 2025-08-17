@@ -1,0 +1,36 @@
+\begin{figure*}[t]
+    % \begin{minipage}{.48\linewidth}
+    \begin{minipage}{.34\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/first_last_n.pdf}
+        % \caption{Evaluation of the First-N and First\&Last-N approaches with varying numbers of used tokens. The perplexity values are averaged over three runs. First\&Last-N consistently outperforms First-N, with their optimal results achieved at 128 and 256 activated tokens, yielding perplexity scores of 9.09 and 9.17, respectively.}
+        \vspace{-20pt}
+        \caption{Evaluation of two heuristic approaches with varying numbers of used tokens.}
+        % First\&Last-N often outperforms First-N, with their optimal results achieved at 256 and 512 activated tokens, yielding perplexity scores of 9.15 and 9.18.
+        \label{fig:first_last_n}
+    \end{minipage}
+    \hfill
+    % \begin{minipage}{.48\linewidth}
+    \begin{minipage}{.35\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/adaptive_methods.pdf}
+        % \caption{Evaluation of the Input Activation Norm (IAN), Output Activation Norm (OAN), and Attention Concentration (AC) approaches with different \text{r\_min}. At their optimal settings, IAN, OAN, and AC achieve comparable performance, with perplexity scores of 9.030, 9.020, and 9.023, respectively.}
+        \vspace{-20pt}
+        \caption{Evaluation of five dynamic approaches with varying $r_{min}$.}
+         % At their optimal settings, IAN, OAN, and AC achieve comparable perplexity (9.075, 9.040, 9.028).
+        \label{fig:adaptive_method}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{.26\linewidth}
+        \centering
+        \vspace{22pt}
+        \includegraphics[width=\linewidth]{figures/expanding.pdf}
+        \vspace{-5pt}
+        \vspace{-10pt}
+        \caption{The effect of expanding the dataset on different methods.}
+        % , applying dataset expansion helps improve the perplexity
+        \label{fig:expanding}
+    \end{minipage}
+    % \yl{Updated.} \jy{figures are not appropriately referred to throughout the paper. I think it would be nice to change the color of the plots/bars to a lighter/more preferred color.}
+    \vspace{-7pt}
+\end{figure*}

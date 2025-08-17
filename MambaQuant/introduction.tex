@@ -1,0 +1,131 @@
+\section{Introduction}\label{sec_intro}
+% In the field of artificial intelligence, the accuracy and efficiency are pivotal factors driving advancements of model architecture. 
+% For instance, Convolutional Neural Networks (CNNs) process features in linear computational complexity, but limited to local receptive fields. 
+% In contrast, Transformers~\citep{vaswani2017attention} utilize a self-attention mechanism to capture global context, achieving great success with the popularity of large models. 
+% Despite the significant improvement of accuracy, this architecture is constrained by quadratic computational cost in case of large batch size and long sequence length. 
+% To beyond this dilemma, a novel deep neural network named Mamba~\citep{gu2023mamba} is proposed for efficient long-range sequence modeling, gaining research attention increasingly. 
+% % 前面这块介绍是否可以凝练？目前是根据文档来写，但mamba量化是否需要介绍mamba起源？
+% Mamba is an implementation of selective structured state space model~\citep{gu2021efficiently}, which has only linear computational complexity. 
+% Additionally, Mamba modifies an input-dependent transformation and applies a hardware-aware algorithm, enabling a substantial reduction in computation and memory demands without accuracy drop.
+% Given constant number of parameters, Mamba demonstrates superior accuracy across various vision and language tasks, indicating its strong capabilities in feature extraction and pattern recognition. 
+% These advantages suggest that Mamba possesses significant potential for large-scale data processing and real-time applications~\citep{guo2024towards}.
+
+% mamba 和 quantization 介绍
+%Mamba~\citep{gu2023mamba} is a current sequence model that rivals Transformer~\citep{vaswani2017attention}, particularly recognized for its adeptness at managing extremely long sequences. 
+%The design inspiration for Mamba is drawn from the Structured State Space Model (S4)~\citep{gu2021efficiently}. 
+%By integrating the strengths of recurrent models, convolution models, and continuous-time models, it can effectively and efficiently models long-term periodic dependencies.
+%Mamba further enhances the S4 by incorporating a time-varying operation that dynamically adjusts parameters based on the inputs. 
+%This innovation allows for more flexible and efficient data processing, positioning Mamba as a highly promising foundational architecture for vision~\cite{zhu2024visionmamba, liu2024vmamba} and language tasks~\citep{gu2023mamba, li2024mamba-nd}.
+
+Mamba~\citep{gu2023mamba} is a modern sequence model that competes with the Transformer~\citep{vaswani2017attention}, particularly noted for its ability to handle extremely long sequences. The model's design is inspired by the Structured State Space model (S4)~\citep{gu2021efficiently} and integrates features from recurrent, convolutional, and continuous-time models to effectively capture long-term periodic dependencies. 
+%Mamba builds on S4 by introducing a time-varying operation that dynamically adjusts parameters according to the input. 
+Expanding upon the S4 paradigm, Mamba brings about several noteworthy improvements, especially in handling time-variant operations. 
+These enhancements enable the effective and efficient processing of lengthy data sequences, positioning Mamba as a promising foundational architecture for vision \citep{zhu2024visionmamba, liu2024vmamba}, language \citep{gu2023mamba, li2024mamba-nd}, and multi-modality tasks \citep{zhao2024cobra}.
+
+Quantization is an essential technique for deploying deep neural networks (DNNs) in environments with limited computational resources and the demand for real-time processing. 
+This process involves converting weights and activation of neural networks from high precision (e.g., 32-bit floating point numbers) to lower precision (e.g., 8-bit integers) to reduce memory usage, computational burden, and energy consumption. 
+% Although quantization has been successfully utilized in convolutional neural networks~\citep{krishnamoorthi2018quantizing,liu2023pd} and Transformer-based large language models (T-LLMs)~\citep{du2024model, hahnyuanLLMViewer}, its application within the Mamba family still remains an important yet largely uncharted area of research. 
+Although quantization has been successfully utilized in convolutional neural networks~\citep{krishnamoorthi2018quantizing,liu2023pd} and Transformer-based large language models (T-LLMs)~\citep{du2024model, hahnyuanLLMViewer}, its application within the Mamba family has not been systematically analyzed or studied.
+
+% mamba 量化的挑战
+To establish a comprehensive quantization methodology for Mamba models, we first examine the potential constraints and challenges involved:  
+\raisebox{-0.5pt}{\ding[1.1]{182\relax}}
+\textbf{Significant outliers occur in both weights and activations of Mamba models.}
+We observe the presence of outliers in the weights of linear layers, particularly in the gate projection layers (Figure~\ref{fig_hard_modules}(a)) of Mamba-LLM~\citep{gu2023mamba} for language tasks. 
+We also find that certain inputs to linear layers exhibit significant variance in the channel dimension. 
+This occurrence is particularly pronounced in the output projection layers (Figure~\ref{fig_hard_modules}(b)) of Vim~\citep{2024visual_mamba} for vision tasks.
+% Furthermore, we find that outliers also exists in weights of linear layers. 
+% Directly quantizing these outliers can result in a diminished effectiveness for other smaller values, consequently leading to significant quantization loss. 
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=1.0\linewidth]{had_situation_bar3d.png}
+    %%\vspace{-2mm}
+    \caption{Visualized distribution of hard layers for Mamba quantization. (a) denotes the weight of the gate projection, (b) denotes the input activations of the output projection. (c) represents the output of the parallel scan (PScan) operator, which is also one of the input to the matrix multiplication. }
+    \label{fig_hard_modules}
+    \vspace{-5mm}
+\end{figure}
+\raisebox{-0.5pt}{\ding[1.1]{183\relax}}
+\textbf{Parallel Scan (PScan) further amplifies the outliers of activations.} 
+To obtain hidden states at each timestamp, the PScan operator~\citep{smith2022simplified} continuously performs self-multiplication of a fixed parameter matrix. 
+In this case, channels exhibiting higher values will be amplified, while those with comparatively lower values will be diminished. 
+This obvious numerical difference across channels is directly expanded to activations (e.g., input variable to the matrix multiplication as shown in Figure~\ref{fig_hard_modules}(c)). 
+% Since quantization typically calculates the scale factor based on the value range within the token dimension, these significant outliers can undermine the effectiveness for other values, ultimately resulting in a loss of accuracy. 
+
+% An intuitive approach for solving the aforementioned difficulties is to employ the Hadamard transformation method. 
+% Hadamard transformation has been widely adopted and proven effective for LLMs quantization~\citep{tseng2024quip+, ashkboos2024quarot}.
+% However, directly applying it to Mamba models has led to notable accuracy degradation. 
+% Upon investigation, we discover that after following Hadamard transformation, the distributions of Mamba's weights and activations still remain uneven and heavy-tailed, as shown in Figure \ref{fig_max_var_compare}(b)(e). 
+% In depth, we reveal that this method falls short in achieving variance alignment across channels, primarily due to the mismatch between the input-independent rotation matrix and the varying input features.
+% While this limitation is not critical in LLMs quantization, it can lead to a substantial loss of accuracy in mamba structures.
+
+Given that both Mamba and Transformer are sequence models with fully connected layers to be quantized, our initial solution involves exploring techniques that have been proven effective on Transformer-based large language models (T-LLMs).
+Recently, Hadamard-based methods~\citep{tseng2024quip+}, known for the capacity to uniform maximum values and the equivalent transformation property, have shown significant success in the quantization of T-LLMs.
+% Recently, Hadamard-based methods~\citep{tseng2024quip+}, known for their equivalent transformation property and capacity to uniform maximum values, have shown significant success in the quantization of T-LLMs.
+% Recently, Hadamard-based methods~\citep{tseng2024quip+}, known for their equivalent transformation property that introduces no risk of overfitting and requires no additional parameters during inference, have shown significant success in the quantization of T-LLMs.
+For instance, quantizing LLAMA2-70B to 4 bits with QuaRot~\citep{ashkboos2024quarot} maintains 99\% of the zero-shot performance. However, directly applying this method to Mamba models leads to significant accuracy degradation (e.g., on average more than 12\% accuracy drop on Vim~\citep{2024visual_mamba} even at 8 bits).
+% Upon investigation, after applying Hadamard transformation, the distributions of Mamba’s weights and activations still remain uneven and heavy-tailed, as shown in Figure~\ref{fig_max_var_compare}(b)(e). 
+Our analysis reveals that Hadamard transformation fails to achieve variance alignment across channels, as shown in Figure~\ref{fig_max_var_compare}(b)(e). 
+The inconsistent variances inevitably result in an uneven numerical distribution of the quantization data, thereby decreasing the accuracy.
+% , primarily due to the mismatch between the input-independent rotation matrix and the varying input features.
+% Since quantization typically calculates the scale factor based on the value range in the token dimension, the distribution differences in the channel dimension can lead to unbalanced quantization projections from high precision to low bits, ultimately resulting in a loss of accuracy.
+
+\begin{figure}[!b]
+    \centering
+    \includegraphics[width=1.0\linewidth]{max_var_compare.png}
+    \caption{Maximum values (blue color) and variances (red color) distribution across channels of: (a) the original weight of the gate projection; (b) applying the standard offline Hadamard rotation to (a); (c) applying the proposed KLT-Enhanced rotation to (a); (d) the input activation (generated by PScan) of the matrix multiplication; (e) applying the standard online Hadamard rotation to (d); (f) applying the proposed smooth-fused rotation to (d). }
+    \label{fig_max_var_compare}
+\end{figure}
+
+% 我们的做法
+To this end, we propose \emph{MambaQuant}, an effective and efficient post-training quantization (PTQ) framework tailored for Mamba models. 
+% 总的来说
+% The core idea of MambaQuant is to address the inconsistent variances problem of the Hadamard transformation, thereby promoting the Mamba quantization.
+The central concept of MambaQuant is to resolve the issue of inconsistent variances arising from the Hadamard transformation, thereby promoting the Mamba quantization.
+% Our method is motivated by addressing the inconsistent variances problem of the Hadamard transformation. 
+% We propose the following two techniques:
+% 分析问题——method1
+% Firstly, while this transformation partially smooths the maximum values of channels, we reveal that it cannot closely align the channel variances as shown in Figure~\ref{fig_max_var_compare}(b)(e). 
+% As a result, it still falls short of sufficiently uniformizing the quantization variables. 
+% To tackle this issue, we separately consider improving this method in the offline mode and the online mode. 
+% 具体做法——method2 klt-enhanced rotation
+Specifically, MambaQuant considers two distinct situations depending on whether to integrate the rotation matrix into weights: the offline mode for exclusion and the online mode for inclusion.
+(1) We propose the Karhunen-Loève Transformation (KLT) enhanced rotation in the offline mode.
+% for layers where offline transformation is applied.  
+% This technique is able to equalize the variance for each channel, thus facilitating a more advanced rotation scheme. 
+This technique multiplies the Hadamard matrix with the KLT matrix, enabling the rotation matrix to accommodate various channel distributions.
+% we utilize the KLT to conduct eigenvalue decomposition to the covariance matrix of the quantization data, and then left-multiplying the Hadamard matrix with the eigenvectors matrix. 
+% 具体做法——method3 smooth-fused rotation
+(2) We introduce the smooth-fused rotation in the online mode.
+% , for layers where online transformation is applied.
+This approach performs smoothing before the Hadamard transformation. 
+The additional smoothing parameters are flexibly integrated into weights of Mamba blocks to avoid extra cost of memory space and inference step. 
+% 总结
+Consequently, both the maximum values and the variances of the quantization data are sufficiently normalized in the channel dimension (i.e., they are consistent for the offline mode and closely aligned for the online mode as shown in Figure~\ref{fig_max_var_compare}(c)(e)).
+
+% 实验数据展示
+% To evaluate the effectiveness of MambaQuant, we conduct experiments on the ViM~\citep{zhu2024visionmamba} and the Mamba-ND~\citep{li2024mamba-nd} for vision tasks, as well as Mamba-LLM~\citep{gu2023mamba} for language tasks. 
+Experiments show that MambaQuant outperforms existing methods across various tasks on different Mamba model families, including Vim~\citep{zhu2024visionmamba} and Mamba-ND~\citep{li2024mamba-nd} for Mamba-based vision tasks, as well as Mamba-LLM~\citep{gu2023mamba} for Mamba-based language tasks.
+MambaQuant quantizes both weights and activations into 8-bit with a slight accuracy drop  (\textbf{less than 1\%}) for all models. 
+Additionally, it can quantize weights to 4-bit with a minimal accuracy drop (about 1\%) for vision tasks, and achieves significant accuracy improvements in language tasks compared to existing methods. Lastly, our contributions can be concluded as follows:
+% 贡献总结
+\begin{itemize}
+    % \item The blank of quantization within Mamba models prevents their further application. 
+    % To fill up this gap, we propose a comprehensive PTQ framework named MambaQuant, which is accurate while efficient.
+    \item We identify that Mamba encounters quantization challenges primarily due to significant outliers, which are even amplified by PScan. 
+    Our analysis reveals that the Hadamard transformation is hindered by inconsistent channel variances to effectively solve these problems.
+    % \item We highlight the significance of maintaining consistent channel variances for quantization variables. 
+    % After identifying the key modules for quantizing Mamba structures, we reveal that the SOTA Hadamard rotation overlooks this point. 
+    \item We propose MambaQuant. 
+    For offline mode, we introduce the KLT-Enhanced rotation to equalize the channel variances. 
+    For online mode, we introduce smooth-fused rotation to normalize the channel variances. 
+    Both the offline and online transformation can achieve more uniform distributions prior to the quantization process. 
+    % \item We reveal the most severe quantization hardness for Mamba lies in the matrix multiplication and the output projection. 
+    % Therefore, a novel fused-smoothing method as well as the online Hadamard transformation are employed to effectively tackle this issue.
+    % We thereby propose an enhanced rotation matrix that aligns the variance of quantization variables in the channel dimension, further optimizing their distribution based on the Hadamard transformation.
+    \item To the best of our knowledge, MambaQuant is the first comprehensive PTQ framework for the Mamba family. 
+    It can efficiently quantize both weights and activations into 8-bit with less than 1\% accuracy loss for Mamba-based vision and language tasks. 
+    % Substantial experiments demonstrate that MambaQuant is able to effectively performs 8-bit or 4-bit weight quantization and 8-bit activation quantization across both Mamba-based vision and language tasks, all while maintaining less than 1\% precision loss. 
+    %暂时不开源代码，等中了再开源
+    % We publish our code in [repository/platform name] with the hope that our contributions will assist future researchers in their work.
+    \item As a pioneering study on quantization within the Mamba family, we have published the \textcolor{red}{\href{https://github.com/MambaQuant/MambaQuant/tree/main}{code}} in the hope of promoting further research and facilitating advancements in this field.
+\end{itemize}

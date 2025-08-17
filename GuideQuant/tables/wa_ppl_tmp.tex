@@ -1,0 +1,43 @@
+
+\begin{table}[t]
+\caption{Weight-and-activation quantization results on Llama-2 models. L-2-7B, L-2-13B and L-2-70B denote Llama-2-7B, Llama-2-13B, and Llama-2-70B model, respectively. Wiki2 denotes perplexity on Wikitext2 with the context size of 2048.}
+\vspace{0.5em}
+\centering
+\begin{adjustbox}{max width=1.0\columnwidth}
+\begin{tabular}{c l c c c}
+\toprule
+& & \multicolumn{1}{c}{L-2-7B} & \multicolumn{1}{c}{L-2-13B} & \multicolumn{1}{c}{L-2-70B} \\
+\cmidrule(lr){3-3}\cmidrule(lr){4-4}\cmidrule(lr){5-5}
+% & \multicolumn{2}{c}{Llama-2-7B} & \multicolumn{2}{c}{Llama-2-13B} & \multicolumn{2}{c}{Llama-2-70B} \\
+% \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Bits & Method &  
+Wiki2$\downarrow$ &  
+Wiki2$\downarrow$ &
+Wiki2$\downarrow$ 
+\\
+% \cmidrule(lr){1-1}\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+% \cmidrule(lr){1-2}\cmidrule{3-4}\cmidrule(lr){5-6}\cmidrule{7-8}
+\cmidrule(lr){1-2}\cmidrule(lr){3-3}\cmidrule(lr){4-4}\cmidrule(lr){5-5}
+16& Original & 5.47 & 4.88 & 3.32 \\
+\cmidrule(lr){1-2}\cmidrule(lr){3-3}\cmidrule(lr){4-4}\cmidrule(lr){5-5}
+\multirow{3}{*}{\shortstack[c]{W4A4KV4}}
+&QuaRot & 6.08 & 5.39 & 3.80
+\\
+&SpinQuant & 5.95 & 5.24 & \textbf{3.71}
+\\
+&SpinQuant + GQuant (Ours) & \textbf{5.89} & \textbf{5.19} & \textbf{3.71} 
+\\
+\cmidrule(lr){1-2}\cmidrule(lr){3-3}\cmidrule(lr){4-4}\cmidrule(lr){5-5}
+\multirow{3}{*}{\shortstack[c]{W4A4KV16}}
+&QuaRot & 6.02 & 5.34 & 3.77
+\\
+&SpinQuant & 5.90 & 5.22 & \textbf{3.68}
+\\
+&SpinQuant + GQuant (Ours) & \textbf{5.84} & \textbf{5.17} & \textbf{3.68}
+\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\label{tab:wa}
+% \vspace{-1em}
+\end{table}

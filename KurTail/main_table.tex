@@ -1,0 +1,54 @@
+
+
+\begin{tabular}{c|ccc|ccc|ccc}
+\hline
+\multirow{2}{*}{\textbf{Method}}      & \multicolumn{3}{c|}{\textbf{Llama-2-7b}}                                                      & \multicolumn{3}{c|}{\textbf{Llama-2-13b}}                                                      & \multicolumn{3}{c}{\textbf{Llama-3-8b}}                                                       \\ \cline{2-10} 
+                                      & \textbf{Wiki ($\downarrow$)} & \textbf{0-shot ($\uparrow$)} & \textbf{MMLU ($\uparrow$)} & \textbf{Wiki ($\downarrow$)} & \textbf{0-shot ($\uparrow$)} & \textbf{MMLU ($\uparrow$)} & \textbf{Wiki ($\downarrow$)} & \textbf{0-shot ($\uparrow$)} & \textbf{MMLU ($\uparrow$)} \\ \hline
+16-bit                                & 5.5                          & 64.1                              & 42.1                       & 4.9                          & 66.5                              & 52.7                       & 6.1                             &  67.2                                &     63.2                       \\
+        \midrule
+GPTQ                                  & 9600.0s                      & 38.9                              & 23.8                       & 3120.0                       & 33.8                              & 24.8                       & 166.3                        & 39.8                              & 23.3                            \\
+QuaRot                                & 6.2                          & 60.6                              & 32.3                       & 5.4                          & 64.7                              & 46.83                       &  8.50                        & 60.1                        & 47.4                           \\
+SpinQuant                             & 6.0                          & 61.0                              & 34.8                       & 5.2                          & 64.8                              & 47.8                       & 7.4                          & 63.8                              & 56.2                          \\
+Kurtail                               & \textbf{5.9 }                         & \textbf{61.3 }                             & \textbf{32.9    }                   & \textbf{5.2}                          & \textbf{65.2}                              &\textbf{ 49.1}                       &  \textbf{7.2}                          & \textbf{64.6 }                        &\textbf{ 57.3   }                         \\ \hline
+\multirow{2}{*}{\textbf{Method}}      & \multicolumn{3}{c|}{\textbf{Llama-3-70b}}                                                      & \multicolumn{3}{c|}{\textbf{Llama-3.2-1b}}                                                     & \multicolumn{3}{c}{\textbf{Llama-3.2-3b}}                                                     \\ \cline{2-10} 
+                                      & \textbf{Wiki ($\downarrow$)} & \textbf{0-shot ($\uparrow$)} & \textbf{MMLU ($\uparrow$)} & \textbf{Wiki ($\downarrow$)} & \textbf{0-shot ($\uparrow$)} & \textbf{MMLU ($\uparrow$)} & \textbf{Wiki ($\downarrow$)} & \textbf{0-shot ($\uparrow$)} & \textbf{MMLU ($\uparrow$)} \\ \hline
+16-bit                                & 6.1                          & 67.1                              & 63.1                       & 9.75                         & 54.9                              & 37.9                       & 7.8                          & 62.7                              & 54.8                       \\
+        \midrule
+GPTQ                                  & 166.3                        & 39.8                              & 23.3                       & 108.9                        & 38.0                              & 24.9                       & 178.3                        & 40.3                              & 24.8                       \\
+QuaRot                                & 8.52                         & 60.1                              & 47.5                       & 17.4                         & 49.0                              & 23.8                       & 10.1                         & 56.1                              & 42.0                       \\
+SpinQuant                             & 7.4                          & 63.8                              & 56.2                       & 13.6                         & 48.8                              & 25.6                       & 9.2                          & 57.9                              & 44.2                       \\
+Kurtail                               & \textbf{7.2}                          & \textbf{64.6}                              & \textbf{57.34 }                     & \textbf{12.9}                         & \textbf{50.1}                              & \textbf{27.2}                       & \textbf{9.0}                  & \textbf{59.0}                     & \textbf{47.8}              \\ \hline
+\end{tabular}
+
+
+
+
+
+
+% \begin{tabular}{c|ccc|ccc}
+% \hline
+% \multirow{2}{*}{\textbf{Method}} & \multicolumn{3}{c|}{\textbf{Llama-2-7b}} & \multicolumn{3}{c}{\textbf{Llama-2-13b}} \\ \cline{2-7} 
+%                                   & \textbf{Wiki ($\downarrow$)} & \textbf{0-shot ($\uparrow$)} & \textbf{MMLU ($\uparrow$)} & \textbf{Wiki ($\downarrow$)} & \textbf{0-shot ($\uparrow$)} & \textbf{MMLU ($\uparrow$)} \\ \hline
+% 16-bit                            & 5.5                          & 64.1                          & 42.1                        & 4.9                          & 66.5                          & 52.7                        \\
+% \cdashline{1-7} 
+% GPTQ                              & 9600.0s                      & 38.9                          & 23.8                        & 3120.0                       & 33.8                          & 24.8                        \\
+% QuaRot                            & 6.2                          & 60.6                          & 32.3                        & 5.4                          & 64.1                          & 46.83                       \\
+% SpinQuant                         & 6.0                          & 61.0                          & 34.8                        & 5.2                          & 64.8                          & 47.8                        \\
+% Kurtail                           & \textbf{5.9}                & \textbf{61.3}                & \textbf{32.9}               & \textbf{5.2}                & \textbf{65.2}                & \textbf{49.1}               \\ \hline
+% \multirow{2}{*}{\textbf{Method}}  & \multicolumn{3}{c|}{\textbf{Llama-3-8b}} & \multicolumn{3}{c}{\textbf{Llama-3-70b}} \\ \cline{2-7} 
+%                                   & \textbf{Wiki ($\downarrow$)} & \textbf{0-shot ($\uparrow$)} & \textbf{MMLU ($\uparrow$)} & \textbf{Wiki ($\downarrow$)} & \textbf{0-shot ($\uparrow$)} & \textbf{MMLU ($\uparrow$)} \\ \hline
+% 16-bit                            & 6.1                          & 67.2                          & 63.2                        & 6.1                          & 67.1                          & 63.1                        \\
+% \cdashline{1-7} 
+% GPTQ                              & 166.3                        & 39.8                          & 23.3                        & 166.3                        & 39.8                          & 23.3                        \\
+% QuaRot                            & 8.50                         & 60.1                          & 47.4                        & 8.52                         & 60.1                          & 47.5                        \\
+% SpinQuant                         & 7.4                          & 63.8                          & 56.2                        & 7.4                          & 63.8                          & 56.2                        \\
+% Kurtail                           & \textbf{7.2}                & \textbf{64.6}                & \textbf{57.3}               & \textbf{7.2}                & \textbf{64.6}                & \textbf{57.34}              \\ \hline
+% \multirow{2}{*}{\textbf{Method}}  & \multicolumn{3}{c|}{\textbf{Llama-3.2-1b}} & \multicolumn{3}{c}{\textbf{Llama-3.2-3b}} \\ \cline{2-7} 
+%                                   & \textbf{Wiki ($\downarrow$)} & \textbf{0-shot ($\uparrow$)} & \textbf{MMLU ($\uparrow$)} & \textbf{Wiki ($\downarrow$)} & \textbf{0-shot ($\uparrow$)} & \textbf{MMLU ($\uparrow$)} \\ \hline
+% 16-bit                            & 9.75                         & 54.9                          & 37.9                        & 7.8                          & 62.7                          & 54.8                        \\
+% \cdashline{1-7} 
+% GPTQ                              & 108.9                        & 38.0                          & 24.9                        & 178.3                        & 40.3                          & 24.8                        \\
+% QuaRot                            & 17.4                         & 49.0                          & 23.8                        & 10.1                         & 56.1                          & 42.0                        \\
+% SpinQuant                         & 13.6                         & 48.8                          & 25.6                        & 9.2                          & 57.9                          & 44.2                        \\
+% Kurtail                           & \textbf{12.9}               & \textbf{50.1}                & \textbf{27.2}               & \textbf{9.0}                & \textbf{59.0}                & \textbf{47.8}               \\ \hline
+% \end{tabular}

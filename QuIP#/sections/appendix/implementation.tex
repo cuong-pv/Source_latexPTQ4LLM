@@ -1,0 +1,48 @@
+\section{Implementation Details}
+
+This section contains implementation details for our Llama experiments. 
+These details also mostly apply to the Mixtral and Falcon numbers except we use the Falcon dataset \cite{falcon} as it is publicly avaiable.
+
+\subsection{Bit Accounting}
+\label{sec:accounting}
+
+The additional overhead of \qss consists of 1KiB for E8P and $16n$ bits for each $n$D sign vector if using fine tuning or $n$ without. 
+The 1KiB from E8P is shared over all linear layers, so it adds $\ll 0.01$ bits per weight. 
+For a $m\times n$ matrix, the sign vectors take up $\frac{16(n+m)}{nm}$ bits per weight with fine tuning or $\frac{n+m}{nm}$ without.
+For LLM-sized matrices (e.g. the smallest matrix in Llama 2 7B is $4096 \times 4096$), this is still $<0.01$ additional bits per weight.
+
+\subsection{Hessian Generation}
+
+Hessian matrices $H$ were generated with 6144 sequences of a model's native context length (2048 for Llama 1, 4096 for Llama 2) from the RedPajama 1T \cite{rpv1} dataset.
+
+\subsection{Hadamard Matrices}
+
+We use Hadamard matrices available at Neil Sloane's website \cite{neilsloane}.
+
+\subsection{Perplexity and Zeroshot Evaluation}
+
+We use the OPTQ \cite{optq} ``Wiktext2'' and ``C4'' (not ``C4 New'') sampling functions to calculate perplexity for our experiments.
+We use LM Eval \cite{lmeval} to calculate zeroshot numbers.
+
+\subsection{Scales}
+
+In order to achieve good coverage of the codebook, we scale $W$ by $\rho |W|_F$ before quantizing $W$. For E8P, we used $\rho$ ~= 0.9, for RVQ 3 bit we used $\rho\approx= 0.98$ for the first stage and $\approx2.04$ for the second stage, for RVQ 4 bit we used $\rho\approx= 1.03$ for the first stage and $\approx3.45$ for the second stage. These numbers were determined by finding the $\rho$(s) that minimized the quantization error of quantizing a Gaussian to the codebook. The $\approx$ is because different models have slightly different optimal $\rho$ since incoherence processing does not produce an exact Gaussian. The actual numbers for each model were found with a coarse scale sweep but are all close to these values.
+
+\subsection{Fine Tuning}
+
+For the within-transformer block section of fine-tuning, we use the Adam optimizer \cite{adam}, a learning rate of $5 \times 10^{-5}$, batch size of 8, and sequence length equal to the model's native context length.
+We train on small development dataset of 256 sequences from RedPajama 1T and validate on 128 sequences.
+We train for 5 epochs (160 steps) and keep the best model parameters based on the validation set.
+For the end to end tuning, we use the Adam optimizer, a learning rate of $5 \times 10^{-5}$, batch size of 1, sequence length equal to the model's context length (except for 70B, where we had to use 3072 to avoid an OOM on our not very well optimized training script), and the same dataset and epoch setup as before.
+We observe that outside of using a low enough learning rate, the other hyperparameters did not affect fine-tuning much.
+For the 2 bit models, we used a learning rate of $5 \times 10^{-4}$ for $S_U$ and $S_V$ ($5 \times 10^{-5}$ for everything else as above) for both the within-block and end to end fine tuning stages.
+
+\subsection{Hardware}
+All experiments were run on NVIDIA A100 GPUs except for the timing numbers, which were measured on a NVIDIA RTX 4090 to see what was possible with the current \sota NVIDIA consumer GPU.
+We find that we can quantize Llama 2 70B without fine tuning in under 10 GPU-hours and with fine tuning in around 100 GPU-hours.
+Both numbers do not include Hessian generation, which can be done once for a model and reused across many different quantization experiments.
+
+\subsection{Code and Prequantized Models}
+
+Our code is available at \url{https://github.com/Cornell-RelaxML/quip-sharp} and prequantized \qss models are available at \url{https://huggingface.co/relaxml}.
+

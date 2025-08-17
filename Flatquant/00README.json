@@ -1,0 +1,20 @@
+{
+   "stamp" : true,
+   "sources" : [
+      {
+         "usage" : "toplevel",
+         "filename" : "icml2025_main.tex"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "icml2025.bst"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "icml2025_main.bib"
+      }
+   ],
+   "process" : {
+      "compiler" : "pdflatex"
+   }
+}

@@ -1,0 +1,4 @@
+\section{Conclusions}
+\label{sec:conclusions}
+In this paper, we present \ours, a novel quantization technique that utilizes learned rotation to effectively bridge the performance gap between full precision and 4-bit weight, activation, and kv-cache quantization. At its core, \ours{} leverages the rotation invariance property of LLM models to insert rotation matrices that diminish outliers in the weights and intermediate activations while maintaining the network's full-precision output numerically identical. Additionally, \ours{} incorporates \textit{Cayley SGD} for optimizing rotation matrices, resulting in improved and robust quantization outcomes. Importantly, \ours{} is compatible with more advanced weight quantization techniques (\textit{e.g.}, GPTQ) and demonstrates state-of-the-art performance.
+

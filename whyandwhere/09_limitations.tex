@@ -1,0 +1,7 @@
+\section{Limitations}
+We conduct our main experiments on FineWeb and use NLL as our evaluation metric, which does not consider downstream tasks.
+We believe this is a reasonable choice because \citet{jin2024comprehensive} show that perplexity (exponentiated average NLL) is a reliable performance indicator for quantized LLMs on various evaluation benchmarks.
+We invite future work beyond intrinsic analysis to extrinsic, downstream tasks.
+
+We do not cover sub-3-bit settings because we observe that the methods in our study suffer from extremely large errors when quantized below 3 bits (with perplexity greater than $10^3$ and near-random accuracy on commonsense QA tasks), making it hard to pinpoint the cause of errors.
+Because prior work also marks 3 bits as a turning point in quantization \cite{dettmers2023case,liu2025paretoq}, our study of quantization errors under the 3--4 bit regime could be valuable to future efforts to improve quantization methods to lower bits.

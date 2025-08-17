@@ -1,0 +1,412 @@
+{
+   "stamp" : true,
+   "sources" : [
+      {
+         "usage" : "toplevel",
+         "filename" : "kvtuner_icml25.tex"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/llama3.1-8b-instruct_gsm8k_prompt_0/layer_10_block_size_16.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/llama3.1-8b-instruct_gsm8k_prompt_0/layer_11_block_size_16.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/llama3.1-8b-instruct_gsm8k_prompt_0/layer_14_block_size_16.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/llama3.1-8b-instruct_gsm8k_prompt_0/layer_15_block_size_16.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/llama3.1-8b-instruct_gsm8k_prompt_0/layer_16_block_size_16.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/llama3.1-8b-instruct_gsm8k_prompt_0/layer_17_block_size_16.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/llama3.1-8b-instruct_gsm8k_prompt_0/layer_18_block_size_16.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/llama3.1-8b-instruct_gsm8k_prompt_0/layer_19_block_size_16.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/llama3.1-8b-instruct_gsm8k_prompt_0/layer_1_block_size_16.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/llama3.1-8b-instruct_gsm8k_prompt_0/layer_20_block_size_16.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/llama3.1-8b-instruct_gsm8k_prompt_0/layer_21_block_size_16.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/llama3.1-8b-instruct_gsm8k_prompt_0/layer_22_block_size_16.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/llama3.1-8b-instruct_gsm8k_prompt_0/layer_24_block_size_16.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/llama3.1-8b-instruct_gsm8k_prompt_0/layer_25_block_size_16.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/llama3.1-8b-instruct_gsm8k_prompt_0/layer_26_block_size_16.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/llama3.1-8b-instruct_gsm8k_prompt_0/layer_27_block_size_16.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/llama3.1-8b-instruct_gsm8k_prompt_0/layer_28_block_size_16.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/llama3.1-8b-instruct_gsm8k_prompt_0/layer_29_block_size_16.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/llama3.1-8b-instruct_gsm8k_prompt_0/layer_30_block_size_16.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/llama3.1-8b-instruct_gsm8k_prompt_0/layer_3_block_size_16.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/llama3.1-8b-instruct_gsm8k_prompt_0/layer_4_block_size_16.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/llama3.1-8b-instruct_gsm8k_prompt_0/layer_5_block_size_16.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/llama3.1-8b-instruct_gsm8k_prompt_0/layer_6_block_size_16.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/llama3.1-8b-instruct_gsm8k_prompt_0/layer_7_block_size_16.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/llama3.1-8b-instruct_gsm8k_prompt_0/layer_8_block_size_16.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/llama3.1-8b-instruct_gsm8k_prompt_0/layer_9_block_size_16.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/qwen2.5-7b-instruct_gsm8k_prompt_0/layer_10_block_size_8.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/qwen2.5-7b-instruct_gsm8k_prompt_0/layer_11_block_size_8.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/qwen2.5-7b-instruct_gsm8k_prompt_0/layer_13_block_size_8.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/qwen2.5-7b-instruct_gsm8k_prompt_0/layer_14_block_size_8.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/qwen2.5-7b-instruct_gsm8k_prompt_0/layer_15_block_size_8.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/qwen2.5-7b-instruct_gsm8k_prompt_0/layer_16_block_size_8.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/qwen2.5-7b-instruct_gsm8k_prompt_0/layer_17_block_size_8.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/qwen2.5-7b-instruct_gsm8k_prompt_0/layer_18_block_size_8.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/qwen2.5-7b-instruct_gsm8k_prompt_0/layer_19_block_size_8.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/qwen2.5-7b-instruct_gsm8k_prompt_0/layer_20_block_size_8.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/qwen2.5-7b-instruct_gsm8k_prompt_0/layer_22_block_size_8.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/qwen2.5-7b-instruct_gsm8k_prompt_0/layer_23_block_size_8.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/qwen2.5-7b-instruct_gsm8k_prompt_0/layer_24_block_size_8.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/qwen2.5-7b-instruct_gsm8k_prompt_0/layer_25_block_size_8.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/qwen2.5-7b-instruct_gsm8k_prompt_0/layer_26_block_size_8.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/qwen2.5-7b-instruct_gsm8k_prompt_0/layer_2_block_size_8.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/qwen2.5-7b-instruct_gsm8k_prompt_0/layer_3_block_size_8.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/qwen2.5-7b-instruct_gsm8k_prompt_0/layer_4_block_size_8.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/qwen2.5-7b-instruct_gsm8k_prompt_0/layer_6_block_size_8.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/qwen2.5-7b-instruct_gsm8k_prompt_0/layer_7_block_size_8.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/qwen2.5-7b-instruct_gsm8k_prompt_0/layer_8_block_size_8.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/attention_maps/qwen2.5-7b-instruct_gsm8k_prompt_0/layer_9_block_size_8.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/layer_wise_kvquant_attention_score_output_errors/kvquant_attention_score_Qwen2.5-7B-Instruct_k_2_bit_per_token_asym_v_4_bit_per_token_asym.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/layer_wise_kvquant_attention_score_output_errors/kvquant_attention_score_Qwen2.5-7B-Instruct_k_2_bit_per_token_asym_v_8_bit_per_token_asym.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/layer_wise_kvquant_attention_score_output_errors/kvquant_attention_score_Qwen2.5-7B-Instruct_k_4_bit_per_token_asym_v_2_bit_per_token_asym.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/layer_wise_kvquant_attention_score_output_errors/kvquant_attention_score_Qwen2.5-7B-Instruct_k_4_bit_per_token_asym_v_8_bit_per_token_asym.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/layer_wise_kvquant_attention_score_output_errors/kvquant_attention_score_Qwen2.5-7B-Instruct_k_8_bit_per_token_asym_v_2_bit_per_token_asym.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/layer_wise_kvquant_attention_score_output_errors/kvquant_attention_score_Qwen2.5-7B-Instruct_k_8_bit_per_token_asym_v_4_bit_per_token_asym.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/layer_wise_kvquant_attention_score_output_errors/kvquant_relative_key_error_Qwen2.5-7B-Instruct_k_2_bit_per_channel_asym.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/layer_wise_kvquant_attention_score_output_errors/kvquant_relative_key_error_Qwen2.5-7B-Instruct_k_2_bit_per_token_asym.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/layer_wise_kvquant_attention_score_output_errors/kvquant_relative_key_error_Qwen2.5-7B-Instruct_k_4_bit_per_channel_asym.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/layer_wise_kvquant_attention_score_output_errors/kvquant_relative_key_error_Qwen2.5-7B-Instruct_k_4_bit_per_token_asym.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/layer_wise_kvquant_attention_score_output_errors/kvquant_relative_key_error_Qwen2.5-7B-Instruct_k_8_bit_per_channel_asym.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/layer_wise_kvquant_attention_score_output_errors/kvquant_relative_key_error_Qwen2.5-7B-Instruct_k_8_bit_per_token_asym.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/layer_wise_kvquant_attention_score_output_errors/kvquant_relative_value_error_Qwen2.5-7B-Instruct_v_2_bit_per_channel_asym.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/layer_wise_kvquant_attention_score_output_errors/kvquant_relative_value_error_Qwen2.5-7B-Instruct_v_2_bit_per_token_asym.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/layer_wise_kvquant_attention_score_output_errors/kvquant_relative_value_error_Qwen2.5-7B-Instruct_v_4_bit_per_channel_asym.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/layer_wise_kvquant_attention_score_output_errors/kvquant_relative_value_error_Qwen2.5-7B-Instruct_v_4_bit_per_token_asym.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/layer_wise_kvquant_attention_score_output_errors/kvquant_relative_value_error_Qwen2.5-7B-Instruct_v_8_bit_per_channel_asym.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/layer_wise_kvquant_attention_score_output_errors/kvquant_relative_value_error_Qwen2.5-7B-Instruct_v_8_bit_per_token_asym.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/multiturn_softage_attention_errors/kvquant_attention_relative_output_error_Llama-3.1-8B-Instruct_k_4_bit_per_channel_asym_v_4_bit_per_token_asym.png"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/multiturn_softage_attention_errors/kvquant_attention_relative_output_error_Llama-3.1-8B-Instruct_k_8_bit_per_channel_asym_v_4_bit_per_token_asym.png"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/optuna_search/optuna_qwen2_7b_adaptive_new_1k_per_channel.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Llama-3.1-8B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_00_head_00.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Llama-3.1-8B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_00_head_02.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Llama-3.1-8B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_00_head_04.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Llama-3.1-8B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_02_head_00.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Llama-3.1-8B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_02_head_04.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Llama-3.1-8B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_12_head_00.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Llama-3.1-8B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_12_head_02.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Llama-3.1-8B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_12_head_04.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Llama-3.1-8B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_13_head_00.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Llama-3.1-8B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_13_head_04.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Llama-3.1-8B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_23_head_00.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Llama-3.1-8B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_23_head_02.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Llama-3.1-8B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_23_head_04.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Llama-3.1-8B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_31_head_00.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Llama-3.1-8B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_31_head_02.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Llama-3.1-8B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_31_head_04.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Qwen2.5-7B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_00_head_00.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Qwen2.5-7B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_00_head_04.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Qwen2.5-7B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_01_head_00.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Qwen2.5-7B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_01_head_02.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Qwen2.5-7B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_01_head_04.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Qwen2.5-7B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_12_head_00.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Qwen2.5-7B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_12_head_02.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Qwen2.5-7B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_12_head_04.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Qwen2.5-7B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_21_head_00.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Qwen2.5-7B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_21_head_02.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Qwen2.5-7B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_27_head_00.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Qwen2.5-7B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_27_head_02.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figs/token_attention_distribution_shift_figsize_54/Qwen2.5-7B-Instruct_kvquant_token_attention_error_fp16_gsm8k_from_train_nshot_0_prompt_00_layer_27_head_04.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "icml2025.bst"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "kvtuner.bib"
+      }
+   ],
+   "process" : {
+      "compiler" : "pdflatex"
+   }
+}

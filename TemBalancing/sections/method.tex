@@ -1,0 +1,77 @@
+\section{Methodology}
+In this section, we first revisit HT-SR theory and important HT-SR metrics related to model performance. Then, we discuss \ourmethod~\cite{zhou2024temperature}, which works well on different model architectures based on ``shape metrics'' from HT-SR Theory.
+
+\subsection{HT-SR Theory}
+HT-SR theory~\citep{martin2021implicit} demonstrates the empirical fact that very well-trained models tend to exhibit strong correlations in weights, resulting in HT structure in the ESD of each layer.
+Its underlying motivation stems from random matrix theory and statistical physics, as well as the observation that HT ESDs are ubiquitous in well-trained NN models.
+
+
+\paragraph{Obtaining the ESD of Weight Matrices. }
+To obtain the ESDs of a model, we take an NN with $L$ layers and the corresponding weight matrices $\mathbf{W}_1,\mathbf{W}_2,\cdots ,\mathbf{W}_L$.
+For the $i$-th layer, 
+we calculate the eigenvalues of its correlation matrix $\mathbf{X}_i=\mathbf{W}_i^\top \mathbf{W}_i$.
+Then, we plot the ESD for that layer, which is the empirical distribution of these eigenvalues. 
+During training, the ESD will typically gradually change to have an HT structure.
+There are many metrics that have been proposed to study the properties of ESDs, among which shape metrics (metrics that depict the shape of ESD) have been shown to predict the training quality of each layer~\citep{yang2023test}. 
+
+\paragraph{Analyzing ESDs with PL Fitting. }
+To obtain robust shape metrics that predict layer quality, we fit a PL distribution to the heavy-tailed part of the ESD within an interval ($\lambda_\text{min}$, $\lambda_\text{max}$). The PL fit has the following formula:
+\begin{equation}\label{eqn:ALPHA}
+    p(\lambda) \propto \lambda^{-\alpha}, \lambda_\text{min} < \lambda < \lambda_\text{max}.
+\end{equation}
+We then extract its exponent $\alpha$ as an empirical metric. To fit a PL distribution to the ESD, we use the Hill Estimator~\citep{1975hill, zhou2024temperature}: for the $i$-th layer, suppose the weight matrix is $\mathbf{W}_i$ and the correlation matrix $\mathbf{W}_i^\top\mathbf{W}_i$ has ascending eigenvalues $\lbrace \lambda_{i} \rbrace_{i=1}^n$. 
+The Hill estimator calculates \ALPHAHILL as: 
+\begin{equation}\label{eqn:hill_estimator}
+\ALPHAHILL= 1+\frac{k}{(\sum_{i=1}^k \ln\frac{\lambda_{n-i+1}}{\lambda_{n-k}})}.
+\end{equation}
+where $k$ is an adjustable parameter.
+
+
+\paragraph{\ALPHAHILL Distribution and Model Quality. }When using \ALPHAHILL to analyze model performance, related works suggest that a layer with smaller \ALPHAHILL tends to be relatively ``overtrained'' (compared to other layers in the model), while layers with higher \ALPHAHILL are relatively ``undertrained.'' \citep{zhou2024temperature} find that in CV tasks, models trained with optimized hyperparameter scheduling outperform baseline methods and yield a more concentrated \ALPHAHILL distribution across layers, suggesting that a more uniformly distributed \ALPHAHILL has more balanced training quality across layers, leading to better overall quality of the model.
+
+\subsection{\ourmethod Algorithm}\label{sec:tb_algorithm}
+Prior research~\citep{martin2021implicit} has shown that temperature-like parameters significantly influence the HT structure of individual layers' ESDs. Therefore, to balance the shape of ESDs across layers, we propose to adapt the \ourmethod algorithm, which dynamically tunes the learning rate on a layer-wise basis, as the learning rate is the most important temperature parameter. Smaller learning rates are assigned to layers with more heavy-tailed ESDs to slow down the training, while larger learning rates are assigned to those with more light-tailed ESDs to accelerate the training.
+We propose a novel method to map the \ALPHAHILL of each layer to the layer-wise learning rate. We first calculate their difference with the mean \ALPHAHILL value across all layers, then rescale the difference using a sigmoid-like function. Finally, we use the rescaled value as the exponent to assign the new learning rate $f_t(i)$ for the layer. We refer to this scheduling algorithm as \SIGMOID. The equations are as follows:
+
+\begin{equation}\label{eqn:outer_eq}
+f_t(i)= \eta_t \cdot 10^\phi,
+\end{equation}
+\begin{equation}\label{eqn:inner_eq}
+  \phi = s \cdot \left(\frac{1}{1 + e^{-\tau \cdot (\alpha_i - \overline{\alpha})}} - 0.5\right),
+\end{equation}
+where $\eta_t$ is the base learning rate at step $t$, $\alpha_i$ is the \ALPHAHILL of layer $i$, and $\overline{\alpha}$ is the mean \ALPHAHILL across all layers. Note that $s$ and $\tau$ are tunable hyperparameters in experiments, and we often obtain the best results when we set $\tau = 10$. In \ourmethod, if a layer’s  \ALPHAHILL is higher than the mean, a learning rate higher than the base learning rate is assigned, and if it is lower, a lower learning rate is assigned. Furthermore, layers with \ALPHAHILL significantly different from the mean receive more substantial adjustments, while those closer to the mean receive minimal changes.
+The intuition of this scheduling function is that it not only controls \ALPHAHILL by adjusting the learning rate based on its value, but also takes the difference of \ALPHAHILL to the mean into account to reduce the variance of \ALPHAHILL across layers by assigning learning rate changes proportional to the difference, finally balancing the training quality. In Table~\ref{tb:tb_func_comparison}, we empirically show that \SIGMOID works better than other layer-wise learning rate scheduling methods.\looseness-1
+  
+\paragraph{Using \ourmethod on Transformers.}
+For Transformer-based architectures, we note each Transformer block consists of different types of layers (such as Query, Output, and Down Projection) with different matrix sizes, resulting in distinct ESD shapes. Therefore, we explore a more favorable scheduling method to eliminate unfair comparison of \ALPHAHILL of different ESD shapes. We reschedule each blocks' learning rate by averaging the \ALPHAHILL across all layers within the block, while in each block we use the same learning rate across all layers. In Table~\ref{tb:layer_block_comp} in Appendix~\ref{appendix:schedule_ablation}, we show that the per-block scheduling method consistently outperforms the per-layer method in different low-data regimes. Given such a design, we note that a ``layer'' used in this work when discussing Transformer-based models refers to a Transformer block.
+
+\begin{figure*}[!htb]
+    \centering
+    \begin{subfigure}{0.6\linewidth}
+        \includegraphics[width=\textwidth]{figures/predicting_trends/test_acc_alpha_std_legend.pdf}
+        \label{fig:test_results_trend}
+    \end{subfigure}
+    \begin{subfigure}[t]{0.45\linewidth}
+
+        \begin{overpic}[width=\textwidth]{figures/predicting_trends/alpha_std_test_results_mnli.pdf}
+        % Superimposed image
+        \put(33,28){\includegraphics[width=0.5\textwidth]{figures/predicting_trends/trends.pdf}}
+        \end{overpic}
+    
+        \label{fig:test_results_trend_mnli}
+    \end{subfigure}
+    % \hfill
+    \centering
+    \begin{subfigure}[t]{0.45\linewidth}
+        \begin{overpic}[width=\textwidth]{figures/predicting_trends/alpha_std_test_results_qnli.pdf}
+        % Superimposed image
+        \put(29,28){\includegraphics[width=0.48\textwidth]{figures/predicting_trends/trends.pdf}}
+        \end{overpic}
+
+        \label{fig:alpha_std_trend_qnli}
+    \end{subfigure}
+
+    \caption{Test performance and STD of \ALPHAHILL across all layers of RoBERTa-base model trained on MNLI (Accuracy$\uparrow$) and QNLI (Accuracy$\uparrow$) under different subsampling ratios. 
+    }
+    \label{fig:trend_plot} 
+\end{figure*}

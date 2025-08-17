@@ -1,0 +1,253 @@
+\clearpage
+\appendix
+\section{Appendix}
+\label{appendix}
+
+
+\subsection{Quantization Preliminaries} \label{appendix a}
+\textbf{Quantization \& Dequantization.} Quantization typically refers to mapping a floating-point number to a discrete interval with integer number. Here, we only consider uniform quantization. The quantization process can be expressed as follows:
+\begin{gather}\label{quant_format 0}
+    \bm{X}^I = \text{clamp}\left( \left\lfloor \frac{\bm{X}}{s} \right\rceil + zp^I,0,2^{n^I}-1 \right) 
+\end{gather}
+\begin{gather}\label{quant_format 1}
+    s = \frac{x_{\max} - x_{\min}}{2^{n^I}-1}
+\end{gather}
+\begin{gather}\label{quant_format 2}
+    zp^I = \left\lfloor \frac{-x_{\min}}{s} \right\rceil \\
+    \bm{X}' = (\bm{X}^I - zp^I)\cdot s
+\end{gather}
+where $\bm{X}$ is the floating-point tensor, $\bm{X^I}$ is its quantized counterpart and $\bm{X'}$ is the dequantized resuls of $\bm{X^I}$. Here, $n^I$ represents the number of bits (e.g., 8). $s$ is the quantization step size, determined by $x_{\min}$, $x_{\max}$, and $n^I$.clamp represents truncation function. The choice of $s$ greatly affects the accuracy of the quantized model. We can obtain $s$ from the activations of some samples, which is called static quantization. Alternatively, we can derive it from runtime statistics, known as dynamic quantization. Quantization can also be distinguished by its granularity into per-channel quantization and per-token quantization \citep{yao2022zeroquant}.
+
+
+\subsection{Some deductions about QSUR} \label{appendix qsur}
+\subsubsection{The coordinates of the extremum point and the influence of rotation matrix}\label{appendix extrenum value}
+% 在Sec 3 的线性变换段落，我们我可以知道 Applying a linear transformation $\bm{T}$ to $X\sim \mathcal{N}(\bm{\mu}, \bm{\Sigma})$ results in a transformed distribution $\hat{D} \sim \mathcal{N}(\hat{\bm{\mu}}, \hat{\bm{\Sigma}})$. 
+%
+    From Eq\ref{Eq qsur}:
+    $$\text{QSUR}_{X} = \cfrac{V_X}{V_{S_X}}=\cfrac{\frac{\pi^{d/2}}{\Gamma(d/2+1)}\cdot \left(\chi_d^2(\alpha)\right)^{d/2}\cdot\sqrt{\det(\bm{\Lambda)}}}
+        {\left( \max(\sqrt{\chi_d^2(\alpha)\cdot \lambda_{\max}}\cdot |\bm{q}_{\max}| + \bm{\mu})- \min(\sqrt{\chi_d^2(\alpha)\cdot \lambda_{\min}}\cdot |\bm{q}_{\min}| + \bm{\mu})\right )^d}$$
+    Given that the eigenvalues and the mean vector are fixed, the volume of the hypercube is determined by the eigenmatrix $\bm{Q}$. For any eigenvector $\bm{q}i \in \bm{Q}$, we have the condition:
+    \begin{align}
+        q{i1}^2 + q_{i2}^2 + \cdots + q_{id}^2 = 1
+    \end{align}
+    Let $q_{i{\max}} = \max(q_{i1}, q_{i2}, \dots, q_{id})$, which implies that for any $i$, we have $q_{ij} \leq q_{i\max}$. Therefore, it follows that:
+    \begin{align}
+        q_{i1}^2 + q_{i2}^2 + \cdots + q_{id}^2 \leq d \cdot q_{i\max}^2
+    \end{align}
+    This yields the inequality:
+    
+    \begin{align}
+        1 \leq d \cdot q_{i\max}^2\\
+        |q_{i\max}| \geq d^{\frac{1}{2}} \label{Eq qmax}
+    \end{align}
+    
+    Consequently, when all elements in $\bm{Q}$ are $\pm d^{-\frac{1}{2}}$, the quantization range is minimized. Under these conditions, the QSUR$'$ can be expressed as:
+    \begin{align}
+        \text{QSUR}' = \frac{\frac{\pi^{d/2}}{\Gamma(d/2+1)} \cdot \left(\chi_d^2(\alpha)\right)^{d/2} \cdot \sqrt{\det(\bm{\Lambda})}}{\left( \max\left(\sqrt{\chi_d^2(\alpha) \cdot \lambda_{\max}} \cdot d^{-\frac{1}{2}} + \bm{\mu}\right) - \min\left(-\sqrt{\chi_d^2(\alpha) \cdot \lambda_{\min}} \cdot d^{-\frac{1}{2}} + \bm{\mu}\right)\right)^d}
+    \end{align}
+    When the mean vector $\bm{\mu} = 0$, the QSUR$'$ can be further simplified to:
+    \begin{align}
+        \text{QSUR}' = \frac{\frac{\pi^{d/2}}{\Gamma(d/2+1)} \cdot \sqrt{\prod_{i=1}^d \lambda_i}}{2^d \cdot \left(\sqrt{\lambda_1} \cdot d^{-\frac{1}{2}}\right)^d}
+    \end{align}
+    
+
+%说一下极值点为什么是这个样子的
+%说一下为什么q由d(-1/2)组成的时候极值最小
+\subsubsection{The best orthogonal matrix}\label{appendix best rotation}
+    In the linear transformation paragraph \ref{linear transform} of Sec\ref{motivation and pre} , we observe that applying a linear transformation $\bm{T}$ to $X \sim \mathcal{N}(\bm{\mu}, \bm{\Sigma})$ results in a transformed distribution:
+    \begin{equation}\label{Eq linear transform}
+        \hat{X} \sim \mathcal{N}(\hat{\bm{\mu}}, \hat{\bm{\Sigma}})
+    \end{equation}
+    Since the transformation $\bm{TQ}$ remains an orthonormal matrix after applying the unitary transformation, the transformed eigenvectors are given by:
+    \begin{equation}
+        \mathbf{TQ} = \left[ \mathbf{q_1}, \mathbf{q_2}, \dots, \mathbf{q_d} \right]
+    \end{equation}
+    Movited by Eq \ref{Eq qmax}, we aim for the following transformation:
+    \begin{equation}
+        \bm{TQ} = d^{-\frac{1}{2}}\bm{H}
+    \end{equation}
+    where $d$ is the dimensionality, and $\bm{H}$ is a matrix composed of $\pm 1$ entries. Solving for $\bm{T}$ yields:
+    \begin{equation}
+        \bm{T} = d^{-\frac{1}{2}}\bm{H}\bm{Q^\top} \label{Eq rotation best}
+    \end{equation}
+    The covariance matrix after transformation becomes:
+    
+    \begin{align}
+        \bm{\hat{\Sigma}} &= d^{-\frac{1}{2}} \cdot \bm{H}\bm{Q^\top}\bm{Q}\bm{\Lambda}\bm{Q^\top}\bm{Q}\bm{H^\top} \cdot d^{-\frac{1}{2}} \\
+        &= d^{-1}\bm{H\Lambda{H^\top}}
+    \end{align}
+    
+
+\subsubsection{The best transform matrix}\label{appendix best transform}
+% \begin{align} \label{Eq best}
+%     \bm{T}_{best} = c\cdot \bm{\Lambda}^{-\frac{1}{2}}\bm{Q}^\top
+% \end{align}
+    Inspired by Sec \ref{motivation and pre}, we know that applying a linear transformation $\bm{T}$ to $X \sim \mathcal{N}(\bm{\mu}, \bm{\Sigma})$ results in a transformed $\hat{X} \sim \mathcal{N}(\hat{\bm{\mu}}, \hat{\bm{\Sigma}})$. Ignoring the mean vector, we present a transformation matrix, composed of a diagonal scaling transformation and an orthonormal transformation, which minimizes the QSUR:
+    \begin{align}
+        \bm{T = \Lambda^{-\frac{1}{2}} Q^\top}
+    \end{align}
+    Under this transformation, the covariance matrix becomes:
+    \begin{align}
+        \bm{\hat{\Sigma}} &= \bm{\Lambda^{-\frac{1}{2}}} \bm{Q^\top} \bm{Q \Lambda Q^\top Q} \bm{\Lambda^{-\frac{1}{2}}} \\
+        &= \bm{I}
+    \end{align}
+    By substituting this result into Eq \ref{decomposed qsu}, we achieve the maximum QSUR:
+    \begin{align}
+        \text{QSUR}'' = \frac{\frac{\pi^{d/2}}{\Gamma(d/2+1)}}{2^d}
+    \end{align}
+
+
+\subsection{Additional Ablation Experiments}
+\subsubsection{The effect of Weight Outlier Minimization Initialization}
+    \input{texs/appendix_fig_weight_after_WOMI}
+    Weight Outlier Minimization Initialization(WOMI) is used to initialize trainable orthogonal matrices. This approach not only reduces outliers in the weights but also leverages the properties of Hadamard matrices to mitigate inter-channel disparities in activations, thereby improving the initial QSUR for both weights and activations.
+    
+    We visualized the impact of WOMI on the weights. As shown in Fig \ref{fig womi}, the original weight distribution exhibits significant variations across input and output channels. While QuaRot reduces inter-channel differences, noticeable spikes remain. WOMI, by leveraging the Hadamard matrix and the covariance matrix of the weight distribution, further smooths these inter-channel differences, effectively reducing the quantization space and relative quantization error. Additional visual results for other layers are presented in Fig \ref{Fig klt weight}.
+    
+    \input{tables/rebuttal_WOMI_influence}
+    We conducted additional experiments to investigate the impact of WOMI on the performance of quantized models. Tab \ref{tab:woni} presents the performance of LLaMA-2-7B and LLaMA-3-8B models initialized with WOMI and random Hadamard matrices. WOMI achieves lower perplexity and higher few-shot accuracy under both W4A4KV4 and W4A16KV16 configurations, showcasing its effectiveness. Interestingly, WOMI demonstrates greater performance improvements in W4-only quantization settings compared to W4A4KV4. This is likely due to WOMI’s superior capability in minimizing weight quantization errors, which is especially critical in W4-only configurations.
+
+\subsubsection{The effect of KL-Top Loss}
+
+    \input{tables/rebuttal_spin_kltop}
+    As shown in Tab \ref{tab:spinkltop} , the results indicate that using SpinQuant\citep{liu2024spinquant} alone, even with the introduction of the KL-Top loss function, does not lead to significant performance improvements and may even cause some degradation. However, when combined with orthogonal and scaling transformation pairs, the quantization performance improves significantly. For OSTQuant, using CE loss results in overfitting on the calibration set, and this issue is alleviated by the introduction of the KL-Top loss function.
+
+
+    
+\color{black}
+
+\subsection{Inference Efficiency and Quantization Overhead}
+    \input{tables/appendix_train_efficiency_quant_overhead}
+    Tab \ref{table: speed} shows the prefill time and memory usage of LLaMA models with different parameter sizes and sequence lengths, compared between our 4-bit implementation and FP16. The inference environment features an Intel(R) Xeon(R) Gold 5317 CPU and an Nvidia 3090 GPU. The 4-bit matrix multiplication kernel was implemented using cutlass of nvidia, while the self-attention mechanism was realized with PyTorch’s native SDPA (scaled dot product attention) function. All tests were conducted 500 times, with the median value taken as the final result. Benefiting from efficient low-precision computation units within CUDA cores and reduced access overhead, OSTQuant achieves over 2× speedup across various model sizes, and approximately 3× acceleration on the challenging LLaMA-30B model.
+
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[width=0.9\linewidth]{figs/paleituo.png}
+            \caption{{Performance and model size of the Llama series under different quantization settings. Accuracy is calculated by the average score of nine zero-shot datasets. Model size is determined by the memory usage when stored in fp16 or integer formats. }}
+        \label{Fig params_score}
+    \end{figure}
+
+    {
+          Fig \ref{Fig params_score} displays the performance and model size of various LLaMA models under different quantization bitwidths. Each line represents a different model (LLaMA-2-7B, LLaMA-3-8B, LLaMA-2-13B, LLaMA-30B, and LLaMA-3-70B) with quantization bitwidths ranging from 2 bits to 16 bits. As we can see, quantizing the weights to below 4 bits leads to a significant drop in accuracy. Another notable observation is that larger models, such as LLaMA-3-70B, outperform smaller floating-point models like LLaMA-30B in both accuracy and parameter size after quantization.
+      }
+
+      {
+        As shown in Tab \ref{tab:decoder speed}, since the decoding stage of LLMs is often memory-bound, quantizing the weights to 4-bit significantly reduces memory access overhead, thereby accelerating the inference process. 
+        The results demonstrate that, under the premise of achieving nearly lossless accuracy, even a single A6000 GPU can successfully run LLaMA-3-70B at a speed of 15 tokens per second after quantization. This validates the effectiveness of our quantization method.
+        }
+
+    {
+    Tab \ref{tab:time_comparison} presents a comparison of training time between our approach and block reconstruction-based methods across models of varying parameter sizes. Thanks to the effectiveness of Weight Outlier Minimization Initialization and KL-Top Loss, we require only about 150 iterations to complete the quantization process. As shown in the table, OSTQuant offers a significant optimization speed advantage for smaller models, such as achieving more than a 5x speedup on the LLaMA 7B model compared to OmniQuant. Even for large-scale models like LLaMA 70B, it achieves nearly a 2x speed improvement.
+        }
+
+
+\subsection{Future Work}
+    \subsubsection{OSTQuant for Fully-Quant Large Language Models}
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[width=1.0\linewidth]{figs/ILLMv2-fullyquant.drawio.png}
+        \vspace{-2cm} % 可以进行对于的
+        \caption{{The extension of OSTQuant for full quantization. }}
+        \label{Fig fullyquant}
+    \end{figure}
+
+    Fig \ref{Fig fullyquant} introduces OSTQuant’s novel strategy designed for full quantization. Full quantization involves quantizing all activations within each Transformer Block to low bits (as shown by the quantization nodes inserted for all node inputs and outputs in the figure). This reduces memory transfer overhead for activations and fully utilizes efficient low-precision computational units. 
+
+    As shown in Fig \ref{Fig fullyquant}, OSTQuant introduces numerous equivalence transformations to alter the distributions of all node input and output activations. Unlike the methods in Fig \ref{Fig MainMethod} designed for traditional quantization, the design for fully quantization adds more equivalence transformations, particularly around ROPE and SiLU. Specifically:
+    \begin{enumerate}[label=\arabic*.]
+        \item \textbf{ROPE Handling}: We treat ROPE as a lightweight GEMM layer and construct a weight matrix of shape $(\text{token}, \text{head\_dim}, \text{head\_dim})$ based on its principle. We then introduce pre-ROPE and post-ROPE transformation pairs.
+        \begin{enumerate}[label=\alph*.]
+            \item Pre-ROPE transformations are based on the fact that ROPE and the preceding linear layer can be viewed as consecutive matrix multiplications along the head\_dim. The corresponding transformation pairs are represented in figure by$\boldsymbol{S_q^iR^i_{pre}}$nd $\boldsymbol{S_k^iR^i_{pre}}$. 
+            \item Post-ROPE transformations rely on the attention computation formula $\boldsymbol{Attn = Q @ K^\top}$, where $\bm{Q}$ means the query matrix and $\bm{K}$ means the key matrix in SelfAttention module. The corresponding transformation pairs are represented in figure by $\bm{S^i_{post}R^i_{post}}$
+        \end{enumerate}
+        \item \textbf{Smoothing Activation Discrepancies of SiLU}: Inspired by smoothing methods for SwiGLU in I-LLM \citep{hu2024llm}, we decompose $\text{SiLU}$ as $\text{SiLU}(\bm{X}) = \bm{X} \cdot \sigma(\bm{X})$ and use equivalences such as 
+        \[\bm{
+        X_1 \cdot X_2 \cdot \sigma(X_1) = (X_1 \cdot S) \cdot (S_2 \cdot \frac{1}{S}) \cdot \sigma((X_1 \cdot S) \cdot \frac{1}{S})
+        }\]
+        to alleviate inter-channel discrepancies of activations before and after SiLU. The corresponding transformation is represented in figure by $\bm{S_{u|g}}$.
+    \end{enumerate}
+    
+    We will conduct experiments in full-quantization domain in the future to fully explore the potential of OSTQuant.
+
+
+\color{black}
+\subsection{Full Results}\label{Appendix Full Results}
+
+\subsubsection{Quantitative results}
+    In this section, we provide a comprehensive presentation of our results across various datasets to complement the main paper. Specifically, the results include:
+    \begin{enumerate}[label=\textbullet]
+        \item Complete comparison of the perplexity score on WikiText2 and averaged accuracy on zero-shot common sense reasoning tasks on LLaMA-1(Tab \ref{tab:appendix_main_llama1}), 2 and 3 (Tab \ref{tab:appendix_main_llama23}). 
+        \item Validate the effectiveness of OSTQuant on larger-scale language models such as LLaMA-2-70B and LLaMA-3-70B(Tab \ref{tab:llama_comparison_70b}). 
+    \end{enumerate}
+    
+    \input{tables/appdix_quantitative_results}
+
+% \subsection{Weight-activation Results}
+\subsubsection{Visualization results}
+    
+    \begin{enumerate}[label=\textbullet]
+        \item {
+        Fig \ref{Fig qsur_loss} illustrates the trends of activation QSUR and evaluation loss during the training process of the LLaMA3-8B model.
+            }
+        \item Fig \ref{act llama2-7b} and Fig \ref{act llama3-8b} shows the activation distribution of different layers in LLaMA-2-7B and LLaMA-3-8B. 
+        \item {Fig \ref{Fig klt weight} shows the impact of Weight Outlier Minimization Initialization (WOMI) on weight distribution and quantization error of different layers in LLaMA-2-7B. }
+        \item {Fig \ref{Fig ost act} presents visual comparisons of the activation distributions and quantization errors for QuaRot, SpinQuant, and OSTQuant on selected layers of LLaMA-2-7B.}
+    \end{enumerate}
+
+    \begin{figure}[htb]
+        \centering
+        \includegraphics[width=1.0\linewidth]{figs/qsur_change.png}
+        \caption{{
+        As the number of training iterations increases, the changes in the local and average QSURs, as well as the evaluation loss.}}
+        \label{Fig qsur_loss}
+    \end{figure}
+
+    
+    \begin{figure}[htbp]
+    \centering
+        \begin{minipage}[htbp]{\linewidth}
+    \centering
+        \includegraphics[height=0.95\textheight]{figs/llama2_layer_5.png}
+        \caption{The activation distribution of different layers in LLaMA-2-7B before and after OSTQuant.}
+        \label{act llama2-7b}
+    \end{minipage} \vspace{-2mm}
+        \vspace{-2mm}
+    \end{figure}
+    \vspace{-1mm}
+    
+    \begin{figure}[htbh]
+    \centering
+        \begin{minipage}[htbp]{\linewidth}
+    \centering
+        \includegraphics[height=0.95\textheight]{figs/llama3_layer_20.png}
+        \caption{The activation distribution of different layers in LLaMA-3-8B before and after OSTQuant.}
+        \label{act llama3-8b}
+    \end{minipage} \vspace{-2mm}
+        \vspace{-2mm}
+    \end{figure}
+    \vspace{-1mm}
+
+
+    \begin{figure}[htbp]
+    \vspace{-1cm}
+        \centering
+        \includegraphics[width=0.85\linewidth]{figs/rebuttal_klt_weight.png}
+        % \vspace{-3cm} 
+        \caption{
+        Visualizations comparing of the weight distribution and relative L1 error of LLaMA-
+2-7B quantized with Ori (1st column), Hadamard transformed(2nd column), and WOMI transformed (3rd column),
+    respectively. }
+        \label{Fig klt weight}
+    \end{figure}
+    
+    \begin{figure}[htbp]
+    \vspace{-1cm}
+        \centering
+        \includegraphics[width=0.85\linewidth]{figs/rebuttal_act_dis.png}
+        % \vspace{-3cm} 
+        \caption{Visualizations comparing of the activation distribution and relative L1 error of LLaMA-2-7B quantized with QuaRot (1st column), SpinQuant (2nd column), and OSTQuant (3rd column), respectively. The relative L1 error here represents the difference between the activations before and after per-token quantization.
+        }
+        \label{Fig ost act}
+    \end{figure}
+    
+    

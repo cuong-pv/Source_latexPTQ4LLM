@@ -1,0 +1,80 @@
+\label{sec:appendix}
+
+\section{Implementation Details and Perplexity of Different Quantization Methods}
+\label{sec:app_details}
+We aim to answer whether different quantization methods make similar errors; thus, we follow the original implementations and do not unify their quantization configurations.
+\paragraph{GPTQ.} We use the \texttt{GPTQModel}\footnote{\url{https://github.com/ModelCloud/GPTQModel}} package for implementation.
+The calibration set consists of samples from C4.
+The quantization group size is 64 for 3-bit models and 128 for 4-bit models.
+We do not include the results of GPTQ3 with Llama-3-8B because we observe severe perplexity degradation with the latest \texttt{GPTQModel} package.
+
+\paragraph{AWQ.} We follow the original implementation\footnote{\url{https://github.com/mit-han-lab/llm-awq}} and use the released model checkpoints when available.
+The calibration set consists of samples from the Pile \cite{gao2020pile}.
+The quantization group size is 128 for both 3- and 4-bit models.
+Note that because AWQ applies scaling transformation, in our patching experiments \cref{sec:patch}, we also apply the same scaling factors on the \emph{full-precision} models, which does not change their outputs but aligns their activations with the AWQ-quantized models.
+
+\paragraph{NF.} We use the official packages: \texttt{bitsandbytes}\footnote{\url{https://pypi.org/project/bitsandbytes}} for 4-bit models and \texttt{flute}\footnote{\url{https://github.com/HanGuo97/flute}} for 3-bit model.
+The quantization group size is 64 for both 3- and 4-bit models.
+We do not have the results of NF3 on Llama-3-70B due to kernel incompatibility.
+
+\paragraph{EQAT.} EQAT train on thousands of samples from RedPajama \cite{together2023redpajama}. We use the officially released 3-bit model checkpoints,\footnote{\url{https://github.com/OpenGVLab/EfficientQAT}} which only cover the Llama3 models.
+The quantization group size is 128.
+\paragraph{Perplexity.} We report the perplexity of different 3- and 4-bit quantization methods in Table~\ref{table:app_ppl_llama3-8}.
+We follow the standard implementation of WikiText perplexity that sets the sequence length to 2048. The sequence length of FineWeb is 512.
+
+\input{latex/Tables/app_ppl_llama3-8}
+\section{Details of the Large-Error Set}
+\label{sec:app_dlarge}
+To ensure the diversity of $\LargeD$ examples, we apply aggressive data deduplication based on Jaccard similarity \cite{jaccard1912distribution}, filtering out examples with 5-gram Jaccard similarity $> 0.1$.
+We create a separate $\LargeD$ for each quantization method and observe similar findings across them.
+Besides, the $\LargeD$ sets of different methods under the same LLMs often have overlapping examples, with the average Jaccard similarity $\frac{|A \cap B|}{|A \cup B|} = 0.30, 0.49, 0.66, 0.66$ on Qwen2.5-7B, Meta-Llama-3-8B, Mistral-12B, and Meta-Llama-3-70B, respectively.
+Therefore, in the main content, we always use the one derived from AWQ3 as $\LargeD$ for simplicity.
+
+\section{Correlations Between Residual Magnitudes and Quantization Errors}
+\label{sec:app_corr_res_err}
+We present the correlations between the quantization errors $\EDs(\Ds ; \QLLM)$ and the residual magnitudes $\Norm (\Ds; \LLM; l)$ across layers of Qwen2.5-7B, Llama3-8B, Mistral-12B, and Llama3-70B in Fig.~\ref{fig:app-norm-Qwen2.5-7b}, \ref{fig:app-norm-llama3-8b}, \ref{fig:app-norm-mistral-12b}, \ref{fig:app-norm-llama3-70b}, respectively.
+We find that different models and methods all show that the correlations become increasingly negative in deeper layers.
+
+\section{RMSNorm and Outliers}
+\label{sec:app_rms_outlier}
+First, we select the top-5 outlier dimensions in $\Simple$, namely, the five ``most-activated’’ dimensions in $\Simple$ that has the highest average absolute activation over the 10k FineWeb dataset.
+Next, we rank the entries in RMSNorm weights $\gamma$ by their absolute values.
+We compare the median of  $\gamma$ with those weights corresponding to the top-5 outlier dimensions. 
+Table~\ref{table:app_gamma_stats} shows that in the upper half layers of Llama3-70B, all outlier dimensions have much smaller weights than the median.
+On the other hand, in Mistral-12B (Table~\ref{table:app_gamma_stats_mistral}), the top-1 outliers have small weights (rank 1 or 2) across layers, but other outlier dimensions sometimes have much larger weights (with rank $>5000$) than the median.
+These results show that RMSNorm weights suppress the largest outlier dimensions but sometimes also promote other outlier dimensions.
+In Fig.~\ref{fig:app-kappa} and Fig.~\ref{fig:app-kappa-af}, we show the kurtosis values before and after RMSNorm, respectively.
+Comparing the scale of the kurtosis values (y-axis) of the two figures, we find that the scale after RMSNorm is much smaller, implying that RMSNorm in the upper layers suppresses outliers overall.
+
+Similar to \citet{wei2022outlier}, we find that the LayerNorm parameters modulate activation outliers; however, we observe mostly opposite effects, likely due to the different architectural designs (pre-LN vs. post-LN \citealp{xiong2020layer}).
+
+\input{latex/Tables/corr_app}
+\section{More Early Exiting Results}
+\label{sec:app_ee}
+We apply early exiting on $\MLP$ and $\Simple$, the hidden states after the residual operations (see Eq.~\ref{eq:residual_mlp}), across layers.
+Figure \ref{fig:app-ee-qwen}, \ref{fig:app-ee-llama3-8b}, \ref{fig:app-ee-mistral}, and ~\ref{fig:app-ee-llama3-70b} shows the results on Qwen2.5-7B, Llama3-8B, Mistral-12B, and Llama3-70B, respectively, where we use AWQ3 to produce the quantized models.
+All the LLMs show that the NLLs of $\LargeD$ (purple) decrease dramatically in the later layers, suggesting that $\LargeD$ relies more on the late layers to decode the representations than $\Ctrl$ (green).
+
+\input{latex/Figures/app-kappa}
+\input{latex/Figures/app-kappa-af-ln}
+\input{latex/Figures/app-corr-norms-Qwen2.5-7B}
+\input{latex/Figures/app-corr-norms-Meta-Llama-3-8B}
+\input{latex/Figures/app-corr-norms-Mistral-Nemo-Base-2407}
+\input{latex/Figures/app-corr-norms-Meta-Llama-3-70B}
+
+\input{latex/Figures/app-ee-Qwen2.5-7B}
+\input{latex/Figures/app-ee-Meta-Llama-3-8B}
+\input{latex/Figures/app-ee-Mistral-Nemo-Base-2407}
+\input{latex/Figures/app-ee-Meta-Llama-3-70B}
+\input{latex/Figures/app-rare}
+\input{latex/Figures/app-popqa-delta}
+\input{latex/Figures/app-popqa-abs}
+\input{latex/Figures/app-popqa-data}
+
+\section{Full Results on PopQA}
+\label{sec:app_popqa}
+Fig.~\ref{fig:app-popqa-delta} and \ref{fig:app-popqa-abs} show the accuracy degradation and absolute accuracy values of different models, respectively.
+Fig.~\ref{fig:app-popqa-data} shows the popularity histogram.
+
+\input{latex/Tables/app_gamma_stats}
+\input{latex/Tables/app_gamma_stats_mistral}

@@ -1,0 +1,25 @@
+\begin{table}[t]
+    % \setstretch{0.7}
+    \setlength{\tabcolsep}{7pt}
+    \small
+    \centering
+    \renewcommand{\arraystretch}{1.2}
+    \caption{{\bf The statistics of (approximate) fraction ranks in percentage (\%)} of feature matrix $\X$ across all layers of LLaMA models. All feature matrices are approximately rank-deficient with a fraction rank less than 100\%. Some of them are highly low-rank with a fraction rank $\approx 1\%$.}
+    \begin{tabular}{l|ccccc}
+        \hline
+        Model & Min & Max & Mean & 25\% Percentile & 75\% Percentile \\
+        \hline
+        LLaMA1-7B & 0.2 & 99.07 & 70.41 & 65.09 & 81.80\\
+        % \addlinespace
+        LLaMA1-13B & 1.42 & 99.90 & 83.85 & 75.07 & 96.71\\
+        LLaMA1-30B & 0.73 & 99.85 & 84.40 & 79.76 & 99.46\\
+        LLaMA1-65B & 1.17 & 99.90 & 83.11 & 82.76 & 98.71\\
+        \hline
+        LLaMA2-7B & 0.1 & 99.95 & 76.83 & 67.71 &91.02 \\
+        LLaMA2-13B & 0.44 & 99.76 & 78.30 & 66.54 & 98.58 \\
+        LLaMA2-70B & 0.1 & 99.71 & 81.55 & 74.90 & 99.56\\     
+        \hline
+    \end{tabular}
+    \label{tab:low_rank}
+    \vspace{-1em}
+\end{table}

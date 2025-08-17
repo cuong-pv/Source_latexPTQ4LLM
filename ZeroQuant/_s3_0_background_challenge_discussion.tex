@@ -1,0 +1,75 @@
+\section{Background and Challenge}
+\label{sec:ptq_challenge}
+
+
+We give a brief overview of the transformer architecture and quantization background in~\appref{sec:background}. 
+Please refer to~\cite{vaswani2017attention} and~\cite{gholami2021survey} for more details about the transformer architecture and quantization.
+
+Post-training quantization (\ptq) exhibits great compression efficiency compared to quantization-aware training (\qat) since \ptq is usually applied to quantize the model without retraining. 
+A common strategy of \ptq is to feed the training data to the network and calibrate the scaling factor, $S$, using the running mean. 
+Please see~\appref{sec:ptq_calibrate} for more details.
+
+Some work has been done for \bertbase models~\cite{bondarenko2021understanding} with INT8 weight and mixed INT8/FP16 activation quantization. 
+However, there is no investigation for (1) even lower bit-precision \ptq on \bert models and (2) large-scale \gpt-style models. 
+Here, we briefly discuss the challenge of the application of \ptq on both \bert (in~\appref{sec:ptq_challenge_of_bert}) and \gpt-style models.
+
+% -----------------------------------------------------------------0
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.45\linewidth]{figures/gpt_activation_range_analysis.pdf}
+\includegraphics[width=0.45\linewidth]{figures/gpt_weight_range_analysis.pdf}
+\caption{
+The activation range (left) and row-wise weight range of the attention output matrix  (right) of different layers on the pretrained \gpttf. 
+See~\fref{fig:activation_weight_range} for the results of \bertbase.
+}
+\label{fig:activation_weight_range_gpt}
+\end{figure}
+% -----------------------------------------------------------------
+
+The results of \gpttf with \ptq are shown in~\tref{tab:gpt3_investigation}.
+As can be seen, the INT8 activation quantization (i.e., the row of W16A8) causes the primary accuracy loss. 
+Further pushing the weight to INT8 (i.e., the row of W8A8) does not change the accuracy of zero-shot evaluation tasks but leads the causal language modeling task (\wikitext) to worse perplexity score, 
+which demonstrates the sensitivity of generation tasks as compared to other zero-shot evaluation problems. 
+For W4/8A16, on some accuracy-based tasks, \gpttf still achieves reasonable performance like OpenBookQA but it loses accuracy on the majority of the rest tasks. 
+Particularly, for \wikitext, \gpttf with W4/8A16 cannot generate any meaningful text anymore. 
+Please also see~\appref{sec:ptq_challenge_of_bert} for the analysis for \bert.
+
+\begin{table}[t]
+\caption{
+Post training quantization results of \gpttf on 20 zero-shot evaluation datesets.
+Here WxAy means x-/y-bit for weight/activation.
+Particularly, for W4/8, we quantize the \mhsa's weight to INT8 and \ffc's weight to INT4.
+Please see~\tref{tab:gpt3_350_full_table} for the results of all 20 tasks.
+}\centering
+\label{tab:gpt3_investigation}
+\begin{adjustbox}{width=0.9\linewidth}
+\centering
+\begin{tabular}{lcccccccccccccc }
+\toprule
+Precision     & Lambada ($\uparrow$)    & PIQA ($\uparrow$) & OpenBookQA ($\uparrow$) & RTE ($\uparrow$) & ReCoRd ($\uparrow$) & Ave. 19 Tasks ($\uparrow$) & \wikitext ($\downarrow$) \\
+\midrule
+W16A16     & 49.3 & 66.3 & 29.4 & 53.8 & 75.1 & 38.9 & 21.5  \\
+W8A16      & 49.3 & 66.1 & 29.6 & 54.2 & 74.8 & 38.5 & 22.1  \\
+W16A8      & 44.7 & 64.8 & 28.2 & 52.7 & 69.2 & 37.8 & 24.6  \\
+W8A8       & 42.6 & 64.1 & 28.0 & 53.1 & 67.5 & 37.8 & 26.2  \\
+W4/8A16    & 0.00 & 51.4 & 30.2 & 52.7 & 16.1 & 28.9 & 1.76e5\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\noindent
+\textbf{Dynamic Activation Range}
+To investigate why INT8 activation leads to significant accuracy drop for both \bert and \gpt-style models, we plot the token-wise (i.e., the hidden state of each token) range of each activation for different transformer layers of \gpttf in~\fref{fig:activation_weight_range_gpt} (left).
+As can be seen, different tokens have dramatically different activation ranges. 
+For example, the maximum range of the last layer is around 35 but the minimum range is close to 8. This larger variance in the activation range makes it difficult to use a fixed quantization range (usually the maximum value) for all tokens to retain the prediction accuracy, because the limited representation power for small range tokens is going to hurt the accuracy performance. 
+
+\noindent
+\textbf{Different Ranges of Neurons in Weight Matrices}
+Similarly, we plot the row-wise (i.e., the output dimension) weight range of the attention output matrix ($\mW_{o}$) of \gpttf in~\fref{fig:activation_weight_range_gpt} (right). 
+There is a 10x difference between the largest magnitudes of different rows and this leads to the worse generation performance of the INT8 weight \ptq. 
+This also makes it very challenging when INT4 quantization is applied as the INT4 only has 16 numbers and a 10x smaller range leads to 2 (or 3) numbers for the representations of those smaller-range rows. 
+
+
+This analysis results also indicate why more expensive hidden-states knowledge distillation~\cite{bai2020binarybert,li2016ternary} is used for ultra-low precision quantization to close the accuracy gap. 
+However, as the training cost of knowledge distillation for large-scale models is too high, a lightweight and efficient method is desirable for \ptq. 

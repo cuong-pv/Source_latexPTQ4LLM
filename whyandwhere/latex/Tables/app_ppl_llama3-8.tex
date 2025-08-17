@@ -1,0 +1,53 @@
+\begin{table}[!t]
+%\vskip 0.15in
+\begin{center}
+%\begin{small}
+%\begin{sc}
+\begin{tabular}{llcc}
+\toprule
+Model & Method  &    Fineweb   & Wiki \\
+\midrule
+Qwen2.5-7B 
+& 16 bits    &   11.06  &  6.85 \\
+& AWQ4       &   11.35  &  7.09 \\ 
+& NF4        &   11.37  &  7.10 \\
+& GPTQ4      &   11.33  &  7.16 \\
+& AWQ3       &   12.77  &  8.20 \\
+& NF3        &   13.47  &  8.51 \\
+& GPTQ3      &   12.26  &  8.11 \\
+\midrule
+Llama3-8B 
+& 16 bits    &   9.57  &  6.14 \\
+& AWQ4       &   10.13  &  6.56 \\
+& NF4        &   10.11  &  6.56 \\
+& GPTQ4      &   10.12  &  6.86 \\
+& AWQ3       &   12.13  &  8.19 \\
+& NF3        &   12.45  &  8.44 \\
+& EQAT3      &   10.77  &  7.10 \\
+\midrule
+Mistral-12B 
+& 16 bits      &      8.67   & 5.75 \\
+& AWQ4         & 9.09  &  6.01 \\
+& NF4          &  9.13 &   6.06 \\
+& GPTQ4        &  9.02 &   6.04 \\
+& AWQ3         & 10.32 &   7.03 \\
+& NF3          & 12.48 &   8.75 \\
+& GPTQ3        & 10.44 &   7.20 \\
+\midrule
+Llama3-70B 
+& 16 bits       & 7.15 &   2.86 \\
+& AWQ4          & 7.42  &  3.27 \\
+& NF4           & 7.88  &  3.22 \\
+& GPTQ4         & 7.52  &  3.58 \\
+& GPTQ3         & 9.64  &  6.51 \\
+& AWQ3          & 8.40   &  4.74 \\
+
+\bottomrule
+\end{tabular}
+%\end{sc}
+%\end{small}
+\end{center}
+\caption{The perplexity of different quantization methods on the 10k FineWeb dataset and WikiText. Our FineWeb examples have shorter sequence lengths than WikiText (512 vs. 2048), leading to higher perplexity.}
+\label{table:app_ppl_llama3-8}
+%\vskip -0.1in
+\end{table}

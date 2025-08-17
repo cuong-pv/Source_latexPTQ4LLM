@@ -1,0 +1,22 @@
+\begin{table}[h]
+    \centering
+    \vspace{-2mm}
+    \caption{Effect of different optimizers on zero-shot$^9$ performance of LLaMA models under the W4A4KV4 configuration. LR1 and LR2 represent the learning rates for the scaling matrices and unitary orthogonal matrices.}
+    \vspace{-2mm}
+    \resizebox{0.8 \linewidth}{!}{
+    \begin{tabular}{lccccc}
+        \toprule
+        \textbf{Model} & \textbf{Optimizer Type} & \textbf{Best Steps} & \textbf{Best LR1} & \textbf{Best LR2} & \textbf{Zero-Shot$^9$ Score} \\
+        \midrule
+        \multirow{3}{*}{LLaMA-2-7B}   & Cayley SGD    & 150  & 1.50        & 0.20       & 63.11 \\
+                     & Riemann SGD   & 500  & 0.10        & 0.02      & 63.09 \\
+                     & Riemann Adam  & 150  & 0.02   & 1e-3  & \textbf{63.18} \\ \hline
+        \multirow{3}{*}{LLaMA-2-13B}  & Cayley SGD    & 200  & 1.50        & 0.2       & 64.77 \\
+                     & Riemann SGD   & 500  & 0.1        & 0.02      & 65.19 \\
+                     & Riemann Adam  & 150  & 0.02   & 0.002  & \textbf{65.41} \\
+        \bottomrule
+    \end{tabular}
+    }
+    \label{tab:optimizer_comparison}
+    \vspace{-2mm}
+\end{table}

@@ -1,0 +1,33 @@
+\begin{table*}[!t]
+%\vskip 0.15in
+\begin{center}
+\begin{small}
+%\begin{sc}
+\begin{tabular}{lc|c|c|cccc}
+\toprule
+Model & Method & 16-bit & 3-bit & Patch $\HDown$ & Patch $\HGate$ & Patch $\HUp$ & Patch $\HAttn$ \\
+\midrule
+Qwen2.5-7B 
+& AWQ3 & \multirow{2}{*}{$9.42$} & $12.26$ \scriptsize{(+$2.84$)} & $9.73$ \scriptsize{(+$0.31$)} & $10.20$ \scriptsize{(+$0.78$)} & $12.64$ \scriptsize{(+$3.22$)} & $11.12$ \scriptsize{(+$1.70$)} \\
+& NF3 &  & $12.53$ \scriptsize{(+$3.11$)} & $9.66$ \scriptsize{(+$0.24$)} & $10.61$ \scriptsize{(+$1.19$)} & $12.97$ \scriptsize{(+$3.55$)} & $11.35$ \scriptsize{(+$1.93$)} \\
+
+\midrule 
+Llama3-8B 
+& AWQ3 & \multirow{2}{*}{$5.62$} & $10.68$ \scriptsize{(+$5.06$)} & $5.95$ \scriptsize{(+$0.33$)} & $6.42$ \scriptsize{(+$0.80$)} & \phantom{1}$9.97$ \scriptsize{(+$4.35$)} & $9.27$ \scriptsize{(+$3.65$)} \\
+& NF3 &  & $11.02$ \scriptsize{(+$5.40$)} & $5.92$ \scriptsize{(+$0.30$)} & $6.43$ \scriptsize{(+$0.81$)} & $10.48$ \scriptsize{(+$4.86$)} & $9.49$ \scriptsize{(+$3.87$)} \\
+\midrule
+Mistral-12B 
+& AWQ3 & \multirow{2}{*}{$5.60$} & \phantom{1} $8.67$ \scriptsize{(+$3.07$)} & $6.05$ \scriptsize{(+$0.45$)} & $6.13$ \scriptsize{(+$0.53$)} & $12.49$ \scriptsize{(+$6.89$)} & $7.61$ \scriptsize{(+$2.01$)} \\
+& NF3 &  & $10.14$ \scriptsize{(+$4.54$)} & $5.92$ \scriptsize{(+$0.32$)} & $7.12$ \scriptsize{(+$1.52$)} & $13.75$ \scriptsize{(+$8.15$)} & $8.71$ \scriptsize{(+$3.11$)} \\
+\midrule
+Llama3-70B & AWQ3 & $2.66$ & \phantom{1}$5.25$ \scriptsize{(+$2.59$)} & $2.73$ \scriptsize{(+$0.07$)} & $2.94$ \scriptsize{(+$0.28$)} & $3.24$ \scriptsize{(+$0.58$)} & $4.73$ \scriptsize{(+$2.07$)} \\
+
+\bottomrule
+\end{tabular}
+%\end{sc}
+\end{small}
+\caption{The perplexity ($\downarrow$) on $\LargeD$ before/after patching activations from 16-bit full-precision models into 3-bit models, quantized with AWQ3 and NF3 methods, respectively. Both patching the entire MLP outputs ($\HDown$) and patching only the MLP gate outputs ($\HGate$) can substantially close the gap between the 3-bit and 16-bit models.}
+\label{table:patch}
+\end{center}
+%\vskip -0.1in
+\end{table*}

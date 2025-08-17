@@ -1,0 +1,61 @@
+% Please add the following required packages to your document preamble:
+% \usepackage{booktabs}
+% \usepackage[table,xcdraw]{xcolor}
+% Beamer presentation requires \usepackage{colortbl} instead of \usepackage[table,xcdraw]{xcolor}
+\begin{table}[H]
+\caption{Ablation on lattice codebooks and fine-tuning. \qss no FT and $E_8$ uses the RHT to perform incoherence processing but does not use lattice codebooks or fine-tuning. \qss No FT uses lattice codebooks but not fine-tuning. \qss uses lattice codebooks and performs fine-tuning.}
+\centering
+\sc
+\begin{tabular}{@{}cccccccc@{}}
+\toprule
+Model & Method             & Bits & \begin{tabular}[c]{@{}c@{}}ArcC\\ (acc\_norm)\end{tabular} & \begin{tabular}[c]{@{}c@{}}ArcE\\ (acc\_norm)\end{tabular} & \begin{tabular}[c]{@{}c@{}}BoolQ \\ (acc)\end{tabular} & \begin{tabular}[c]{@{}c@{}}PiQA \\ (acc\_norm)\end{tabular} & \begin{tabular}[c]{@{}c@{}}Wino \\ (acc)\end{tabular} \\ \midrule
+2-70  & Native             & 16   & 48.0                                                       & 59.7                                                       & 76.6                                                   & 80.9                                                        & 76.8                                                  \\
+\rowcolor[HTML]{D9D9D9} 
+2-70  & QuIP\# no FT \& no $E_8$ & 4    & \textbf{49.4}                                              & \textbf{60.1}                                              & 77.6                                                   & \textbf{80.7}                                               & 76.1                                                  \\
+\rowcolor[HTML]{D9D9D9} 
+2-70  & QuIP\# No FT       & 4    & 48.3                                                       & \textbf{60.1}                                              & \textbf{78.4}                                          & 80.6                                                        & 76.2                                                  \\
+\rowcolor[HTML]{D9D9D9} 
+2-70  & QuIP\#             & 4    & 48.3                                                       & 59.4                                                       & 77.4                                                   & \textbf{80.7}                                               & \textbf{77.1}                                         \\
+2-70  & QuIP\# no FT \& no $E_8$ & 3    & 47.4                                                       & 59.1                                                       & 75.8                                                   & \textbf{80.9}                                               & \textbf{77.5}                                         \\
+2-70  & QuIP\# No FT       & 3    & 47.9                                                       & \textbf{59.9}                                              & \textbf{78.8}                                          & 79.9                                                        & 77.0                                                  \\
+2-70  & QuIP\#             & 3    & \textbf{48.4}                                              & 59.5                                                       & 74.8                                                   & 80.3                                                        & 76.4                                                  \\
+\rowcolor[HTML]{D9D9D9} 
+2-70  & QuIP\# no FT \& no $E_8$ & 2    & 43.5                                                       & 56.2                                                       & 75.1                                                   & 78.1                                                        & \textbf{76.0}                                         \\
+\rowcolor[HTML]{D9D9D9} 
+2-70  & QuIP\# No FT       & 2    & 47.2                                                       & \textbf{59.5}                                              & 79.1                                                   & 78.6                                                        & 74.2                                                  \\
+\rowcolor[HTML]{D9D9D9} 
+2-70  & QuIP\#             & 2    & \textbf{47.7}                                              & 59.1                                                       & \textbf{80.3}                                          & \textbf{79.4}                                               & 75.9                                                  \\
+2-13  & Native             & 16   & 44.3                                                       & 58.0                                                       & 69.0                                                   & 79.0                                                        & 69.9                                                  \\
+\rowcolor[HTML]{D9D9D9} 
+2-13  & QuIP\# no FT \& no $E_8$ & 4    & 43.7                                                       & \textbf{58.6}                                              & \textbf{70.1}                                          & 78.7                                                        & 69.6                                                  \\
+\rowcolor[HTML]{D9D9D9} 
+2-13  & QuIP\# No FT       & 4    & 42.9                                                       & 56.4                                                       & 67.8                                                   & \textbf{78.9}                                               & \textbf{69.9}                                         \\
+\rowcolor[HTML]{D9D9D9} 
+2-13  & QuIP\#             & 4    & \textbf{44.2}                                              & 57.7                                                       & 69.7                                                   & \textbf{78.9}                                               & \textbf{69.9}                                         \\
+2-13  & QuIP\# no FT \& no $E_8$ & 3    & 42.1                                                       & 55.2                                                       & 70.0                                                   & 77.8                                                        & \textbf{69.5}                                         \\
+2-13  & QuIP\# No FT       & 3    & 41.9                                                       & \textbf{57.7}                                              & \textbf{73.3}                                          & 78.1                                                        & 68.0                                                  \\
+2-13  & QuIP\#             & 3    & \textbf{43.3}                                              & \textbf{57.7}                                              & 69.8                                                   & \textbf{78.4}                                               & 69.1                                                  \\
+\rowcolor[HTML]{D9D9D9} 
+2-13  & QuIP\# no FT \& no $E_8$ & 2    & 36.3                                                       & 50.8                                                       & 67.4                                                   & 73.4                                                        & 63.1                                                  \\
+\rowcolor[HTML]{D9D9D9} 
+2-13  & QuIP\# No FT       & 2    & 37.1                                                       & 50.1                                                       & 66.5                                                   & 75.7                                                        & 63.6                                                  \\
+\rowcolor[HTML]{D9D9D9} 
+2-13  & QuIP\#             & 2    & \textbf{41.3}                                              & \textbf{55.1}                                              & \textbf{68.3}                                          & \textbf{77.4}                                               & \textbf{67.7}                                         \\
+2-7   & Native             & 16   & 40.6                                                       & 53.5                                                       & 71.0                                                   & 76.9                                                        & 67.0                                                  \\
+\rowcolor[HTML]{D9D9D9} 
+2-7   & QuIP\# no FT \& no $E_8$ & 4    & 39.5                                                       & 51.9                                                       & 71.3                                                   & 76.6                                                        & 67.3                                                  \\
+\rowcolor[HTML]{D9D9D9} 
+2-7   & QuIP\# No FT       & 4    & \textbf{40.4}                                              & \textbf{53.7}                                              & 68.5                                                   & \textbf{77.2}                                               & 67.5                                                  \\
+\rowcolor[HTML]{D9D9D9} 
+2-7   & QuIP\#             & 4    & 40.1                                                       & 53.4                                                       & \textbf{69.9}                                          & 76.5                                                        & \textbf{67.6}                                         \\
+2-7   & QuIP\# no FT \& no $E_8$ & 3    & 38.1                                                       & 52.6                                                       & 65.2                                                   & 76.1                                                        & 65.1                                                  \\
+2-7   & QuIP\# No FT       & 3    & 37.7                                                       & 53.1                                                       & \textbf{70.6}                                          & \textbf{76.7}                                               & \textbf{67.6}                                         \\
+2-7   & QuIP\#             & 3    & \textbf{39.4}                                              & \textbf{53.8}                                              & 69.7                                                   & 76.1                                                        & 66.5                                                  \\
+\rowcolor[HTML]{D9D9D9} 
+2-7   & QuIP\# no FT \& no $E_8$ & 2    & 29.2                                                       & 42.5                                                       & 63.3                                                   & 68.0                                                        & 59.0                                                  \\
+\rowcolor[HTML]{D9D9D9} 
+2-7   & QuIP\# No FT       & 2    & 32.5                                                       & 42.8                                                       & 62.3                                                   & 71.2                                                        & 62.4                                                  \\
+\rowcolor[HTML]{D9D9D9} 
+2-7   & QuIP\#             & 2    & \textbf{36.1}                                              & \textbf{50.5}                                              & \textbf{68.3}                                          & \textbf{74.9}                                               & \textbf{64.9}                                         \\ \bottomrule
+\end{tabular}
+\end{table}

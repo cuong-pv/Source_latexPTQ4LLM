@@ -1,0 +1,541 @@
+\documentclass{article}
+
+
+% if you need to pass options to natbib, use, e.g.:
+\PassOptionsToPackage{numbers, compress}{natbib}
+% before loading neurips_2025
+
+
+% ready for submission
+% \usepackage{neurips_2025}
+% \usepackage{selectp}
+% \outputonly{10-999}
+
+% to compile a preprint version, e.g., for submission to arXiv, add add the
+% [preprint] option:
+\usepackage[preprint]{neurips_2025}
+
+
+% to compile a camera-ready version, add the [final] option, e.g.:
+%     \usepackage[final]{neurips_2025}
+
+
+% to avoid loading the natbib package, add option nonatbib:
+%    \usepackage[nonatbib]{neurips_2025}
+
+
+\usepackage[utf8]{inputenc} % allow utf-8 input
+\usepackage[T1]{fontenc}    % use 8-bit T1 fonts
+\usepackage{hyperref}       % hyperlinks
+\usepackage{url}            % simple URL typesetting
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{amsfonts}       % blackboard math symbols
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+\usepackage[table]{xcolor}         % colors
+
+
+
+%%% self-defined
+
+% For theorems and such
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{xspace}
+\usepackage{tabularx}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{multirow}
+\usepackage{soul}
+\usepackage{bm}
+% for nicer enumerations with references
+\usepackage{enumitem}
+\usepackage{subcaption}
+% \usepackage{caption}
+
+% ## Figure and table side-by-side
+\usepackage{floatrow}
+\usepackage{caption}
+\newfloatcommand{capbtabbox}{table}[][\FBwidth]
+\DeclareCaptionLabelFormat{andfigure}{#1~#2~\&~\figurename~\thefigure}
+% \floatsetup{capposition=top}
+% \captionsetup[table]{position=top}
+% \captionsetup[figure]{position=top}
+% \floatsetup[figure]{capposition=top}
+\floatsetup[table]{capposition=top}
+
+% theorems etc
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% table styles
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+
+% commands
+\newcommand{\todo}[1]{\emph{\textcolor{red}{TODO: #1}}}
+\newcommand{\expected}[1]{\emph{\textcolor{green}{Expected: #1}}}
+\newcommand{\addon}[1]{\emph{\textcolor{blue}{If time: #1}}}
+\newcommand{\parag}[1]{\textbf{#1}}
+
+% abbreviations
+\newcommand{\NAME}{FPTQuant\xspace}
+\newcommand{\bigO}{\mathcal{O}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\NN}{\mathbb{N}}
+
+% \newcommand{\diag}{\text{diag}}
+% \newcommand{\RMSNorm}{\text{RMSNorm}}
+% \newcommand{\softmax}{\text{softmax}}
+\newcommand{\p}[1]{\left(#1\right)}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\RMSNorm}{RMSNorm}
+\DeclareMathOperator{\softmax}{diag}
+
+\newcommand{\bx}{\mathbf{x}}
+\newcommand{\by}{\mathbf{y}}
+\newcommand{\bs}{\mathbf{s}}
+\newcommand{\bq}{\mathbf{q}}
+\newcommand{\bk}{\mathbf{k}}
+\newcommand{\bv}{\mathbf{v}}
+\newcommand{\T}{^\intercal}
+\newcommand{\tA}{\bm{\mathrm{A}}}
+\newcommand{\tB}{\bm{\mathrm{B}}}
+\newcommand{\tM}{\bm{\mathrm{M}}}
+\newcommand{\tR}{\bm{\mathrm{R}}}
+\newcommand{\tS}{\bm{\mathrm{S}}}
+\newcommand{\tT}{\bm{\mathrm{T}}}
+\newcommand{\tW}{\bm{\mathrm{W}}}
+
+
+\newcommand{\tX}{\bm{\mathrm{X}}}
+\newcommand{\tY}{\bm{\mathrm{Y}}}
+\newcommand{\tZ}{\bm{\mathrm{Z}}}
+
+\newcommand{\sign}{\text{sign}}
+\newcommand{\XOR}{\text{XOR}}
+
+% # quantizers
+\newcommand{\q}[1]{{\small \textsf{#1}}}
+\definecolor{darkred}{HTML}{C00000}
+% \newcommand{\q}[1]{{\small \texttt{#1}}}
+
+
+%%% content
+
+\title{FPTQuant: Function-Preserving Transforms\\for LLM Quantization}
+
+
+% The \author macro works with any number of authors. There are two commands
+% used to separate the names and addresses of multiple authors: \And and \AND.
+%
+% Using \And between authors leaves it to LaTeX to determine where to break the
+% lines. Using \AND forces a line break at that point. So, if LaTeX puts 3 of 4
+% authors names on the first line, and the last on the second line, try using
+% \AND instead of \And before the third author name.
+
+
+\author{%
+  Boris van Breugel, Yelysei Bondarenko, Paul Whatmough,  Markus Nagel\\
+  Qualcomm AI Research\thanks{Qualcomm AI Research is an initiative of Qualcomm Technologies, Inc.}\\
+  Amsterdam, Netherlands\\
+  \texttt{\{bvanbreu,ybond,pwhatmou,markusn\}@qti.qualcomm.com} \\
+  % examples of more authors
+  % \And
+  % Yelysei Bondarenko \\
+  % \And
+  % Paul Whatmough \\
+  % \And
+  % Markus Nagel \\
+}
+
+
+\begin{document}
+
+
+\maketitle
+
+
+\begin{abstract}
+Large language models (LLMs) require substantial compute, and thus energy, at inference time. 
+While quantizing weights and activations is effective at improving efficiency, naive quantization of LLMs can significantly degrade performance due to large magnitude outliers.
+This paper describes \NAME, which introduces four novel, lightweight, and expressive function-preserving transforms (FPTs) to facilitate quantization of transformers: (1) a mergeable pre-RoPE transform for queries and keys, (2) a mergeable transform for values, (3) a mergeable scaling transform within the MLP block, and (4) a cheap, dynamic scaling transform. 
+By leveraging the equivariances and independencies inherent to canonical transformer operation, we designed these FPTs to maintain the model’s function while shaping the intermediate activation distributions to be more quantization friendly. \NAME requires no custom kernels and adds virtually no overhead during inference. The FPTs are trained both locally to reduce outliers, and end-to-end such that the outputs of the quantized and full-precision models match. 
+% Empirically, \NAME provides speed-ups of 15-29\% over the best performing prior work, and matches the accuracy across different LLMs, downstream tasks, and most quantization configurations.
+%
+\NAME enables static INT4 quantization with minimal overhead and shows SOTA speed-up of up to $3.9\times$ over FP.
+Empirically, \NAME has an excellent accuracy-speed trade-off -- it is performing on par or exceeding most prior work and only shows slightly lower accuracy compared to a method that is up to 29\% slower.
+
+
+\end{abstract}
+
+\section{Introduction}
+\paragraph{Motivation.} Inference on large language models (LLMs) incurs a significant compute toll for every token generated, which ultimately costs money and consumes environmental resources. 
+These costs limit the proliferation of LLM use cases, especially on resource constrained edge devices.
+%(e.g. edge compute), 
+They're also a significant barrier to furthering AI research and democratization.
+%, due to the cost and environmental impact concerns.
+%and cause the rise of AI to be a major environmental concern. 
+Therefore, improving LLM inference efficiency is a critical goal. 
+Of all the numerous LLM efficiency techniques proposed to date, quantization is by far the most successful; significantly reducing the inference cost by reducing the data bit width across the model.
+%of the data on which we compute and store.
+However, compared to previous generations of neural networks, such as CNNs, the transformer architecture used in LLMs is significantly more challenging to quantize.
+
+\paragraph{Transforms for aggressive quantization.} Outliers in transformer weights, activations, and key-value data are a key limitation on quantization~\citep{bondarenko_understanding_2021,kovaleva_bert_2021,dettmers_gpt3_int8_2022,bondarenko_quantizable_2023,sun_massive_2024}.
+The fundamental issue is that quantizing outliers to a regular grid leads to 
+%Quantization requires choosing a grid, but when there are outliers we need to make 
+an unfortunate range-precision trade-off.
+%choice of two range-precision trade-offs: 
+We can either (1) capture the outliers by increasing the range, but lose valuable precision at the highest distribution density around zero, or (2) retain precision, but have to clip the outliers.
+Both options unfortunately impact model performance.
+Prior work has explored operations, such as scalings or rotations, that can be added or applied to pretrained networks to smooth outliers without altering the overall model behaviour \emph{in the absence of quantization}.
+%there had not been any quantization}. 
+For example, \citet{xiao_smoothquant_2024} take a single linear layer, $\tW$, with input, $\tX$, and apply a per-channel scaling $\tT=\diag(\bs)$ to $X$ before quantizing, to reduce outliers, applying the inverse scales to the linear weights.
+Without quantizers, $(\tX \tT)(\tT^{-1}\tW)=\tX \tW$, but with quantizers $Q$, $Q(\tX \tT)Q(\tT^{-1}\tW)\neq Q(\tX)Q(\tW)$.
+We refer to such operations as \emph{function-preserving transforms (FPTs)}, for which we desire the following properties:
+
+\begin{enumerate}[label=P\arabic*,itemsep=0cm]
+    \item \label{des:identity}\textbf{Function-preservation.} Without any quantization, inserting transform pairs should not change the output (up to computational errors). In practice, this means each FPT typically has an inverse operation.
+    % \item \label{des:expressivity}\textbf{Continuity and more degrees of freedom.} Transforms with continuous parametrization can be optimized directly, e.g., using gradient descent. More degrees of freedom provide more flexibility for reducing the quantization error.
+    \item \label{des:expressivity}\textbf{Expressivity.} Transforms with a continuous parametrization and more degrees of freedom are desirable. Continuity means transforms can be optimized directly, e.g. using gradient descent. Extra degrees of freedom offer more flexibility for reducing the quantization error.
+    \item \label{des:cost}\textbf{Compute overhead.}
+    %Mergeability or negligible inference cost.
+    Depending on the FPT type and location, it may be possible to merge (or `fuse') it into an existing operation in a pretrained model.
+    %Transformations can be mergeable or non-mergeable, depending on the transform type and location. Mergeable transformations allow weights to be integrated into pretrained models, while 
+    Non-mergeable FPTs 
+    %change the model class (e.g., require changes to model code or 
+    represent a new op in the computational graph, and incur additional overhead, as well as requiring software and/or hardware support.
+    %inference costs. 
+    %Non-mergeable transformations, such as Hadamard or Kronecker transforms, also require software and/or hardware support.
+    %, which can increase implementation cost.
+\end{enumerate}
+
+
+
+
+
+\paragraph{Contributions.}
+Our contributions are threefold:
+\begin{enumerate}
+    \item We introduce \NAME: Function-Preserving Transforms for Quantization (Figure \ref{fig:method}). \NAME includes four novel FPTs that are designed to be both expressive and cheap.
+    \item We show \NAME enables static INT4 quantization with minimal overhead. This provides a SOTA speed-up of up to $3.9\times$ over FP.
+    % \item We show \NAME has an excellent accuracy-cost trade-off---often performing on par or exceeding prior work, even prior works that are up to 27\% slower.
+    \item We show \NAME has an excellent accuracy-speed trade-off -- it is performing on par or exceeding most prior work and only shows slightly lower accuracy compared to a method that is up to 29\% slower.
+\end{enumerate}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=1\linewidth]{figures/method_figure.png}
+    \caption{\textbf{\NAME}. \NAME consists of 6 transform types. $(\tT_k,\bar{\tT}_k)$ is a scale-and-rotate transform merged into the query and key weights; $(\tT_v,\bar{\tT}_v)$ consists of invertible matrices per head merged into value and output weights; $(\tT_u,\tT^{-1}_u)$ is a per-channel scaler merged into up and down projection weights; transforms $\{\tS_n\}_{n=1}^N$ ($N=2\times$number of transformer blocks for typical LLMs) are per-token scalers applied to the residual and within the attention and MLP blocks. The scales $\tS_n$ are computed by existing RMSNorms, and in practice means now the RMSNorm is also applied to the residual (versus the original network, see $\textcolor{darkred}{\bm{\times}}^*$). We also use partly online Hadamard transform $\tT_d$ \citep{ashkboos_quarot_2024} and mergeable rotation matrix $\tT_r$ \citep{liu_spinquant_2024}.}
+    \label{fig:method}
+\end{figure}
+
+
+
+% =============================================================================
+%%%% Alternative start without background section
+\section{Related work}
+% \label{sec:related_work_transforms}
+% // - PTQ vs QAT
+% // - LLM specific quant --> often weights only for footprint compression
+
+% -----------------------------------------------------------------------------
+
+% ## General quantization
+\paragraph{Quantization}
+% // quantization
+Neural network quantization has been demonstrated as an effective technique for reducing the model size and improving computational efficiency~\citep{krishnamoorthi2018quantizing,nagel_white_2021}.
+% 
+% // PTQ & QAT
+Quantization methods can generally be categorized into post-training quantization (PTQ) and quantization-aware training (QAT) families.
+% 
+% // PTQ
+PTQ algorithms take a pretrained high precision network and convert it directly into a fixed-point network without the need for the original training pipeline~\citep{banner2018post,cai2020zeroq,choukroun2019low,hubara2020improving,meller2019same,zhao2019improving, Nagel_2019_ICCV,nagel_up_2020,li2021brecq}. 
+% 
+These methods are data-free or only require a small calibration dataset, and are generally fast and easy to use.
+% 
+% // QAT
+Quantization-aware training (QAT) methods~\citep{gupta2015deep,jacob2018quantization,lsq,lsq+,nagel_oscillations_2022} simulate quantization during training, allowing the model to find more optimal solutions compared to PTQ.
+% 
+However, they generally require longer training times, increased memory usage, need for labeled data and hyperparameter tuning.
+
+
+% ## LLM quantization
+\paragraph{LLM quantization}
+% 
+% // QAT methods for LLM quant.
+% // QAT is generally quite expensive for LLMs
+The excessive training cost and memory usage of traditional QAT methods make them less suitable for quantizing modern LLMs.
+% 
+% A few works that apply QAT to LLMs often combine it with blockwise or other forms of parameter-efficient training.
+% A few works that apply QAT to LLMs include LLM-QAT~\citep{liu_llm-qat_2024}, BitDistiller~\citep{du2024bitdistiller}, Efficient QAT~\citep{chen2024efficientqat}, Q-LoRA~\citep{dettmers2024qlora}, QA-LoRA~\citep{xu2023qa}, and LR-QAT~\citep{bondarenko_low-rank_2024}.
+A few works focus on developing efficient variants of QAT for LLMs include~\citep{liu_llm-qat_2024,du2024bitdistiller,chen2024efficientqat,dettmers2024qlora,xu2023qa,bondarenko_low-rank_2024}. 
+Notably, ParetoQ~\citep{liu_paretoq_2025} is the only work we are aware of that scale QAT to billions of tokens.
+
+% 
+% An active area of research is focused on combining QAT with a form of parameter-efficient fine-tuning (PEFT), including PEQA~\citep{kim2024memory}, Q-LoRA~\citep{dettmers2024qlora}, QA-LoRA~\citep{xu2023qa}, and LR-QAT~\citep{bondarenko_low-rank_2024}.
+
+%
+% // PTQ
+% // challenges with outliers
+Post-training quantization of LLMs is a challenging task due to presence of strong numerical outliers in weights and activations~\citep{bondarenko_understanding_2021,kovaleva_bert_2021,dettmers_gpt3_int8_2022,bondarenko_quantizable_2023,sun_massive_2024}.
+% 
+Various strategies have been explored at tackling these difficulties. 
+% of LLM quantization.
+% Because of that, many PTQ methods focus primarily on weight quantization and memory size reduction.
+%
+These include employing second-order information to mitigate the quantization error~\citep{frantar_gptq_2022}; emphasizing the importance of so-called ``salient'' weights that correspond to high-magnitude activations~\citep{dettmers2023spqr,lin2023awq,lee2024owq};
+separating outliers and use mixed-precision~\citep{kim2023squeezellm,huang2024slim,egiazarian2024extreme}.
+% 
+Some of the other LLM PTQ methods include~\citep{jeon2023frustratingly,lee2023flexround,luo2023long,chee2024quip}.
+% 
+Note that many of these PTQ techniques focus primarily on weight quantization and memory size reduction.
+% =============================================================================
+
+%\subsection{Function-preserving transforms for LLM quantization} 
+% \section{Related work}
+\paragraph{Function-preserving transformations}
+\label{sec:related_work_transforms}
+\citet{Nagel_2019_ICCV} explored the idea of FPTs for CNN quantization, observing that ReLU and per-channel scaling commute, which allows scaling of weights across different layers. 
+% \todo{@Markus, you mentioned there may be more works that did this early on. Do you know any that did mixing of channels? If so, please let me know and I'll include those.MN: I am not aware of any early work on channel mixing. I think there were 1-2 other papers doing channel scaling similar to DFQ, but the channel mixing I know only from LLMs in the last 1-2 years.}
+In the context of LLMs, \citet{xiao_smoothquant_2024} observe that activation quantization is harder than weight quantization due to more outliers. They propose migrating problematic outliers from the activations to the weights, using an online per-channel scaling factor for activations going into linear layers. \citet{wei_outlier_2023} add a shift to the scaling, and use a grid search to find a scaler that minimizes the mean-squared error per linear layer. \citet{shao_omniquant_2024} extend this by including scaling vectors for queries and keys, and using gradient descent to minimize the error per transformer block. 
+
+\citet{chee2024quip} were the first to consider transforms that mix channels, albeit only for weight quantization, focusing on vector quantization \citep{tseng_quip_2024} in later work. QuaRot~\citep{ashkboos_quarot_2024} shows Hadamard transforms are effective at reducing outliers. SpinQuant~\citep{liu_spinquant_2024} shows that randomized Hadamard transforms yield very different results, highlighting that the problem width Hadamard is that it cannot be optimized. They extend QuaRot by adding two unconstrained rotation matrices, which are trained to minimize the standard causal LM loss. Critically, these rotation matrices are placed such that they can be merged with weights post-training, negating inference cost.
+\citet{lin_duquant_2024} use online rotations consisting of fixed channel permutations and block diagonal rotations.
+Recently, FlatQuant~\citep{sun_flatquant_2024} introduced matrix multiplications with a Kronecker product of two smaller matrices. This provides a transform that is both optimizable, and theoretically cheap to compute.
+In Appendix~\ref{app:transform_comparision} we summarize the associated costs for various transforms  and show an in-depth comparision of transforms used in prior work.
+% We review related works, see Tables \ref{tab:comparing_transforms} and \ref{tab:related_work} for transforms and existing works, respectively.
+
+\section{Method}
+
+\subsection{Transforms}
+\textbf{Equivariances and independencies in pretrained models should be maximally exploited.}
+%when designing transforms.}
+Where a candidate FPT is equivariant w.r.t. pretrained model operations, we have the freedom to choose whether to apply it before, or after said operation. 
+This can also influence whether the operation is mergeable. For example, \citet{ashkboos_slicegpt_2024} used the equivariance $\RMSNorm(\tX\tM)=\RMSNorm(\tX)\tM$ for orthogonal $\tM$, to apply a rotation matrix to the residual of LLMs, merging the transform and its inverse into the linear layers of each transformer block. This is a powerful transform, yet it incurs no compute overhead.
+Understanding equivariances and independencies in networks is thus essential for finding optimal trade-offs between expressivity (\ref{des:expressivity}) and inference cost \ref{des:cost}. In this section, we will discuss four equivariances, and how they offer four novel transforms.
+
+\subsubsection{Pre-RoPE transform (mergeable)}
+\label{sec:rope-transform}
+
+Reducing the bit width of KV cache and queries can significantly reduce memory footprint and computational cost of attention, especially with longer context windows. Unfortunately, we cannot naively merge transforms into the query and key projection weights, because modern LLMs use RoPE positional encodings \citep{su_roformer_2023} (see Appendix \ref{app:proof_prerope}). We introduce a pair of pre-RoPE transforms $(\tT_k$, $\bar{\tT}_k)$, where $\tT_k$ is applied to keys and $\bar{\tT}_k$ can be interpreted as an inverse of $\tT_k$, applied to the queries. The transforms consist of scaled $2\times2$ rotation matrices, and applying these to the query and key weights Pre-RoPE, the attention output remains unchanged. For simplicity we first assume a single attention head. Denoting $i,j\in\NN$ as the token indices and RoPE applied to queries and keys as function $f:\RR^d\times \NN\to\RR^d$ with $f(\bx,i)=\bx \tR^{d_{head}}_{\Theta,i}$ (see details Appendix \ref{app:proof_prerope}), the following holds:
+
+\begin{theorem} \label{theorem:prerope}
+    Let $N=d_{head}/2$, and $\tR_n\in O(2)$ and $s_n\in \RR$, for $n=1,...,N$. Define $\tT_k = \diag(\bs)\diag(\{\tR_n\}_{n=1}^N)$ and $\bar{T}_k=\diag(\bs^{-1})\diag(\{\tR_n\}_{n=1}^N)$. Given query and key weights $(\tW_q, \tW_k)\in\RR^{d_{in}\times d_{head}}$, define $\tilde{\tW}_q=\tW_q \bar{\tT}_k$ and $\tilde{\tW}_k=\tW_k \tT_k$. Now it holds:
+    $$
+    \langle f(\bx_i \tilde{\tW}_q,i),f(\bx_j \tilde{\tW}_k,j)\rangle=\langle f(\bx_i \tW_q,i),f(\bx_j \tW_k,j)\rangle
+    $$
+\end{theorem}
+
+\begin{proof}
+    See Appendix \ref{app:proof_prerope}
+\end{proof}
+
+In practice, for multi-head attention and grouped-query attention, we can choose an independent transform for each key head. Assuming there are $H$ key heads and $mH$ query heads for some $m,H\in \NN$ ($m=1$ for standard multihead attention), this means we have $H$ independent transforms as above. For the more typical grouped query-attention ($m>1$), each key head is attended to by multiple query heads, hence we need to repeat the corresponding $\tT_k$ transform across these heads. Generally, we can thus write:
+\begin{align} \label{eq:prerope_grouped_query}
+    \bs^{(h)}&\in \RR^d, \tR^{(h)}_n\in O(2),\quad \forall h,n \\
+    \tT^{(h)}_k &= \diag( \bs^{(h)})\diag(\{\tR_n^{(h)}\}_{n=1}^N), \\
+    \tT_k &= \diag(\{\tT_k^{(h)}\}_{h=1}^H)\\
+    \bar{\tT}_k &= \diag(\underbrace{\bar{\tT}^{(1)}_{k}, ...,\bar{\tT}^{(1)}_{k}}_{m\times},\bar{\tT}_k^{(2)},...,\bar{\tT}_k^{(H)}),
+\end{align}
+
+% \begin{remark}
+%     Note that other poplar positional embeddings are not a problem either. For older models with absolute embeddings added to the queries and keys, we can let $\bar{T}_k$ be any invertible matrix with $T_k=\bar{T}_k^{-1}$ and merge it into the embeddings and weights $W_q$ and $W_k$.
+% \end{remark}
+
+
+\subsubsection{Multihead value transform (mergeable)}
+Note that the attention probabilities are shape $(B,mH, l^1,l^2)$ and the values $(B, mH, l^2,d)$. The batched matmul (BMM) multiplies these per sample, head, and token, and sum this over $l^2$. Note $d$ plays no role in this BMM, consequently we are free to apply any invertible transform to the $d$ axis. Note that the different heads in the values are independent, hence we can apply a different transform to each attention head. Newer models use grouped-query attention, which requires a bit of bookkeeping: we need to repeat the inverses per key head, across the corresponding softmax heads. Assuming there are again $H$ value heads (repeated to $mH$ heads) and $mH$ query heads, we can choose any invertible $\tT_v^{(h)} \in \RR^{d\times d}$, and set:
+\begin{align}
+    \tT_v &= \diag(\{\tT_v^{(h)}\}_{h=1}^H), \\
+    \bar{\tT}_v &= \diag(\underbrace{(\tT_v^{(1)})^{-1}, ...,(\tT_v^{(1)})^{-1}}_{m\times},(\tT_v^{(2)})^{-1},...,(\tT_v^{(H)})^{-1}),
+\end{align}
+which are merged into respectively $\tW_v$ and $\tW_o$ weights.
+
+\subsubsection{Pseudodynamic residual scaling} \label{sec:dynamic_scaler}
+In modern transformer blocks, the residual remains unnormalized -- i.e. the LayerNorm or RMSNorm that we apply to the input of the attention and FFN blocks, is not applied to the residual. In practice this means each token of the residual can have a vastly different scale and is difficult to quantize. Even if we do not quantize the residual, this imply that changing the residual representations of tokens $i$ and $j$ may require vastly different scales of the output of the attention and FFN blocks if the norm of $i$'s residual different than that of $j$'s. This may for example explain why the output of the SwiGLU in the FFN (i.e. input of $\tW_d$) has serious outliers (see \citep{bondarenko_quantizable_2023} and Appendix \ref{app:quant_error}). 
+
+Quantization could thus be improved if only the residual was normalized. Fortunately, this can be achieved at virtually no cost, without changing the output of the pretrained network. Moreover, we can apply a similar scaler inside the transformer blocks.
+
+\paragraph{Step 1: move RMSNorm} Let us index all the blocks in the transformer with $n=1,...,N$, where we index the attention and MLP blocks separately (i.e. in typical LLM transformers, $i=1,..,2\times L$, where $L$ is the number transformer blocks). Let $\tX_n$ denote the residual that bypasses a block, $\tY_n$ the output of a block, and $\tZ_n=\tX_n+\tY_n$. Note, normally $\tX_{n+1}=\tZ_n$, and the final output of the transformer with $N\in\NN$ blocks is $\tZ_N$. We move the RMSNorm, such that it is applied to the residual too. Let us use $\tilde{\tX}_n$ to denote the new residuals. Moving the RMSNorm implies that the residuals are now scaled by a matrix $\tS_n=\mathbf{1}\oslash||\tX_n||_R$ of shape (batch, sequence length), where $\oslash$ denotes an element-wise division and $||\cdot||_R$ denotes the root-mean-square along the last dimension, $||\cdot||_R:\bx\mapsto \frac{1}{\sqrt{d}}||\bx||_2$. In other words, $\tilde{\tX}_n=\tS_n \odot \tX_n$, , with $\odot$ denoting the element-wise multiplication along the dimensions of $\tS_n$.
+
+\paragraph{Step 2: rescale outputs feeding back into residuals.} We do not want to change the overall output of the network. To ensure this, we need to make sure that anything that feeds back into the residual is rescaled to the new normalized representation. We rescale the outputs $\tY_n$ using the same scales, i.e. ensure:
+\begin{equation} \label{eq:y}
+\tilde{\tY}_n=\tS_n\odot \tY_n,
+\end{equation}
+which then gives $\tilde{\tZ}_n=\tilde{\tX}_n+\tilde{\tY}_n=\tS_n \odot \tZ_n$.
+
+Note that (i) matrix multiplication, (ii) linear layers without bias\footnote{We have not found any modern LLMs that use bias for the out and down projection layers.}, and (iii) BMM all commute with a scaler on the batch/sequence dimension. Consequently, we have a choice where we apply the scale, see Figure \ref{fig:method}. Importantly, this means we can apply the rescaling far into the attention and MLP blocks, which we find reduces quantization error within these blocks.
+
+\paragraph{Computing $\tS_n$.} Note that for $n>1$, $\tS_n=\textbf{1}\oslash||\tX_n||_R =\textbf{1}\oslash||\tZ_{n-1}||_R= \textbf{1}\oslash||\tilde{\tZ}_{n-1} \oslash \tS_{n-1}||_R=\tS_{n-1}\oslash||\tilde{\tZ}_{n-1}||_R$. The right-hand side means we can compute  $\tS_n$ based on $\tilde{\tZ}_{n-1}$, instead of needing to rescale the residual first back to $\tZ_{n-1}$ explicitly. We get the recursive relationship:
+\begin{align}
+    \tS_0&={\bf 1} \text{ and }\tilde{\tZ}_{0}=\tX_1 \\
+    \tS_n &= \tS_{n-1} \oslash||\tilde{\tZ}_{n-1}||_R  \qquad n=1,...,N
+\end{align}
+
+\paragraph{\st{Step 3: rescale transformer output.}} Note that $\tilde{\tZ}_N=\tS_n \odot \tZ_N$. To ensure we get the same output as the original network, we should divide the very last output by $\tS_n$. In practice we do not need to: the transformer is followed by the LM head, which starts with an RMSNorm and hence removes the norm automatically.
+
+
+\subsubsection{Scaler transform on up projection (mergeable)}
+Entry-wise multiplication is used when multiplying attention probabilities by values, and when multiplying gate and up projections. Unfortunately, the entry-wise product $\odot$ is not distributive under matrix multiplication: given most $\tA, \tB\in \mathbb{R}^{n\times d}$ and non-diagonal $\tM\in \mathbb{R}^{d\times d}$, $(\tA\tM\odot \tB\tM)\neq(\tA\odot \tB)\tM$. It does also not commute: $(\tA\odot \tB)\tM\neq \tA\odot (\tB\tM)$. The only exception\footnote{For example, for $n=1$, $d=2$ it is simple to show that only a diagonal $M$ commutes.} is $\tM$ being diagonal, for which commutation does hold. A diagonal $\tM$ is still useful for us: it can be used to apply a scaling transform to up projections, and merge the inverse into the down projection layer. Note that a scaling vector is also used in \citep{xiao_smoothquant_2024,shao_omniquant_2024, wei_outlier_2023}, however these works do not consider that scaling commutes with the entry-wise product, and instead apply a scale to all linear input activations online before quantizing.
+
+\subsubsection{Other transforms}
+In addition to these new transforms, \NAME uses a rotation matrix $\tT_r$ for rotating the residuals, since this is completely mergeable and \citet{liu_spinquant_2024} showed this is effective at reducing activation quantization error. Additionally, the notoriously bad quantization error of activations at the down projection input (see Appendix \ref{app:quant_error} and Table 3 in \citep{liu_spinquant_2024}) warrants an online transform here; we use a Hadamard transform like in \citep{ashkboos_quarot_2024, chee2024quip}, because it is relatively cheap (Table \ref{tab:comparing_transforms}). See Section \ref{app:ablation_learning} for ablations without these two transforms.
+A schematic illustration of all our transforms applied to a typical transformer block is shown in Figure~\ref{fig:method}.
+ 
+
+
+\subsection{Optimization}
+\subsubsection{Local optimization} \label{sec:local_optim}
+To reduce the worst outliers, we optimize all transforms first locally and independently. We minimize the $L_p$ norm of each transform's merged weights and use gradient descent. For example, for the rotation transform R1 \citep{liu_spinquant_2024}, we optimize:
+\begin{equation} \label{eq:local_optimization_r1}
+    \underset{\tT_r}{\min} \sum_{i=1}^{\#layers}\Big[\sum_{\tW\in \{\tW^i_q,\tW^i_k,\tW^i_v,\tW^i_{u},\tW^i_{g}\}}||\tT_r^{-1}\tW||_p + \sum_{\tW\in \{\tW^i_{o},\tW^i_{d},\tW^i_{g}\}}||\tW\tT_r||_p\Big],
+\end{equation}
+whilst for the PreRoPE transforms $\tT^i_q$ and $\tT^i_k$ of layer $i$ with shared parameters $\Phi$, we just minimize:
+\begin{equation*}
+    \underset{\Phi}{\min} ||\tW^i_q\tT^i_q||_p + ||\tW^i_k\tT^i_k||_p.
+\end{equation*}
+Since $\tT_r$ affects all linear layers, we optimize it first (Eq \ref{eq:local_optimization_r1}). Locally optimized transforms are merged into the weights, after which the next transform is optimized and so forth. We set $p=4$, following LR-QAT \citep{bondarenko_low-rank_2024} who showed $L_4$ is good for determining the quantization grid.
+
+\subsubsection{End-to-end optimization}
+We follow \citep{liu_llm-qat_2024} and use student-teacher training for reducing the quantization error further. We train the student (the quantized model with transforms) to approximate the teacher (the unquantized FP model), with Jensen-Shannon Divergence loss:
+\begin{equation}
+    \min_\Phi \mathbb{E}_X[JSD[f(\tX),f_{\Phi}(\tX)],
+\end{equation}
+where $f$ denotes the original model, $f_{\Phi}$ the quantized model, and $\Phi$ includes both the transformation and the quantization grid parameters. It is essential we include the latter---the grid cannot adapt to the transformed input otherwise.
+
+The end-to-end student-teacher approach deviates from SpinQuant~\citep{liu_spinquant_2024} and FlatQuant~\citep{sun_flatquant_2024}. SpinQuant uses the LLM's original next-token prediction loss. Compared to next-token prediction, student-teacher training: 1) provides more signal (i.e., for each data point and sequence element, a full vector of probabilities, vs. a single label), and in turn this 2) decreases overfitting. This is an important reason to avoid next-token prediction loss: although we are working with transforms that in the absence of quantization do not change the model output, the combination of the large number of parameters $|\Phi|$ and the quantization non-linearities (i.e. rounding), actually provide the transformed and quantized model with enough capacity to overfit. FlatQuant optimizes the mean squared error (MSE) per transformer block. This is not directly applicable for transforms that may affect multiple blocks at once, for example a rotation applied to the residual and merged into all linears, as used here and by \citep{ashkboos_quarot_2024,liu_spinquant_2024}.
+
+\section{Experiments}
+
+\paragraph{Evaluation.} We choose a range of models and settings to evaluate \NAME. We use Llama-2-7B~\citep{touvron_llama_2023} and Llama-3-8B \citep{grattafiori_llama_2024} to allow direct comparison to reported results from QuaRot \citep{ashkboos_quarot_2024}, SpinQuant \citep{liu_spinquant_2024} and FlatQuant \citep{sun_flatquant_2024}. 
+We add to this Llama-3.2-3B-instruct -- a newer and smaller model that is popular for edge devices. 
+% -- and Qwen-2.5-7B-instruct \citep{yang_qwen25_2024}---a different model base. 
+We evaluate on Wikitext-2~\citep{merity_pointer_2017}, and use LM-harness to evaluate the same Common Sense Reasoning tasks used in FlatQuant~\citep{sun_flatquant_2024}: Piqa~\citep{bisk_piqa_2020}, WinoGrande~\citep{sakaguchi_winogrande_2021}, HellaSwag~\citep{zellers_hellaswag_2019}, ARC-e and ARC-c~\citep{clark_think_2018}, and LAMBADA~\citep{paperno_lambada_2016}. 
+
+
+
+\paragraph{Baselines.} We compare \NAME against the original floating point model (FP), PTQ using rounding-to-nearest (RTN), RTN with optimizing the ranges (RTN-opt), QuaRot~\citep{ashkboos_quarot_2024}, SpinQuant~\citep{liu_spinquant_2024} and FlatQuant~\citep{sun_flatquant_2024}.
+
+
+\paragraph{Training set-up.} For fair comparison, we use the same training and compute budget for all methods---1024 steps with batch size 16 and sequence length 2048. We train on Wikitext-2 \citep{merity_pointer_2017}. We found that end-to-end student-teacher training significantly improves result, hence choose to use this for the RTN-opt, SpinQuant and QuaRot baselines too.
+For each method and quantization setup we select hyper-parameters based on the perplexity of a small subset of Wikipedia validation set.
+\citet{liu_spinquant_2024} and \citep{sun_flatquant_2024} found that round-to-nearest (RTN) performs competitively or better than more advanced methods (e.g. GPTQ \citep{frantar_gptq_2022}) when transforms are used, hence we use RTN for all methods.
+%and/or Slimpajama \citep{cerebras_slimpajama_2023} and/or DCLM-edu \citep{allal_smollm2smolgoesbig_2025}.
+
+
+% =================================================================================================
+
+\subsection{\NAME is fast}
+% 
+In this section, we evaluate the runtime performance of our method and compare against other methods using FTPs.
+
+
+% ## Setup
+\paragraph{Setup}
+% 
+We implement \NAME, SpinQuant, FlatQuant, and INT4 baseline using PyTorch CUDA/12.1 and using INT4 CUTLASS kernels from QuaRot repository\footnote{\url{https://github.com/spcl/QuaRot}}.
+% 
+For all methods we assume static INT4 quantization.
+% 
+All the measurements are conducted on NVIDIA RTX 3080 Ti.
+% 
+We provide all our experiments on a single transformer block as the whole model does not fit on a single GPU for big enough model size and/or the batch size.
+% 
+We repeat each measurement 1000 times and report the mean speedup relative to FP16 baseline.
+% 
+More details and additional results with using dynamic quantization are in Appendix~\ref{app:detailed_benchmarking_results}.
+
+% ------------------------------------------------------------------------
+% ## Results
+% 
+\input{04_runtime_figure}
+% 
+% 
+\paragraph{Results}
+% 
+Figure~\ref{fig:04_speedup} shows the prefill speedup of \NAME across different batch sizes and model sizes.
+% 
+For most configurations, we get $2.8\times$ -- $3.9\times$ speedup over the FP16 implementation, which is significantly faster than prior reported speedups of QuaRot and FlatQuant.
+% 
+The speedup is consistently increasing with model size and batch size, as the computation becomes the main bottleneck.
+% s
+\NAME is on par or faster than SpinQuant and consistently faster than FlatQuant,
+with a relative speedup of 15-29\%.
+% 
+In all cases \NAME is within a 5-6\% to the INT4 upper bound.
+% 
+% Note that our performance results could be further improved by optimizing our kernels (e.g., fusing the quantization operations with matmuls or elementwise multiplications etc.)
+
+% =================================================================================================
+
+\subsection{\NAME excels at hard quantization settings}
+\paragraph{Motivation.} There is a large decision space when choosing which activations to quantize. Prior works \citep{ashkboos_quarot_2024,liu_spinquant_2024,sun_flatquant_2024} focus on linear inputs and KV cache.
+%This ignores the post-RoPE queries and \textit{softmax} outputs, which are important in practice since they determine a large percentage of the cost of the BMM operations in attention (see Figure \ref{fig:method}). 
+For LLM deployment, typically more activations are quantized to improve speed and memory footprint further. In this experiment, we evaluate SpinQuant, Flatquant, and \NAME for different activation quantization settings on Llama 3.2 3B instruct.
+% 
+\input{tables/04_settings}
+% 
+\vspace{-2mm}\paragraph{Results.} We observe (Table~\ref{tab:settings}) that \NAME performs comparable to baselines for quantization settings with fewer quantizers. It excels at the most challenging setting, in which all activations within the attention and MLP block are quantized. \NAME slightly underperforms baselines when queries and keys are quantized to 4 bit, since the Pre-RoPE transform has less capacity to reduce quantizers here than the non-mergeable transforms of SpinQuant ($R_3$) or FlatQuant ($P_h$). In Appendix \ref{app:ablation} we ablate the value of the different transforms used by \NAME.
+
+\input{tables/03_static_main}
+
+\subsection{Static quantization} \label{sec:exp_static}
+\vspace{-2mm}\paragraph{Set-up.} We extend our evaluation of \NAME to more models and multiple bit-widths for static  quantization. Specifically, we vary the activations and key-value bits and include W4A8KV8 (weights, activations, KV-cache), W4A8KV4 and W4A4KV4. In all cases here we follow the common assumption from literature to quantize all inputs to linear and the KV-cache. For a detailed discussion on the benefits of static quantization, please see Appendix~\ref{app:static_vs_dynamic}.
+
+\vspace{-2mm}\paragraph{Results.} See Table \ref{tab:main_static}.
+Similar to earlier results, \NAME almost always outperforms QuaRot and SpinQuant. 
+In most cases \NAME shows competitive performance to the significantly slower FlatQuant. However, we do note that for the very challenging setup of W4A4KV4 and Llama-2-7B at W4A8KV4 the gap can sometimes be bigger, especially for zero-shot accuracy.
+We further note that FlatQuant with static quantization can sometimes be unstable in the optimization, e.g. their W4A8KV8 Llama-2-7B results are worse than the more difficult W4A8KV4 ones.
+
+% All method struggle with 4-4-4, especially on the more challenging to quantize Llama-2-7B.
+
+% \addon{Compare to LoRA or other adapters, showing training and validation loss discrepancy for LoRA since it has much more freedom to overfit}
+
+\subsection{Dynamic quantization}
+\vspace{-2mm}\paragraph{Setup.} 
+We repeat the previous experiment with W4A4KV4 in a dynamic quantization setting. This is identical to the FlatQuant~\citep{sun_flatquant_2024} setup, from which we report baseline results.
+% 
+\input{tables/04_dynamic}
+
+% 
+\vspace{-2mm}\paragraph{Results.} We observe (Table \ref{tab:dynamic}) that \NAME outperforms all baselines except FlatQuant. However, \NAME is up to 29\% faster than FlatQuant.
+
+
+% \expected{Some may not help much in practice.}
+
+
+\section{Discussion}\label{sec:discussion}
+
+\vspace{-2mm}\paragraph{\NAME.} When choosing FPTs, there is a trade-off between expressivity (\ref{des:expressivity}) and cost (\ref{des:cost}): more expressive transforms can help reduce quantization error, but incur overhead. By understanding commutation properties of existing operations within the LLM, we have designed most of \NAME's transforms to be both expressive, yet mergeable into existing weights. In many settings, the FPTs used by \NAME provide a good trade-off between accuracy and speed. For some settings, one may prefer to combine \NAME with more expressive, non-mergeable transforms. Choosing which FPTs to choose is largely dependent on the model, quantization setting, and resource constraints. In Appendix \ref{app:guide_fpts} we provide some guidelines for practitioners who want to use FPTs for quantizing their own models.
+
+\vspace{-2mm}\paragraph{Limitations.}% \todo{In checklist}
+We evaluated \NAME on LLMs from different generations and with different sizes. While challenges and outlier patterns are often similar across different models~\citep{bondarenko_quantizable_2023,kovaleva_bert_2021,dettmers_gpt3_int8_2022}, it cannot be guaranteed that our insights and gains equally translate to all LLMs.  
+%
+Due to limited training resources and time, we were not able to perform enough runs to include error bars and completely remove the risk of variability.
+%LLMs can be prone to bias and hallucinations, which can be exaserbated by quantization...
+
+
+\vspace{-2mm}\paragraph{Societal impact.} We think \NAME has significant positive societal impact. \NAME empowers the use of smaller bitwidths, which reduces computational, energy, and environmental impact of LLMs. Reduced LLM cost and memory footprint could make LLMs more accessible to economically-disadvantaged populations, and could improve inference on edge devices (e.g. smartphones).
+
+
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% \input{paper_checklist}
+\input{appendix}
+
+% \bibliography{references}
+\end{document}

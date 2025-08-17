@@ -1,0 +1,21 @@
+\begin{table}[t]
+\renewcommand\arraystretch{0.6}
+\centering
+\caption{\small Real-time end-to-end speed measurement of LLaMA-3 8B on MacBook M1 Pro CPU. }
+\label{tab:speed}
+\setlength{\tabcolsep}{1.5mm}
+\vspace{-1em}
+{\resizebox{0.45\textwidth}{!}{
+\begin{tabular}{lcc}
+\hline\noalign{\vspace{0.2em}}
+\hline\noalign{\vspace{0.2em}}
+\textbf{Method} & \#\textbf{Bits}$_{\text{(W-A)}}$ & \textbf{Decoding speed} \\
+\hline\noalign{\vspace{0.2em}}
+FloatingPoint & 16-16 & 177.15 ms/token \\
+$\ourse{}$ & 4-8 & 58.88 ms/token \\
+$\oursh{}$ & 4-8 &  63.90 ms/token \\
+\hline\noalign{\vspace{0.2em}}
+\hline\noalign{\vspace{0.2em}}
+\end{tabular}}}
+\vspace{-1em}
+\end{table}

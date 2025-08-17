@@ -1,0 +1,22 @@
+\section{Impact of Head-Wise PCA Projection}\label{Appendix:Headwise rotation}
+\begin{table}[]
+\centering
+\begin{tabular}{ll}
+\hline
+\textbf{Rotation} & \textbf{PPL} $(\downarrow)$  \\ \hline
+w/ Head-wise      & 5.57 \\
+w/o Head-wise     & 5.94 \\ \hline
+\end{tabular}
+\caption{Comparison results between the head-wise PCA and the global PCA (corresponds to the row named ``w/o Head-wise row'') in terms of PPL scores on WikiText2 under the LLaMA2-7B setting.}
+\label{tab:head-wise}
+\end{table}
+
+As in Section \ref{sec:Head-wise}, ROSAQ applies a head-wise PCA projection, where PCA is performed separately on each head-specific attention representation. To examine the effect of head-wise PCA, we explore an alternative approach using global PCA, applied to the concatenated multi-head attention representations, as follows
+\begin{eqnarray}
+&&\mbox{MHSA}\left({\mathbf{Z}}_{l-1} \right) \approx \nonumber \\
+&&\mbox{concat}\left[ {\mathbf{H}}_1, \cdots, {\mathbf{H}}_H \right] {\mathbf{R}}\mbox{ } Q\left( {\mathbf{R}}^T {\mathbf{W}}^O  \right)
+\label{eq_global_head_PCA}
+\end{eqnarray}
+where ${\mathbf{R}} \in {\mathbb{R}}^{d_h \cdot H \times d}$ is the global PCA projection matrix which is obtained by performing the PCA on the calibration set ${\mathbf{X}}_{multi}$ that consists of concatenated multi-head representations, and ${\mathbf{W}}^O \in {\mathbb{R}}^{d_h \cdot H \times d}$ is the global output weight matrix. 
+
+Table \ref{tab:head-wise} presents a comparison between the head-wise PCA and the global PCA (corresponds to the row named ``w/o Head-wise row'') in terms of PPL scores on WikiText2 under the LLaMA2-7B setting. The results show that head-wise PCA achieves a PPL of 5.57, improving upon the PPL of 5.94 from global PCA, confirming the effectiveness of the head-wise PCA approach.

@@ -1,0 +1,1029 @@
+\documentclass{article}
+
+
+\usepackage{PRIMEarxiv}
+
+\usepackage[utf8]{inputenc} % allow utf-8 input
+\usepackage[T1]{fontenc}    % use 8-bit T1 fonts
+\usepackage{hyperref}       % hyperlinks
+\usepackage{url}            % simple URL typesetting
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{amsfonts}       % blackboard math symbols
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+\usepackage{lipsum}
+\usepackage{fancyhdr}       % header
+\usepackage{graphicx}       % graphics
+\graphicspath{{media/}}     % organize your images and other figures under media/ folder
+
+\usepackage{tabularx}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usetikzlibrary{patterns}
+\usepackage{times}
+\usepackage{soul}
+\usepackage{colortbl}
+\usepackage{caption}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage[switch]{lineno}
+\newcommand{\sz}[1]{\textcolor{blue}{#1}}%red
+
+\newtheorem{theorem}{Theorem}
+%Header
+\pagestyle{fancy}
+\thispagestyle{empty}
+\rhead{ \textit{ }} 
+
+% Update your Headers here
+\fancyhead[LO]{Running Title for Header}
+% \fancyhead[RE]{Firstauthor and Secondauthor} % Firstauthor et al. if more than 2 - must use \documentclass[twoside]{article}
+
+
+
+  
+%% Title
+\title{Pack-PTQ: Advancing Post-training Quantization of Neural Networks by Pack-wise Reconstruction
+% %%%% Cite as
+% %%%% Update your official citation here when published 
+% \thanks{\textit{\underline{Citation}}: 
+% \textbf{Authors. Title. Pages.... DOI:000000/11111.}} 
+}
+
+\author{
+  Changjun Li, Runqing Jiang, Zhuo Song, Pengpeng Yu, Ye Zhang, Yulan Guo \\
+  Shenzhen Campus, Sun Yat-sen University \\
+  Aviation University of Air Force\\
+  \texttt{\{lichj68, jiangrq3\}@mail2.sysu.edu.cn} \\
+  %% examples of more authors
+  %  \And
+  % Author3 \\
+  % Affiliation \\
+  % Univ \\
+  % City\\
+  % \texttt{email@email} \\
+  %% \AND
+  %% Coauthor \\
+  %% Affiliation \\
+  %% Address \\
+  %% \texttt{email} \\
+  %% \And
+  %% Coauthor \\
+  %% Affiliation \\
+  %% Address \\
+  %% \texttt{email} \\
+  %% \And
+  %% Coauthor \\
+  %% Affiliation \\
+  %% Address \\
+  %% \texttt{email} \\
+}
+
+
+\begin{document}
+\maketitle
+
+
+\begin{abstract}
+    Post-training quantization (PTQ) has evolved as a prominent solution for compressing complex models, which advocates a small calibration dataset and avoids end-to-end retraining.
+    However, most existing PTQ methods employ block-wise reconstruction, which neglects cross-block dependency and exhibits a notable accuracy drop in low-bit cases. To address these limitations, this paper presents a novel PTQ method, dubbed Pack-PTQ. First, we design a Hessian-guided adaptive packing mechanism to partition blocks into non-overlapping packs, which serve as the base unit for reconstruction, thereby preserving the cross-block dependency and enabling accurate quantization parameters estimation. Second, based on the pack configuration, we propose a mixed-precision quantization approach to assign varied bit-widths to packs according to their distinct sensitivities, thereby further enhancing performance. Extensive experiments on 2D image and 3D point cloud classification tasks, using various network architectures, demonstrate the superiority of our method over the state-of-the-art PTQ methods.
+\end{abstract}
+
+
+% % keywords can be removed
+% \keywords{First keyword \and Second keyword \and More}
+
+
+\section{Introduction}
+
+   The remarkable progress of neural networks has propelled significant breakthroughs in computer vision, with notable achievements in image classification~\cite{dosovitskiy2020image,touvron2021training}, object detection~\cite{liu2021swin,he2017mask,yang2024dual}, and semantic segmentation~\cite{strudel2021segmenter,xie2021segformer}. However, despite their impressive performance, deploying neural networks on resource-constrained edge devices (e.g., smartphones) remains a significant challenge due to their substantial computational and memory requirements. To handle this, model compression techniques have gained significant attention recently, which aim to compress and accelerate complex neural networks without compromising accuracy.
+    
+    % This has led to growing interest in model compression techniques, which aim to reduce model size and complexity while preserving performance, enabling efficient deployment in such environments.
+    
+    The vast majority of model compression techniques can be divided into four categories: compact architectures~\cite{sandler2018mobilenetv2,liu2021swin}, network pruning~\cite{cheng2024survey,jiang2022sparse}, knowledge distillation~\cite{gou2021knowledge,jiang2023knowledge}, and model quantization~\cite{nagel2021white,li2021brecq}, in which model quantization draws particular attention for its ability to not only reduce model size but also accelerate inference by limiting bit precision. A line of works~\cite{jacob2018quantization,choi2018pact} adopt quantization during model training, which is called quantization-aware training (QAT). While QAT methods achieve high performance, they necessitate end-to-end retraining on the entire training set, resulting in substantial time and computational consumption. To circumvent the heavy retraining, post-training quantization (PTQ) has garnered increasing interest in recent times. PTQ-based methods~\cite{li2021brecq,yuan2022ptq4vit,nagel2020up} perform quantization on pre-trained models using a small-scale calibration set, thereby eliminating the need for end-to-end retraining. 
+
+    \begin{figure}[t]
+        \centering
+        \includegraphics[width=0.6\columnwidth]{Motivation.pdf}
+        \caption{Quantization results of different reconstruction strategies on ImageNet with W3/A3 setting. ``No Packing'' means employing block-wise reconstruction, ``Random Packing'' means randomly assigning blocks into packs, and ``Fixed-size Packing'' means assigning blocks into packs with equal size.}
+        \label{fig:motivation}
+    \end{figure}
+
+   Extensive PTQ-based studies ~\cite{li2021brecq,wei2022qdrop,nagel2020up} have focused on the reconstruction procedure, which seeks to align the outputs between a quantized model and its full-precision counterpart, to recover accuracy after quantization. However, due to the limited availability of calibration samples, traditional network-wise reconstruction often suffers from over-fitting, leading to subpar test accuracy. To overcome this limitation, recent studies ~\cite{li2021brecq,wei2022qdrop} have proposed employing reconstruction in a block-wise manner, which has been shown to yield improved performance. Unfortunately, as indicated in Fig.~\ref{fig:motivation}, these methods still exhibit limited performance in the case of ultra-low bit quantization, as they frequently underestimate the significance of cross-block dependency, resulting in inaccurate quantization parameters. Therefore, it is essential to revisit the reconstruction granularity of quantization, seeking an optimal balance between capturing cross-block dependencies and maintaining optimization efficacy.
+    
+    % The previous PTQ primarily addresses data limitations associated with QAT. Insufficient data can lead to issues such as overfitting. BRECQ~\cite{li2021brecq} introduced block-wise reconstruction, which mitigates overfitting and accelerates post-training processes, establishing a baseline for many recent studies~\cite{liu2023pd,wei2022qdrop,jeon2022mr}. Some research~\cite{wei2023qdroprandomlydroppingquantization,liu2023noisyquant} has reduced reliance on inter-quantized data by incorporating original data or introducing noise, thereby helping to maintain the connectivity of the original model. While these methods focus on data within a model during quantization, SPQ~\cite{padeiro2024lightweight} focuses on the relationships within calibration data, positing that input data with the same output should exhibit similar quantized inter-data, which has led to impressive results. However, these methods primarily concentrate on local data relationships. In contrast, PD-Quant~\cite{liu2023pd} employs global monitoring mechanisms to enhance the accuracy of compressed models. While these advancements improve flexibility and performance, they still face challenges in fully capturing inter-block relationships, a capability effectively achieved in QAT, which is crucial for maintaining high accuracy in neural networks.
+
+    To tackle these challenges, this paper introduces Pack-PTQ, a novel post-training quantization method designed to effectively quantize neural networks, even in low-bit scenarios, as illustrated in Fig.~\ref{fig:motivation}. First, we propose a Hessian-guided adaptive packing mechanism, which adaptively clusters blocks into distinct packs, serving as the base unit for reconstruction. Specifically, this mechanism starts by calculating a Hessian-guided importance score to assess the impact of each block on its former modules, and then clusters blocks into packs with the guidance of these scores. Second, we recognize that different packs exhibit varied sensitivities to quantization, and thus develop a pack-based mixed-precision quantization strategy. This strategy assigns different bit-widths to different packs, demonstrating improved performance compared to unified precision quantization.
+    
+    % Specifically, Pack-PTQ  incorporates inter-block relationships inspired by QAT and employs an efficient PTQ training strategy to ensure safe and effective model compression. The process begins with the initialization of pre-trained model quantizers, followed by the use of a Hessian-guided metric to assess the importance of each block. These importance scores facilitate the relationship between neighboring blocks, guiding the adaptive packing process. Finally, we reconstruct the model pack by pack, rather than block by block. With Pack-PTQ , neural networks achieve state-of-the-art accuracy when compressed to 3-bit and outperform many other PTQ methods at various bit-widths.
+
+    The main contributions of this work are summarized in the following four aspects:
+    
+    \begin{itemize}
+        \item We propose Pack-PTQ, a novel solution that combines a Hessian-guided adaptive packing mechanism with a pack-based mixed-precision quantization strategy, enabling high-performance post-training quantization of neural networks, particularly in low-bit cases.
+        
+        \item We devise a Hessian-guided adaptive packing mechanism to divide a neural network into non-overlapping packs, which provides a new reconstruction granularity, effectively capturing cross-block dependency.
+        
+        \item With the pack configuration, we develop a pack-based mixed-precision strategy that takes into account the distinct sensitivities of each pack to quantization, thereby enabling a more efficient allocation of bits.
+        % We introduce a novel Hessian-related importance score to guide blocks packing and mixed-precision decisions.
+        
+        \item Through a comprehensive experimental evaluation on 2D image and 3D point cloud classification tasks, leveraging diverse neural network architectures, we demonstrate the consistent superiority of Pack-PTQ over several state-of-the-art PTQ methods, showcasing its robustness and effectiveness in real-world applications.
+    \end{itemize}
+
+
+\section{Related Works}
+
+\subsection{Post-training Quantization}
+   Model quantization is a technique aiming at accelerating inference and reducing memory footprint by limiting the bit-widths of network parameters~\cite{nagel2021white}. A traditional approach to mitigating the accompanying accuracy loss is to perform end-to-end retraining of the model, a method known as quantization-aware training (QAT)~\cite{jacob2018quantization,esser2019learned,nagel2022overcoming}. While QAT-based methods achieve high accuracy, they raise significant concerns regarding privacy and incur substantial time overhead due to the extensive retraining process. 
+   
+   To address the challenges above, post-training quantization (PTQ) has emerged as a preferred method for generating quantized models without requiring extensive retraining, garnering significant attention in the realm of model compression. A notable advancement in PTQ is BRECQ~\cite{li2021brecq}, which effectively addresses overfitting through block-wise reconstruction. By partially reproducing the Hessian matrix of the original network to serve as a regularizer, BRECQ achieves improved performance in PTQ, making it a promising approach for efficient model compression. Subsequent research has continued to advance the field of PTQ. Q-Drop~\cite{wei2023qdroprandomlydroppingquantization} enhances model robustness by integrating quantized and original data, while NoisyQuant~\cite{liu2023noisyquant} introduces random noise to reduce reliance on fully quantized data, thereby preserving the connectivity of the original model. More recently, SPQ~\cite{padeiro2024lightweight} has made significant contributions to this field by leveraging dataset interconnections to improve quantization, particularly in scenarios with limited calibration data. However, these methods have primarily focused on local data connections, potentially overlooking global inter-dependencies within the network. To address this gap, PD-Quant~\cite{liu2023pd} has introduced global monitoring mechanisms that enhance the accuracy of compressed models. Despite these advancements, challenges persist in fully capturing cross-block relationships, highlighting the ongoing need for improved optimization strategies in PTQ.
+
+\subsection{Mixed-precision Quantization}
+    It is commonly acknowledged that quantizing neural networks to 8-bit formats has achieved remarkable results with minimal accuracy degradation~\cite{nagel2019data,yuan2022ptq4vit}. However, quantizing to lower bit-widths (i.e., 3-bit) still remains challenging because of significant accuracy loss. To overcome this hurdle, mixed-precision quantization has emerged as a promising solution, which involves assigning different bit-widths to various layers or components of the models~\cite{chen2021towards}. This approach has shown great potential in balancing accuracy and computational efficiency.
+    
+    One notable approach in this domain is HAWQ~\cite{dong2019hawq}, which introduces an automated method to determine optimal mixed-precision settings based on layer sensitivity derived from the Hessian spectrum. Building upon this, HAWQ-V2 enhances this method by using the average Hessian trace as a more accurate sensitivity metric compared to the top eigenvalue~\cite{dong2020hawq}. Additionally, HAWQ-V2 employs an automated Pareto frontier method for layer-wise bit precision selection and extends Hessian-based analysis to mixed-precision activation quantization.
+    A recent study further contributes to this field by proposing a novel framework that formulates mixed-precision quantization as a discrete constrained optimization problem~\cite{chen2021towards}. This framework introduces a Multiple-Choice Knapsack Problem (MCKP), which is solved using a greedy search algorithm to optimize bit-widths assignments. This approach provides a systematic way to balance the trade-off between model accuracy and computational efficiency. Moreover, APTQ takes into account the nonlinear effects of attention outputs on the entire model, providing a more nuanced approach to quantization~\cite{guan2024aptq}. By considering the impact of attention mechanisms, APTQ offers a refined method for determining the optimal bit-widths.
+
+    \begin{figure*}[t]
+        \centering
+        \includegraphics[width=\textwidth]{ada_pack_overview.pdf}
+        \caption{Overview of our proposed Pack-PTQ  method. We begin by computing individual block scores, which take into account the model loss, block output gradients, and block local loss. Subsequently, we employ our novel packing mechanism to cluster these blocks into packs. Finally, we assign diverse bit-widths to each pack, thereby achieving optimal pack reconstruction and facilitating efficient post-training quantization of neural networks.}
+        \label{fig:overview}
+    \end{figure*}
+
+\section{Preliminaries}
+
+\subsection{Quantization}
+    The uniform quantizer is widely adopted due to its superior hardware compatibility, which converts input full-precision numbers to several fixed-points:
+    \begin{equation}
+       x_{q} = \mathrm{clamp}\left(\left\lfloor{\frac{x}{s} + z}\right\rceil, 0, 2^{k} - 1\right),
+    \end{equation}
+    % \begin{equation}
+    %    \mathrm{DeQuant}: \Tilde{x} = s\left(x_{q} - z\right) \approx x
+    % \end{equation}
+    where $x$ and $x_{q}$ stand for the input full-precision number and its quantized value, respectively. The $s$, $z$, and $k$ respectively denote the quantization scale, zero point, and bit-widths. $\left\lfloor \cdot \right\rceil$ denotes the rounding operation. In this paper, following BRECQ \cite{li2021brecq}, we employ uniform quantizers for both weights and activations.
+
+\subsection{Taylor Expansion}
+In line with previous efforts~\cite{li2021brecq,wei2022qdrop}, quantization imposed on weights can be regarded as a specific instance of weight perturbation. Therefore, the loss degradation caused by quantization can be approximated by Taylor series expansions, which is formulated as:
+    \begin{align} \label{eq:taylor}
+        \mathcal{L}_{q} = \mathbb{E}[\mathcal{L}(\mathbf{w} + \Delta \mathbf{w})] - \mathbb{E}[\mathcal{L}(\mathbf{w})]
+        \approx \Delta \mathbf{w}^\top {\mathbf{g}}^{(\mathbf{w})} + \frac{1}{2} \Delta \mathbf{w}^\top {\mathbf{H}}^{(\mathbf{w})} \Delta \mathbf{w},
+    \end{align}
+where $\mathcal{L}$ is task-specific loss, $\Delta \mathbf{w}$ represents the noise introduced by quantization, ${\mathbf{g}}^{(\mathbf{w})}$ is the first-order derivative of the loss function. ${\mathbf{H}}^{(\mathbf{w})}$ is the second-order derivative of the loss function, known as the Hessian matrix.
+
+% \subsection{Block Reconstruction} \label{sec:block}
+%     To compensate for the accuracy degradation of quantized models, traditional PTQ methods reconstruct the pre-trained network using the network's final output. However, experiments have shown that this approach can easily lead to overfitting~\cite{li2021brecq}. Building upon the work of BRECQ, the loss after quantization can be formulated as:
+%     \begin{align} \label{eq:brecq}
+%         \mathcal{L}_{q} = &\mathbb{E}[\mathcal{L}(\mathbf{w} + \Delta \mathbf{w})] - \mathbb{E}[\mathcal{L}(\mathbf{w})] \nonumber \\
+%         \approx &\Delta \mathbf{w}^\top {\mathbf{g}}^{(\mathbf{w})} + \frac{1}{2} \Delta \mathbf{w}^\top {\mathbf{H}}^{(\mathbf{w})} \Delta \mathbf{w} \\
+%         \approx &\frac{1}{2} \Delta {\mathbf{z}_n}^\top {\mathbf{H}}^{(\mathbf{z}_n)} \Delta \mathbf{z}_n
+%     \end{align}
+%     where $\Delta \mathbf{w}$ represents the noise introduced by quantization, ${\mathbf{g}}^{(\mathbf{w})}$ is the first-order derivative of the loss function, ${\mathbf{H}}^{(\mathbf{w})}$ is the second-order derivative of the loss function, known as the Hessian matrix, and $\mathbf{z}_n$ represents the network output. 
+    % While network output reconstruction provides an accurate estimation of the second-order error, in practice layer-by-layer reconstruction performs better in PTQ. To balance these two approaches, block reconstruction is recommended in BRECQ.
+
+    % Let $\mathbf{X}_l$ denote the outputs of the $l^{th}$ full-precision transformer block, and let $\hat{\mathbf{X}}_l$ denote the outputs of the quantized version. The block-wise reconstruction loss is defined as:
+    % \begin{align}
+    %     \mathcal{L}_l = \| \mathbf{X}_l - \hat{\mathbf{X}}_l \|_2
+    % \end{align}
+    
+    % It is important to note that $\mathcal{L}_l$ is used exclusively to update the quantizer parameters of the $l^{th}$ transformer block during the backward pass.
+
+\section{Method}
+
+% \subsection{Overview of the Proposed Method}
+
+
+    % \begin{figure}[h]
+    %     \centering
+    %     \includegraphics[width=\textwidth]{ada_pack_overview.pdf}
+    %     \caption{Overview of the Pack-based Mixed-precision Quantization.}
+    %     \label{fig:overview}
+    % \end{figure}
+
+    % The proposed method comprises three primary components, as illustrated in Figure 2. First, we dynamically identify the blocks within the pre-trained network and employ a Hessian-guided metric to evaluate the importance of each block. Based on these importance scores, the blocks are adaptively grouped in sequence. Second, rather than reconstructing individual blocks, we reconstruct groups of blocks as a whole. This approach maximally preserves inter-block relations and mitigates overfitting that can occur when training the entire network. Finally, we calculate the score for each block and consider the overall network's FLOPs constraint to determine the bit allocation for each block.
+
+\subsection{Hessian-guided Adaptive Packing Mechanism} \label{sec:hessian}
+
+    % \subsubsection{Blocks Grouping}
+    
+    % Quantization introduces perturbations that test a model's robustness. Non-robust models may exhibit significant errors when quantized. Reconstructing the entire network at once can lead to overfitting. Conversely, layer-by-layer reconstruction preserves the pre-trained model's generality but may cause underfitting. To strike a balance, BRECQ~\cite{li2021brecq} employs a block-wise reconstruction approach. This method divides the network into blocks, enhancing reconstruction effectiveness and demonstrating superior performance. This indicates that blocks grouping may offer optimal performance, inspiring the concept of group-wise reconstruction.
+  Block reconstruction strategy resorts to minimizing the quantization errors by aligning the outputs of the full-precision blocks and their quantized counterparts. This paradigm approximates the Hessian matrix with a block-diagonal matrix, in which off-block entries are set to zero. Despite its efficiency, such a skewed estimation of Hessian underestimates the hidden relationships across different blocks, ultimately leading to inferior reconstruction results. To illustrate this, we modify the reconstruction unit from a single block to a stack of blocks (denoted as packs), which allows us to capture the inter-block dependencies within a pack. As shown in Fig.~\ref{fig:motivation}, such a simple modification largely outperforms the widely used block-wise paradigm, which indicates the significance of exploring the cross-block relationships. In addition, the final performance differs significantly with various packing strategies (i.e., random packing and fixed-size packing), which motivates us to automate the packing configurations. 
+  % Previous works  
+  
+    % To evaluate the effectiveness of blocks grouping, we conducted experiments presented in Table 1. For example, grouping blocks in configurations such as [2, 6, 4] and [1, 1, 4, 3, 3] yielded accuracies of 80\% and 60\%, respectively. These results demonstrate that random grouping can lead to varied accuracy outcomes, emphasizing the importance of strategic blocks grouping to enhance quantized model performance.
+    
+    % Network grouping can be categorized into two main strategies: random module grouping and part-based grouping, as depicted in Figure 3(a). Empirically, different network parts serve specialized functions. For instance, in Vision Transformers (ViT), blocks capture global dependencies via self-attention, while in ResNet, basic blocks learn hierarchical features through residual connections. Given these distinct roles, a tailored grouping approach is necessary. Therefore, we employ either blocks grouping or stage grouping, as illustrated in Figure 3(b). 
+    
+    % \subsubsection{Grouping Criteria} 
+    % The simplest approach to packing blocks involves defining a block metric and subsequently clustering the blocks into packs. It is preferable to group consecutive blocks into a single pack rather than selecting scattered blocks. This ensures structural coherence and better captures the interdependence within each pack. 
+
+    To achieve this, we develop a block importance metric that ranks the blocks and subsequently packs consecutive blocks based on this metric. The cornerstone of our approach is to assess the impact of each block's output on the preceding blocks. In this paper, we propose utilizing the Hessian matrix to form this metric, which inherently captures the second-order information of the proceeding modules. Specifically, we first rewrite Eq.~(\ref{eq:taylor}) to adapt to a single block's output: 
+    % As suggested by previous studies \cite{dong2019hawq}, larger Hessian eigenvalues are typically indicative of higher impacts on preceding blocks. 
+    \begin{align} \label{eq:lqb}
+        \mathcal{L}_{q}^{b} = \mathbb{E}[\mathcal{L}(\mathbf{z} + \Delta \mathbf{z})] - \mathbb{E}[\mathcal{L}(\mathbf{z})] 
+        \approx \Delta \mathbf{z}^\top {\mathbf{g}}^{(\mathbf{z})} + \frac{1}{2} \Delta \mathbf{z}^\top {\mathbf{H}}^{(\mathbf{z})} \Delta \mathbf{z},
+    \end{align} 
+    where \(\mathbf{z}\) and $\Delta \mathbf{z}$ represent the output of a block and the change of \(\mathbf{z}\) incurred by quantization, respectively. To fully consider the contributions of all elements in the Hessian matrix, we adopt the average value of the Hessian matrix as the block importance metric. However, directly computing \({\mathbf{H}}^{(\mathbf{z})}\) is infeasible due to the computational complexity of neural networks. Alternatively, we approximate the mean of the Hessian matrix, as detailed below.
+    
+    \begin{theorem}
+        Assume that \( \Delta \mathbf{z} \) is a random vector where each component is i.i.d. as \( \mathcal{N}(0, \sigma^2) \). Then the expectation \(\mu_{{\mathbf{H}}^{(\mathbf{z})}}\) of all the elements in the Hessian matrix \( {\mathbf{H}}^{(\mathbf{z})} \) can be approximated as:
+        \begin{equation}
+            \mu_{{\mathbf{H}}^{(\mathbf{z})}} \approx \frac{\mathbb{E} [\Delta \mathbf{z}^\top {\mathbf{H}}^{(\mathbf{z})} \Delta \mathbf{z}]}{\mathbb{E} [\Delta \mathbf{z}^\top \Delta \mathbf{z}]}.
+        \end{equation}
+    \end{theorem}
+    
+    \begin{proof}
+        Utilizing the knowledge of expectations of quadratic forms and the properties of the covariance matrix of random vectors, we have:
+        \begin{align} \label{eq:zhz}
+            \mathbb{E}[\Delta \mathbf{z}^\top {\mathbf{H}}^{(\mathbf{z})} \Delta \mathbf{z}]
+            = \text{tr} ({\mathbf{H}}^{(\mathbf{z})} \mathbb{E} [\Delta \mathbf{z} \Delta \mathbf{z}^\top]) 
+            = \text{tr}({\mathbf{H}}^{(\mathbf{z})} \sigma^2 I) 
+            % &= \sigma^2 \text{tr}({\mathbf{H}}^{(\mathbf{z})}) \nonumber \\
+            \approx \mu_{{\mathbf{H}}^{(\mathbf{z})}} \sigma^2 n.
+        \end{align}
+        At the same time, the  \( \mathbb{E}[\Delta \mathbf{z}^\top \Delta \mathbf{z}] \) can be concluded as:
+        \begin{equation} \label{eq:zz}
+            \mathbb{E} [\Delta \mathbf{z}^\top \Delta \mathbf{z}] = \text{tr} (\mathbb{E} [\Delta \mathbf{z} \Delta \mathbf{z}^\top]) = \text{tr}(\sigma^2 I) = \sigma^2 n.
+        \end{equation}
+        Finally, combining Eq.(\ref{eq:zhz}) and Eq.(\ref{eq:zz}), the $\mu_{{\mathbf{H}}^{(\mathbf{z})}}$ can be obtained by:
+        \begin{equation} \label{eq:yy}
+            \mu_{{\mathbf{H}}^{(\mathbf{z})}} = \frac{\mu_{{\mathbf{H}}^{(\mathbf{z})}} \sigma^2 n}{\sigma^2 n} \approx \frac{\mathbb{E} [\Delta \mathbf{z}^\top {\mathbf{H}}^{(\mathbf{z})} \Delta \mathbf{z}]}{\mathbb{E} [\Delta \mathbf{z}^\top \Delta \mathbf{z}]}.
+        \end{equation}
+        \end{proof}
+    % Taking equations (5) and (9), we decide the evaluation metric as:
+    According to Eq.(\ref{eq:lqb}) and Eq.(\ref{eq:yy}), we obtain the importance score for each block as:
+    \begin{equation}
+        S = \mu_{{\mathbf{H}}^{(\mathbf{z})}}
+        \approx \frac{\mathbb{E} [2 \times (\mathcal{L}_{q}^{b} - \Delta \mathbf{z}^\top {\mathbf{g}}^{(\mathbf{z})})]}{\mathbb{E} [\Delta \mathbf{z}^\top \Delta \mathbf{z}]}.
+    \end{equation}
+    Notably, this formulation simplifies the computation of the Hessian-based block importance metric to achieve efficiency. A low value of \( S \) indicates that perturbations to the corresponding block have minimal impact on subsequent blocks and even the final output. 
+    % Leveraging this property, we can efficiently rank the blocks, assess their relative importance, and cluster them into distinct packs by designating the block with the lowest \( S \) score as the last block of a pack. 
+
+    % \textcolor{red}{Our goal is to determine the packing strategy based on \( S \). Since blocks with high \( S \) have a significant impact on the final output, they rely on nearby blocks to alleviate the burden they carry. Therefore, high-\( S \) blocks should be placed in the middle, surrounded by low-\( S \) blocks. Experiments have shown that positioning low-\( S \) blocks at the front can improve cross-block relationships, leading to better overall performance. Based on these findings, we designed the packing mechanism as follows:}
+    
+    After that, given a set of blocks \( \mathcal{B} = \{ B_1, B_2, \ldots, B_n \} \) with their corresponding importance scores \( \mathcal{S} = \{ S_1, S_2, \ldots, S_n \} \), we aim to assign different blocks to distinct packs. We initiate this process by setting two indicators, $t_s=1$ and $t_e=n$, which define the search scope for the current pack. Then, we identify the block with the lowest importance score within this scope, whose index is denoted as $t_{min} \in [t_s, t_e]$. Based on the above requirements, a new pack is formed by grouping the blocks from $t_{min}$ to $t_e$, which is formally defined as:
+    
+    % The partitioning of these blocks into packs is achieved by identifying the block with the minimum score within a subset of blocks, which initially includes all blocks in the model.
+    % Mathematically, the \( i \)-th pack \( P_i \) is defined as:
+    \begin{equation}
+        P = \left\{ \bigcup_{t=t_{\text{min}}}^{t_e} B_t \;\middle|\; t_{\text{min}} = \arg\min_{t_s \leq t \leq t_e} S[t] \right\}
+    \end{equation}
+    where \( t \) is the index of a block, and $\mathcal{S}[t]$ denotes the $t$-th entry of $\mathcal{S}$. Once a pack is formed, the $t_e$ is updated to $t_{min}-1$, and the process is repeated until each block is meticulously assigned to a unique pack. This approach partitions the network into non-overlapping packs, where the first block in each pack is characterized by a lower importance score, reflecting its limited influence on the former modules. The blocks within the same pack are tightly coupled, implying they are highly interdependent. By jointly optimizing these blocks, we can derive more accurate quantization parameters, as the correlated behaviors within each pack are effectively captured. We also explore diverse packing partition strategies, which are detailed in Sec.~\ref{exp_abla}.
+    
+    % This iterative procedure ensures an efficient and hierarchical grouping of blocks based on their importance scores, facilitating the clustering of blocks into meaningful and optimized packs.
+    
+    % This formulation simplifies the computation of the Hessian-based block importance metric while ensuring that the contributions of perturbations are effectively captured. By leveraging these approximations, we can efficiently rank the blocks and identify their relative importance in forming packs. And the blocks pactching can be determined. Given a set of blocks \( B = \{ B_1, B_2, \ldots, B_n \} \) with corresponding hessian scores \( S = \{ S_1, S_2, \ldots, S_n \} \), we partition the blocks into packs based on the minimum hessian scores. The partitioning is performed as follows:
+    
+    % \begin{equation}
+    % P_i = \left\{ \bigcup_{k=k_{\text{min}}}^{k_e} B_k \mid k_{\text{min}} = \arg\min_{k_s \leq k \leq k_e} S(k) \right\}
+    % \end{equation}
+
+    % \begin{equation}
+    % k_{\text{min}} = \arg\min_{k_s \leq k \leq k_e} S(k)
+    % \end{equation}
+    
+    % the i^th pack can be determined by equo 9, where \(k_e\) is the index of the last block corresponding to the subset of the current blocks and \(k_s\) is the start of it and \(k_e\) is updated everytime when \(P_i\) is caculated and then set to \(k_{\text{min}}\).
+
+    
+    
+    % To achieve this, we introduce a block importance metric to rank the blocks and identify local minima from back to front to form the packs. Building on previous work that established a high correlation between the Hessian matrix and the output, we define the mean value of the Hessian of a block's output as an indicator of the block's reliance on its neighboring blocks. A high Hessian value suggests substantial corresponding output and strong block reliance. To implement this, we begin by adapting Eq.3 for a single block:
+    
+    % % To achieve this, we propose a block importance metric to rank the blocks, and subsequently identify local minima from the back to the front to form the packs. Specifically, we start by modifying Eq.3 to adapt to a single block, which is defined as:
+    % \begin{align}
+    %     \mathcal{L}_{q}^{g} = &\mathbb{E}[\mathcal{L}(\mathbf{O} + \Delta \mathbf{O})] - \mathbb{E}[\mathcal{L}(\mathbf{O})] \nonumber \\
+    %     \approx &\Delta \mathbf{O}^\top {\mathbf{g}}^{(\mathbf{O})} + \frac{1}{2} \Delta \mathbf{O}^\top {\mathbf{H}}^{(\mathbf{O})} \Delta \mathbf{O}
+    % \end{align} 
+    % where \(\mathbf{O}\) represents the output of a block, and \(\Delta \mathbf{O}\) can be viewed as the perturbation caused by any subsequent parameters. We determine the average value of the hessian matrix to be the block importance metric for its full consideration of ech element in hessian matrix. Generally, directing computing the ${\mathbf{H}}^{(\mathbf{O})}$ is infeasible due to the cumbersome complexity of neural networks. Thus, we propose an approximate way to calculate. Eq (6) can be trans into:
+    %   \begin{equation}
+    %     \Delta \mathbf{O}^\top {\mathbf{H}}^{(\mathbf{O})} \Delta \mathbf{O} = 2\left(\mathcal{L}_{q}^{g} - \Delta \mathbf{O}^\top {\mathbf{g}}^{(\mathbf{O})}\right)
+    % \end{equation}
+    % where $ \Delta \mathbf{O}^\top {\mathbf{H}}^{(\mathbf{O})} $ 分开为 $\sum_{j \in I} \Delta o_j  H_{jk}^{(\mathbf{O})}$ for k^{th} output, it means the all output and the coresponding hessian value that implies the gradiant change for k^{th} output. To simplyfy the problem, we only take itself influence, which is  \Delta o_k  H_{kk}^{(\mathbf{O})}. Then $ \Delta \mathbf{O}^\top {\mathbf{H}}^{(\mathbf{O})}  \approx \sum_{i \in n} \Delta \mathbf{O}_{i}^{2} {\mathbf{H}}_{ii}^{(\mathbf{O})} $. Then the evaluation metric is formulated as follows:
+    % \begin{align}
+    %     \text{score} &= \mathbb{E}({\mathbf{H}}^{(\mathbf{O})}) \nonumber \\
+    %                   &= \mathbb{E}\left(\frac{2\left(\mathcal{L}_{q}^{g} - \Delta \mathbf{O}^\top {\mathbf{g}}^{(\mathbf{O})}\right)}{\Delta \mathbf{O}^\top \Delta \mathbf{O}}\right)
+    % \end{align}
+
+
+
+    
+    % where \(\mathbf{O}\) represents the output of a block, and \(\Delta \mathbf{O}\) can be viewed as the perturbation caused by any subsequent parameters. Generally, directing computing the ${\mathbf{H}}^{(\mathbf{O})}$ is infeasible due to the cumbersome complexity of neural networks. Thus, following XX, we adopt the Diagonal Fisher Information Matrix to approximate the ${\mathbf{H}}^{(\mathbf{O})}$ by:
+    %   \begin{equation}
+    %     {\mathbf{H}}^{(\mathbf{O})} = \text{diag}\left( \left(\frac{\partial \mathcal{L}}{\partial O_1}\right)^2, \ldots, \left(\frac{\partial \mathcal{L}}{\partial O_m}\right)^2 \right)
+    % \end{equation}
+    % where diag(.) denotes... (add some explanations)
+    % This formulation is interesting because it applies equally to individual blocks or groups of blocks. For instance, whether we consider block 3 alone or blocks 1-3 as a group, the equation remains valid. This significantly simplifies the computation mentioned above.
+    % This method not only preserves the sequential nature of the blocks but also facilitates an efficient and systematic packing strategy.
+    
+    % Our goal is to develop a criterion that effectively divides blocks into groups, outperforming individual block treatment. As discussed in Section 3.2, the Hessian metric shapes the loss function and indicates gradient change rates. Since gradient changes significantly impact loss, we explore transforming the Hessian into a blocks grouping criterion. Theoretically, if this criterion involves comparison and addition, it leads to a computational complexity of \(O(n^2)\). The optimal approach is to retain comparison while abandoning addition, thus directly separating blocks.
+    
+    % Equation (3) is applicable not only to the entire network but also to individual blocks. However, treating parameters as variables results in increasingly larger matrix dimensions for block calculations, which is exacerbated when calculating for a group. For instance, in the Deit-base model, a single block contains 7,077,888 weight parameters, leading to a Hessian matrix of size [7,077,888, 7,077,888]. If a group consists of 3 blocks, the computational complexity becomes prohibitive. Therefore, we need to simplify the computation by migrating it to another aspect. We modify equation (3) as follows:
+
+    % Equation (3) is applicable not only to the entire network but also to individual blocks. We modify equation (3) as follows:
+    
+    
+    % Previous work has utilized the top eigenvalue of the Hessian or the Hessian trace as a metric, leading to information loss. We prefer to use the entire Hessian value, specifically the average value of the Hessian matrix. Following Liu et al., we substitute \({\mathbf{H}}^{(\mathbf{O})}\) with the Diagonal Fisher Information Matrix, formulated as:    
+  
+    % The evaluation metric is formulated as follows:
+    % \begin{align}
+    %     \text{score} &= \mathbb{E}({\mathbf{H}}^{(\mathbf{O})}) \nonumber \\
+    %                   &= \mathbb{E}\left(\frac{2\left(\mathcal{L}_{q}^{g} - \Delta \mathbf{O}^\top {\mathbf{g}}^{(\mathbf{O})}\right)}{\Delta \mathbf{O}^\top \Delta \mathbf{O}}\right)
+    % \end{align}
+
+    % \textbf{Grouping Criteria}
+    % Our aim is to find a criteria that divide blocks into groups that performs better than seperate. Hessian metric not only can form the loss function as Section 3.2 mentioned but also implies the changeing rate of gradients while gradients change have a huge impact on the loss. Therefore, we will consider how to change Hessian into a criteria for blocks grouping. Notably, theoreticaly, if this criteria have a concepts of comparison and addition, which leads to a $O(n_{2})$. The best approach is to just leave comparison and abondon addition. So our aim is to find a criteria that directaly separate blocks.
+
+    % Considering equation (3), it suits not only the whole network but also separate blocks. If taking parameters as variable, the dimensions of the matrices for block calculations will become increasingly larger, worse when calculating a group. Take Deit-base model as an example, there is 7, 077, 888 weight parameters in just one block, the Hessian matrix will be [7, 077, 888, 7, 077, 888]. If a group have 3 blocks, you do the math. So, we need to migrate the calculation to another aspect to simplyfy the computation. And we change equation (3) to this :
+    % \begin{align}
+    %     &\mathbb{E}[L(\mathbf{O} + \Delta \mathbf{O})] - \mathbb{E}[L(\mathbf{O})] \nonumber \\
+    %     \approx &\Delta \mathbf{O}^\top {\mathbf{g}}^{(\mathbf{O})} + \frac{1}{2} \Delta \mathbf{O}^\top {\mathbf{H}}^{(\mathbf{O})} \Delta \mathbf{O}
+    % \end{align}
+    % where $O$ represents the output of a block. $\Delta \mathbf{O}$ can be viewed as whatever ahead parameters's pertuation's cause. This gets interesting becasue consider blocks 3 only or block 1-3 as a group can have the same equation. This simplyfy the computation we mentioned above.
+
+    % Previous work use top op Hessian eigenvalue or Hessian trace as metric, which is information lossing. We prefer use whole Hessian value, here we decide to use average Hessian matrix value. Following Liu et al., we use the Diagonal Fisher Information Matrix to substitute ${\mathbf{H}}^{(\mathbf{O})}$. Equation (5) is formulated as:
+    % \begin{equation}
+    %     {\mathbf{H}}_{FIM}^{(\mathbf{O})} = \text{diag}((\frac{\partial L}{\partial O_1})^2, \ldots, (\frac{\partial L}{\partial O_m})^2)   
+    % \end{equation}
+    % Then criteria score is formulated as:
+    % \begin{align}
+    %     score &= \text{mean}({\mathbf{H}}^{(\mathbf{O})}) \nonumber \\
+    %           &= \text{mean}(\frac{2({\mathbb{E}[L(\mathbf{O} + \Delta \mathbf{O})] - \mathbb{E}[L(\mathbf{O})] - \Delta \mathbf{O}^\top {\mathbf{g}}^{(\mathbf{O})} })}{\Delta \mathbf{O}^\top  \Delta \mathbf{O}})
+    % \end{align}
+
+\subsection{Pack-based Mixed-precision Quantization}
+As previous studies \cite{dong2019hawq,chen2021towards} have shown, different layers exhibit varying sensitivities to quantization, implying that a unified bit-widths assignment across all layers is suboptimal. Specifically, some blocks are relatively insensitive to low-bit quantization and can tolerate aggressive compression, while others require higher precision to maintain accuracy. Motivated by this, we propose a novel approach that assigns different bit-widths to different packs, striking a balance between performance and memory footprint. To be specific, assume that the constraint of memory footprint is $C$ and the pre-defined candidate bit-widths set is $\mathcal{K} = \{k_1, k_2, ..., k_n \}$, and our goal is to determine the optimal bit-widths configuration that satisfies the memory constraint while maximizing model accuracy. To achieve this, we formulate the problem as an optimization objective, which can be mathematically expressed as:
+
+% Specifically, the configuration of bit-width is determined by an optimization objective, which is formally defined as:
+% \begin{equation}
+%     \max \sum_{i=1}^{M} b_j \cdot \Omega_j \quad \text{s.t.} \quad \sum_{i=1}^{M} b_j \cdot p_j \leq B_{\text{cnst}} \cdot \sum_{i=1}^{M} p_j.
+% \end{equation}
+\begin{equation} \label{eq:mix-q}
+    \max_{\{b_1, b_2, ..., b_M\}} \sum_{j=1}^{M} b_j \cdot \Omega_j, \quad \text{s.t.} \quad \sum_{j=1}^{M} b_j \cdot p_j \leq C,
+\end{equation} 
+where \( M \) and \( p_j \) denote the number of packs and parameters in the \( j \)-th pack, respectively. The $b_j \in \mathcal{K}$ is the bit-width for the $j$-th pack, and the $\Omega_j$ is the mean sensitivity for the $j$-th pack, which is defined as: 
+\begin{equation}
+    \Omega_j = \frac{1}{n_j} \sum_{i=1}^{n_j} (S_{j}[i] \cdot \mathcal{L}^q_{j}[i]),
+\end{equation}
+where \(n_j\) denotes the number of blocks in \( j\)-th pack, \( S_{j}[i] \) represents the $i$-th importance score of the block in the $j$-th pack, and \( \mathcal{L}^q_{j}[i] \) denotes the quantization loss of the $i$-th block in the $j$-th pack. By solving Eq.~(\ref{eq:mix-q}), packs with higher sensitivity are allocated higher bit-widths, thereby preserving their accuracy, while packs with lower sensitivity are subjected to more aggressive quantization, thereby reducing memory footprint. Such a way enables flexible and efficient mixed-precision quantization, improving network performance while adhering to memory limitations.
+% Specifically, the objective is to maximize the sum of \( b_j \cdot \Omega_i \) across all packs, where \( b_j \) represents the allocated bit-widths for the \( j \)-th pack, and \( \Omega_j \) quantifies the \( j \)-th pack's mean sensitivity to quantization and the associated quantization loss. Formally, the optimization is expressed as:
+
+
+% here, \( M \) denotes the total number of packs, and \( p_j \) represents the number of parameters in the \( j \)-th pack. The constraint ensures that the total memory usage does not exceed the memory budget \( B_{\text{cnst}} \), derived from the initial uniform bit-width \( b_{\text{init}} \). The memory budget \( B_{\text{cnst}} \) is defined as the midpoint between \( b_{\text{init}} \) and the next higher bit-width \( b_{\text{next}} \):
+
+% \begin{equation}
+%     B_{\text{cnst}} = \frac{b_{\text{init}} + b_{\text{next}}}{2}.
+% \end{equation}
+
+% The term \( \Omega_j \) evaluates the trade-off between bit-width and quantization efficiency for each pack:
+
+
+
+
+% By solving this optimization problem, we determine an optimal bit-width configuration \( \mathbf{B} = \{b_1, b_2, \ldots, b_M\} \) for all packs, ensuring the memory constraint is satisfied. This approach enables flexible and efficient mixed-precision quantization, improving network performance while adhering to memory limitations.
+
+
+\subsection{Optimization}
+    To recover the accuracy of quantized models, we leverage the packs obtained in Sec.~\ref{sec:hessian} as the base unit for reconstruction. Specifically, we define a pack-wise reconstruction loss, which is formulated as:
+    % We partition the entire network into groups \(\{g_{0}, g_{1}, \ldots, g_{n}\}\) and denote \(\{z_{0}, z_{1}, \ldots, z_{n}\}\) as the outputs of the corresponding groups. The group reconstruction loss is defined as:
+    \begin{equation}
+        \mathcal{L}_{rec} = \mathbb{E}[||P^{(l)}_q(x^{(l)}) - P^{(l)}(x^{(l)})||_{\mathrm F}],
+    \end{equation}
+    where $x^{(l)}$ is the input for the $l$-th pack and $||\cdot||_{\mathrm F}$ represents the Frobenius norm. $P^{(l)}_q(x^{(l)})$ and $P^{(l)}(x^{(l)})$ denote the outputs of the $l$-th quantized pack and full-precision pack, respectively. Notably, the reconstruction granularity can differ among packs since the packs have varied sizes, enabling the model to adaptively learn cross-block dependencies and capture nuanced relationships between blocks. Thus, such a manner facilitates the learning of more accurate quantization parameters, which is essential for preserving the model's accuracy during the quantization process. 
+    % where \(\mathbf{z}_i^{fp}\) represents the output of the full-precision group, and \(\mathbf{z}_i^{q}\) represents the output of the quantized group. We update the quantizer parameters specific to each group.
+
+\section{Experiments} \label{sec:exp}
+
+\subsection{Experimental Setups}
+
+% \begin{table}[ht]
+%     \centering
+%     \begin{tabular}{ccc|rr}
+%         \toprule
+%         \textbf{Method} & \textbf{HG-Pack} & \textbf{Mixed} & \textbf{Bits. (W/A)} & \\
+%         \textbf{Pack} & & & \textbf{MNV2} & \textbf{ViT-S} \\
+%         \midrule
+%         \times & \times & \times & 1.00 & 2.00 \\
+%         \bottomrule
+%     \end{tabular}
+%     \caption{Quantization results on ModelNet40. ``mACC'' represents the mean of class-wise accuracy (\%) and ``OA'' represents the overall accuracy (\%).}
+%     \label{tab:booktabs_modelnet}
+% \end{table}
+
+
+
+    \subsubsection{Datasets and Competing Methods} 
+
+    % To demonstrate the superiority and versatility of Pack-PTQ , we conduct comprehensive evaluations across various visual tasks, including image classification~\cite{dosovitskiy2020image,touvron2021training}, object detection~\cite{liu2021swin,he2017mask,Cai_2018_CVPR}, and instance segmentation~\cite{strudel2021segmenter}. For image classification, we evaluate Pack-PTQ  on the ImageNet dataset~\cite{krizhevsky2012imagenet}, comparing it against different model variants including ResNet~\cite{he2016deep}, MobileNetV2~\cite{sandler2018mobilenetv2}, RegNet~\cite{radosavovic2020designing}, ViT~\cite{dosovitskiy2020image}, DeiT~\cite{touvron2021training}, and Swin~\cite{liu2021swin}. For object detection and instance segmentation, we assess Pack-PTQ  on the COCO~\cite{lin2014microsoft} dataset using two widely-used frameworks: Mask R-CNN~\cite{he2017mask} and Cascade Mask R-CNN~\cite{cai2018cascade}, both with Swin~\cite{liu2021swin} as the backbone. 
+    
+    We conduct comprehensive experiments on image classification and point cloud classification tasks. For image classification, Pack-PTQ is evaluated on the ImageNet dataset~\cite{krizhevsky2012imagenet}, which consists of 1,000 categories and 50,000 test samples. 
+    % In addition, we use Convolutional Neural Networks (CNNs) and Vision Transformers (ViTs) as network architectures to validate the effectiveness of our method.
+    {We use both} Convolutional Neural Networks (CNNs) and Vision Transformers (ViTs) as network architectures to validate the effectiveness of our method.
+    To be specific, in the case of CNNs, we compare Pack-PTQ with several state-of-the-art methods, including BRECQ~\cite{li2021brecq}, RAPQ~\cite{yao2022rapq}, MRECG~\cite{ma2023solving}, and Genie~\cite{jeon2023genie}. For ViTs, the evaluation is conducted against BRECQ~\cite{li2021brecq}, QDrop~\cite{wei2022qdrop}, PTQ4ViT~\cite{yuan2022ptq4vit}, PD-Quant~\cite{liu2023pd}, and RepQ-ViT~\cite{li2023repq}. As for the point cloud classification, we evaluate our Pack-PTQ on ModelNet40 \cite{wu20153d} which consists of 40 categories with a test set of 2,468 samples. To the best of our knowledge, there are no previous works dedicated to post-training quantization on ModelNet40. Therefore, we reimplement the MinMax~\cite{nagel2020up} and BRECQ~\cite{li2021brecq} with their official codes as our competing methods.
+    
+    \subsubsection{Implementation Details} 
+
+    % Pre-trained full-precision transformer models are sourced from the Timm library\footnote{\url{https://github.com/rwightman/pytorch-image-models}}, while CNN models are obtained from BRECQ~\cite{li2021brecq}. We employ uniform quantizers to all weights and activations. Besides, we adopt Adam optimizer~\cite{kingma2017adammethodstochasticoptimization} with an initial learning rate of 4e-5 and a weight decay of 0. The learning rate follows a cosine decay schedule. All experiments are conducted with a batch size of 32 across 2,000 training iterations, following the protocol outlined in prior work~\cite{zhong2023s}. For image classification, Pack-PTQ  is evaluated across various CNN architectures, including ResNet~\cite{he2016deep} (standard convolution), MobileNetV2~\cite{sandler2018mobilenetv2} (depthwise separable convolution), RegNet~\cite{radosavovic2020designing} (group convolution), and the NAS-based model MNasNet~\cite{tan2019mnasnet}. For Vision Transformers (ViTs), the evaluation includes ViT~\cite{dosovitskiy2020image}, DeiT~\cite{touvron2021training}, and Swin Transformer~\cite{liu2021swin}. For the point cloud classification task, evaluations are conducted exclusively on ModelNet40. All experiments are performed using a single NVIDIA TITAN RTX GPU. The source code is released in our supplementary materials.
+    % --------------------------------
+    % Our experiments employ pre-trained full-precision transformer models from the Timm library\footnote{\url{https://github.com/rwightman/pytorch-image-models}}, while CNN models are obtained from BRECQ~\cite{li2021brecq}. 
+    % We employ uniform quantizers to all weights and activations. For optimization, we adopt Adam optimizer~\cite{kingma2017adammethodstochasticoptimization} with an initial learning rate of 4e-5 and no weight decay. The learning rate follows a cosine decay schedule. 
+    {In our experiments, we utilize pre-trained full-precision transformer models from the Timm library\footnote{\url{https://github.com/rwightman/pytorch-image-models}} and CNN models from BRECQ~\cite{li2021brecq}. 
+    We apply uniform quantization to all model weights and activations. 
+    We adopt the Adam optimizer with an initial learning rate of 4e-5, no weight decay, and a cosine decay schedule to adjust the learning rate.}
+    All experiments are conducted with a batch size of 32 across 2,000 training iterations, following the protocol outlined in prior work~\cite{zhong2023s}. For the image classification task, Pack-PTQ is evaluated on two architecture families: CNNs and ViTs. For CNNs, the evaluation spans various architectures, including ResNet~\cite{he2016deep} (standard convolution), MobileNetV2~\cite{sandler2018mobilenetv2} (depthwise separable convolution), RegNet~\cite{radosavovic2020designing} (group convolution), and MNasNet~\cite{tan2019mnasnet}. For ViTs, it includes ViT~\cite{dosovitskiy2020image}, DeiT~\cite{touvron2021training}, and Swin Transformer~\cite{liu2021swin}. For the point cloud classification task, evaluations are conducted exclusively on PointNet \cite{qi2017pointnet}. All experiments are performed using a single NVIDIA TITAN RTX GPU. The source code is released in our supplementary materials.
+
+\subsection{Results on Image Classification}
+
+    % org:
+    % Table \ref{tab:booktabs_cnns} presents the test accuracy of various methods on ImageNet for different CNN models and bit-widths. In a nutshell, our Pack-PTQ shows strong generality across various network architectures and bit-widths. To be specific, without using a mixed-precision setting, our method outperforms TexQ by 14.18\% on ResNet18 under W3/A3 quantization. In addition, the mixed-precision setting improves the accuracy of Pack-PTQ by 2.27\%, which indicates the effectiveness of bit-width allocation. In contrast, BRECQ suffers significant accuracy drops on MobileNetV2 under W3/A3 quantization, which is mainly due to the absence of cross-block dependency. Although our method ranks second in some W2/A4 quantization settings, the performance differences are minor. For instance, our Pack-PTQ achieves 61.29\% in terms of accuracy on ResNet18, which only lefts behind 0.21\% compared with the best model. Additionally, our results show minimal performance degradation when using lower bit-widths compared to higher bit-widths, highlighting the robustness of our Pack-PTQ. 
+    % % Overall, our method consistently outperforms competing approaches, demonstrating its effectiveness and reliability in model quantization.
+
+    {Table \ref{tab:booktabs_cnns} shows the test accuracy of various methods on ImageNet for different CNN models and bit-widths. As shown in Table \ref{tab:booktabs_cnns}, our Pack-PTQ consistently outperforms existing methods in both W3/A3 and W4/A4 quantization settings. Notably, without mixed-precision (w/o MP), Pack-PTQ surpasses Genie, the second-best performer, by 8.15\% on MobileNetV2 under W3/A3 quantization. When using mixed-precision, the improvement increases to 12.86\%, demonstrating the effectiveness of bit-width allocation.
+    Furthermore, our method significantly outperforms BRECQ, which achieves an accuracy of only 12.27\% under the same setting. The performance gap between our method and BRECQ is particularly pronounced on MobileNetV2, primarily due to the absence of cross-block dependency in BRECQ. Although our method ranks second on some architectures under W2/A4 quantization, the performance differences are minor. For instance, our Pack-PTQ achieves 61.29\% accuracy on ResNet18, only 0.21\% behind BRECQ, the best performer. However, our method demonstrates superior generalization performance across all architectures. Moreover, our results show minimal performance degradation when using lower bit-widths, highlighting the robustness of our Pack-PTQ.}
+
+     \begin{table*}[t!]
+        \centering
+        \caption{Quantization results for CNNs on the ImageNet dataset. The top-1 accuracy (\%) is reported. ``Bit. (W/A)'' represents the bit width for weights and activations. \textbf{Bold} font indicates the highest value. \text{\underline{Underlined}} data represents the second highest value.}
+        % \resizebox{\textwidth}{!}{
+        % \resizebox{\textwidth}{!}{%
+            \begin{tabular}{ lcrrrrrr }
+                \toprule
+                \textbf{Method}    & \textbf{Bit. (W/A)}  & \textbf{ResNet18} & \textbf{ResNet50} & \textbf{MNV2} & \textbf{Reg600M} & \textbf{Reg3.2G} & \textbf{MNasx2} \\
+                \midrule
+                \text{Full-Precision}  & \text{32/32}          & \text{71.08}   & \text{77.00}   & \text{72.49}    & \text{73.71}    & \text{78.36}  & \text{76.68} \\
+                \midrule
+                \text{BRECQ \cite{li2021brecq}}            & \text{2/4}          & \textbf{61.50} & \text{\underline{62.79}} & \text{21.18} & \text{56.49} & \text{\underline{59.51}} & \text{49.11} \\
+                % \text{QDrop\cite{wei2022qdrop}}            & \text{2/4}          & \text{60.73} & \text{63.70} & \text{50.40} & \text{58.83} & \text{62.74} & \text{62.63} \\
+                % \text{IntraQ\cite{zhong2022intraq}}            & \text{2/4}          & \text{60.3}  & \text{70.0}   & \text{49.7}  & \text{57.71} & \text{55.89} & \text{65.32} \\
+                \text{RAPQ \cite{yao2022rapq}}        & \text{2/4}          & \text{61.18} & \text{59.70} & \text{34.47} & \text{54.80} & \text{57.47} & \text{-} \\
+                \text{MRECG \cite{ma2023solving}}           & \text{2/4}          & \text{59.19} & \text{57.96} & \text{47.08} & \text{26.26} & \text{-} & \text{-} \\
+                \text{Genie \cite{jeon2023genie}}           & \text{2/4}          & \text{61.27} & \text{57.27} & \text{\underline{50.44}} & \text{\underline{57.77}} & \text{56.74} & \textbf{62.24} \\
+                % \text{TexQ\cite{chen2024texq}}           & \text{2/4}          & \text{67.73} & \text{70.72}  & \text{67.07} & \text{-} & \text{-} & \text{-} \\
+                \rowcolor{gray!20} \text{Pack-PTQ (Ours) w/o MP}           & \text{2/4}          & \text{\underline{61.29}} & \textbf{63.47} & \textbf{55.86} & \textbf{59.88} & \textbf{63.14} & \text{\underline{59.17}} \\
+                \midrule
+                \text{BRECQ \cite{li2021brecq}}            & \text{3/3}          & \text{56.89} & \text{61.84} & \text{12.27} & \text{47.85} & \text{51.14} & \text{41.00} \\
+                % \text{QDrop\cite{wei2022qdrop}}            & \text{3/3}          & \text{64.64} & \text{70.85} & \text{52.30} & \text{63.76} & \text{70.62} & \text{63.55} \\
+                % \text{IntraQ\cite{zhong2022intraq}}            & \text{3/3}          & \text{60.3}  & \text{70.0}   & \text{49.7}  & \text{57.71} & \text{55.89} & \text{65.32} \\
+                \text{RAPQ \cite{yao2022rapq}}        & \text{3/3}          & \text{55.44} & \text{58.71} & \text{7.33} & \text{44.94} & \text{51.04} & \text{-} \\
+                \text{MRECG \cite{ma2023solving}}           & \text{3/3}          & \text{60.01} & \text{66.82} & \text{48.87} & \text{57.75} & \text{-} & \text{-} \\
+                \text{Genie \cite{jeon2023genie}}           & \text{3/3}          & \text{61.10} & \text{67.96} & \text{50.68} & \text{59.53} & \text{67.11} & \text{59.59} \\
+                \text{TexQ \cite{chen2024texq}}           & \text{3/3}          & \text{50.28} & \text{25.27} & \text{32.80} & \text{-} & \text{-} & \text{-} \\
+                \rowcolor{gray!20} \text{Pack-PTQ (Ours) w/o MP}           & \text{3/3}          & \text{\underline{64.46}} & \text{\underline{70.34}} & \text{\underline{58.83}} & \text{\underline{65.12}} & \text{\underline{70.81}} & \text{\underline{62.71}} \\
+                % \midrule
+                \rowcolor{gray!20} \text{Pack-PTQ (Ours) with MP} & \text{3/3} & \textbf{66.73} & \textbf{72.14} & \textbf{63.54} & \textbf{68.67} & \textbf{72.88} & \textbf{66.76} \\
+                \midrule
+                \text{BRECQ \cite{li2021brecq}}            & \text{4/4}          & \text{68.20} & \text{73.20} & \text{61.93} & \text{68.91} & \text{74.09} & \text{69.57} \\
+                % \text{QDrop\cite{wei2022qdrop}}            & \text{4/4}          & \text{68.86} & \text{75.06} & \text{67.69} & \text{70.55} & \text{76.10} & \text{72.62} \\
+                % \text{IntraQ\cite{zhong2022intraq}}            & \text{4/4}          & \text{60.3}  & \text{70.0}   & \text{49.7}  & \text{57.71} & \text{55.89} & \text{65.32} \\
+                \text{RAPQ \cite{yao2022rapq}}        & \text{4/4}          & \text{68.11} & \text{73.08} & \text{60.50} & \text{68.25} & \text{73.64} & \text{-} \\
+                \text{MRECG \cite{ma2023solving}}           & \text{4/4}          & \text{67.69} & \text{73.96} & \text{66.55} & \text{69.22} & \text{-} & \text{-} \\
+                \text{Genie \cite{jeon2023genie}}           & \text{4/4}          & \text{67.80} & \text{74.07} & \text{66.85} & \text{69.50} & \text{75.23} & \text{69.83} \\
+                \text{TexQ \cite{chen2024texq}}           & \text{4/4}          & \text{67.73} & \text{70.72} & \text{67.07} & \text{-} & \text{-} & \text{-} \\
+                \rowcolor{gray!20} \text{Pack-PTQ (Ours) w/o MP}           & \text{4/4}          & \text{\underline{68.74}} & \text{\underline{74.74}} & \text{\underline{68.58}} & \text{\underline{70.96}} & \text{\underline{76.83}} & \text{\underline{72.51}} \\
+                % \midrule
+                \rowcolor{gray!20} \text{Pack-PTQ (Ours) with MP}           & \text{4/4}          & \textbf{69.86} & \textbf{75.51} & \textbf{70.41} & \textbf{72.31} & \textbf{77.70} & \textbf{74.27} \\
+                \bottomrule
+            \end{tabular}
+        % }
+        \label{tab:booktabs_cnns}
+    \end{table*}
+
+    \begin{table*}[t!]
+        \centering
+        \caption{Quantization results for ViTs on the ImageNet dataset. The top-1 accuracy (\%) is reported. ``Bit. (W/A)'' represents the bit width for weights and activations. \textbf{Bold} font indicates the highest value. \text{\underline{Underlined}} data represents the second highest value.}
+        % \setlength{\tabcolsep}{9pt} % 增加列间距
+        % \resizebox{\textwidth}{!}{
+            \begin{tabular}{lccrrrrrrrrrr}
+                \toprule
+                \textbf{Method}    & \textbf{Bit. (W/A)}  & \textbf{ViT-S} & \textbf{ViT-B} & \textbf{DeiT-T} & \textbf{DeiT-S} & \textbf{DeiT-B} 
+                & \textbf{Swin-S}    & \textbf{Swin-B} \\
+                \midrule
+                \text{Full-Precision}& \text{32/32}          & \text{81.39}   & \text{84.54}   & \text{72.21}    & \text{79.85}    & \text{81.80} 
+                & \text{83.23}         & \text{85.27} \\
+                \midrule
+                \text{BRECQ~\cite{li2021brecq}}        & \text{3/3}            & \text{0.42}   & \text{0.59}   & \text{25.52}    & \text{14.63}    & \text{46.29} 
+                & \text{11.67}         & \text{1.70} \\
+                \text{QDrop~\cite{wei2022qdrop}}         & \text{3/3}            & \text{4.44}   & \text{8.00}   & \text{30.73}    & \text{22.67}    & \text{24.37} 
+                & \text{60.89}         & \text{54.76} \\
+                \text{PTQ4ViT~\cite{yuan2022ptq4vit}}       & \text{3/3}            & \text{0.01}   & \text{0.01}   & \text{0.04}    & \text{0.01}    & \text{0.27} 
+                & \text{0.35}         & \text{0.29} \\
+                \text{PD-Quant~\cite{liu2023pd}}     & \text{3/3}            & \text{1.77}   & \text{13.09}   & \text{39.97}    & \text{29.33}    & \text{0.94} 
+                & \text{69.67}         & \text{64.32} \\
+                \text{RepQ-ViT~\cite{li2023repq}}      & \text{3/3}            & \text{0.43}   & \text{0.14}   & \text{0.97}    & \text{4.37}    & \text{4.84} 
+                & \text{8.84}         & \text{1.34} \\
+                \text{Adalog~\cite{wu2025adalog}}      & \text{3/3}            & \text{10.32}   & \text{30.10}   & \text{23.06}    & \text{19.61}    & \text{53.33} 
+                & \text{54.66}         & \text{62.38} \\
+                \rowcolor{gray!20} \text{Pack-PTQ (Ours) w/o MP}   & \text{3/3}            & \text{\underline{47.68}}   & \text{\underline{61.65}}   & \text{\underline{50.31}}    & \text{\underline{53.04}}    & \text{\underline{70.13}} 
+                & \text{\underline{75.42}}         & \text{\underline{76.04}} \\
+                % \midrule
+                \rowcolor{gray!20}  \text{Pack-PTQ (Ours) with MP}    & \text{3/3}           & \textbf{55.56}    & \textbf{64.83} 
+                & \textbf{58.19}   & \textbf{58.38}   & \textbf{74.41}    & \textbf{78.92}         & \textbf{80.49} \\
+                \midrule
+                % \text{FQ-ViT~\cite{lin2021fq}} & \text{4/4} & \text{0.10} & \text{0.10} & \text{0.10} & \text{0.10} & \text{0.10} \\
+                \text{BRECQ~\cite{li2021brecq}} & \text{4/4} & \text{12.36} & \text{9.68} & \text{55.63} & \text{63.73} & \text{72.31} & \text{72.74} & \text{58.24} \\
+                \text{QDrop~\cite{wei2022qdrop}} & \text{4/4} & \text{21.24} & \text{47.30} & \text{61.93} & \text{68.27} & \text{72.60} & \text{79.58} & \text{80.93} \\
+                \text{PTQ4ViT~\cite{yuan2022ptq4vit}} & \text{4/4} & \text{42.57} & \text{30.69} & \text{36.96} & \text{34.08} & \text{64.39} & \text{76.09} & \text{74.02} \\
+                \text{APQ-ViT~\cite{ding2022towards}} & \text{4/4} & \text{47.95} & \text{41.41} & \text{47.94} & \text{43.55} & \text{67.48} & \text{77.15} & \text{76.48} \\
+                \text{PD-Quant~\cite{liu2023pd}} & \text{4/4} & \text{1.51} & \text{32.45} & \text{62.46} & \text{71.21} & \text{73.76} & \text{79.87} & \text{81.12} \\
+                \text{RepQ-ViT~\cite{li2023repq}} & \text{4/4} & \text{65.05} & \text{68.48} & \text{57.43} & \text{69.03} & \text{75.61} & \text{79.45} & \text{78.32} \\
+                \text{Adalog~\cite{wu2025adalog}}      & \text{4/4}            & \textbf{72.13}   & \textbf{79.16}   & \text{62.14}    & \text{\underline{71.88}}    & \text{77.47} 
+                & \text{79.27}         & \text{80.92} \\
+                 \rowcolor{gray!20} \text{Pack-PTQ (Ours) w/o MP}   & \text{4/4}            & \text{61.03}   & \text{75.71}   & \text{\underline{64.53}}    & \text{71.57}    & \text{\underline{78.45}} 
+                & \text{\underline{80.82}}         & \text{\underline{82.34}} \\
+                % \midrule
+               \rowcolor{gray!20}  \text{Pack-PTQ (Ours) with MP}   & \text{4/4}           & \text{\underline{66.83}}    & \text{\underline{77.89}} 
+                & \textbf{68.24}   & \textbf{75.33}   & \textbf{79.41}    & \textbf{82.18}         & \textbf{83.75} \\
+                \bottomrule
+            \end{tabular}
+        % }
+        \label{tab:booktabs_vits}
+    \end{table*}
+    
+    
+   % Table \ref{tab:booktabs_cnns} presents the test accuracy results of various competing methods on ImageNet across different models and bit-widths. The overall superior performance of our approach is evident, with notable advantages in the cases of W2/A4, W3/A3 and W4/A4. For instance, our method outperforms RAPQ by a substantial 21.39\% on MobileNetV2 with W2/A4 quantization and surpasses TexQ by a significant margin of 14.18\% on ResNet18 with W3/A3 quantization. Importantly, our method demonstrates strong generality across various models, whereas some methods, such as RAPQ and BRECQ, exhibit significantly lower performance on certain architectures. While our method ranks second in a few cases (e.g., with W2/A4 quantization compared to BRECQ ), the performance gaps are negligible. Moreover, our results exhibit minimal performance degradation when using lower bit-widths compared to higher bit-widths, further underscoring the robustness and adaptability of our approach. Overall, our method consistently outperforms competing approaches, demonstrating its effectiveness and reliability in model quantization.
+
+    % org:
+    % We further evaluate our Pack-PTQ on several representative ViT architectures, as shown in Table \ref{tab:booktabs_vits}. Overall, our Pack-PTQ achieves state-of-the-art performance in almost all cases. To be specific, in the W3/A3 setting, most competing methods show significantly degraded performance, highlighting the challenges in quantizing ViTs in low-bit cases. For example, RepQ-ViT achieves only 0.14\% accuracy on ViT-B, and PTQ4ViT records just 0.01\% accuracy on DeiT-S. In contrast, our method achieves impressive accuracy of 61.65\% and 50.31\% without mixed-precision, and improves by 3.18\% and 7.88\% with mixed-precision, respectively. This demonstrates the effectiveness of our approach and the inherent difficulties in quantizing ViTs due to their unique architectural characteristics. The results of BRECQ, which is effective on CNNs but now shows poor performance on ViTs, further underscore the critical role of cross-block dependency in maintaining performance during quantization. Despite that Adalog outperforms Pack-PTQ in terms of W4/A4 quantization on ViT-S and ViT-B, it typically requires a complex quantizer to deal with post-Softmax activations, leading to the limited efficiency of quantized models.  Moreover, our method closely matches full-precision results even at W4/A4 quantization. For example, for Swin-S quantization, we achieve 82.18\% test accuracy with mixed-precision, which is a slight degradation of 1.05\% compared to the full-precision model with an accuracy of 83.23\%.
+
+    {We further evaluate our Pack-PTQ on several representative ViT models, as shown in Table \ref{tab:booktabs_vits}. Overall, our Pack-PTQ achieves state-of-the-art performance in almost all cases, with the smallest gap with the full-precision model. Notably, in the W3/A3 setting, most competing methods exhibit significantly degraded performance compared to full-precision models. For instance, RepQ-ViT and PTQ4ViT achieve only 0.14\% and 0.01\% accuracy on ViT-B and DeiT-S, respectively, highlighting the challenges in quantizing ViTs in low-bit cases. In contrast, our method achieves accuracy of 61.65\% and 50.31\% without mixed-precision, and further reaches 64.83\% and 58.19\% with mixed-precision, respectively. 
+    Although Adalog outperforms Pack-PTQ in terms of W4/A4 quantization on ViT-S and ViT-B, its complex quantizer for post-Softmax activations limits the efficiency of quantized models. Moreover, Adalog's advantages do not generalize to the W3/A3 setting, where our method significantly outperforms it.
+    The results in Table \ref{tab:booktabs_vits} also underscore the importance of cross-block dependencies in maintaining performance during quantization, as evidenced by BRECQ's effectiveness on CNNs but poor performance on ViTs. 
+    }
+    
+    % We further evaluate our method on representative ViT architecture, as shown in Table \ref{tab:booktabs_vits}. Our Pack-PTQ almost achieves state-of-the-art performance across all tests, with the only exception being the W4/A4 quantization on ViT-S, where it still maintains a minimal gap of 4.02\% compared to RepQ-ViT. Notably, in the  W3/A3 setting, most methods exhibit significantly degraded performance, highlighting the challenges in quantizing ViTs. For instance, RepQ-ViT achieves only 0.14\% accuracy on ViT-B, and PTQ4ViT records just 0.01\% accuracy on DeiT-T. In contrast, our method achieves impressive accuracy scores of 61.65\% and 50.31\%, respectively, under the same settings. This demonstrates not only the effectiveness of our approach but also the inherent difficulties in quantizing ViTs due to their unique architectural characteristics. The results of BRECQ, which shows strong effectiveness on CNNs, further underscore the critical role of inter-block connections in maintaining performance during quantization. Moreover, our method closely matches the full-precision results even at 4-bit quantization, achieving 80.82\% accuracy compared to the full-precision accuracy of 83.23\% on Swin-S, and 82.34\% compared to 85.27\% on another architecture. 
+    % This highlights the robustness and adaptability of our approach in preserving model performance even at lower bit-widths.
+
+\subsection{Results on Point Cloud Classification}
+
+    % The results showed in Table \ref{tab:booktabs_modelnet40} is intresting, for our performence in 2/4 bits and 3 bit-width settings achieve nearly no loss compared to full-precision performance. Only have a lack of 0.45\% and 0.17\% compared with full precison of mAcc and OA when set in 2/4 bits and 0.46\% and 0.13\%. It is truly arousing that our method reaches 92.37\% mAcc and 88.71\% OA that better that full precision performance of 92.01\% and 88.54\%. This demonstrates that when reconstruction a whole pack, quantization also modifies the inter-block relationship that better adjust the whole network, even leading to better result. Comparing Min\_Max with BRECQ, BRECQ however gets bad performance when set to 3 bits, lower 11.47\% and 14.59\%. This mainly because reconstruction block as a whole leads to local overfitting and maxmizes the gap between inter-block relationships, while our method shows stable performance at all situations.
+    
+    % org: --------------
+    % To demonstrate the generalization of our Pack-PTQ, we conduct experiments on the 3D point cloud classification task, as shown in Table \ref{tab:booktabs_modelnet40}. The results are striking. Our method exhibits nearly no performance degradation compared to the full-precision model in the W2/A4 and W3/A3 quantization settings without mixed-precision, with only a slight decrease of 0.45\% and 0.17\% in mean class accuracy (mAcc) and overall accuracy (OA) for W2/A4 case, and 0.46\% and 0.13\% for W3/A3 quantization. Notably, our method surpasses full-precision performance under the W3/A3 quantization setting with mixed-precision and all W4/A4 quantization settings. This suggests that point cloud networks may inherently possess higher precision redundancy, which diminishes the impact of bit-width on the model's generalization ability. 
+    % org: --------------
+    {We also conduct experiments on the 3D point cloud classification task, as shown in Table \ref{tab:booktabs_modelnet40}. Overall, our method outperforms all other methods in all settings, achieving impressive performance comparable to that of full-precision models. Notably, our method exhibits negligible performance degradation compared to the full-precision model in the W2/A4 and W3/A3 quantization settings without mixed-precision. Specifically, we observe a slight decrease of 0.45\% and 0.17\% for W2/A4, and 0.46\% and 0.13\% for W3/A3 quantization in terms of mAcc and OA, respectively.
+    Moreover, in the W3/A3 setting, our method even surpasses the full-precision performance when using mixed precision, and consistently outperforms the full-precision model in the W4/A4 quantization setting regardless of whether mixed precision is used. This suggests that point cloud networks may inherently possess higher precision redundancy, which mitigates the impact of bit-width on the model's generalization ability.
+    }
+
+\begin{table*}[ht]
+\centering
+        \caption{Quantization results on ModelNet40. ``mACC'' is the mean of class-wise accuracy (\%) and ``OA'' is the overall accuracy (\%).}
+\begin{tabular}{lc|rr}
+            \toprule
+            \textbf{Method} & \textbf{Bit. (W/A)} & \textbf{mAcc} & \textbf{OA} \\
+            \midrule
+            \text{Full-Precision} & \text{32/32} & \text{92.01} & \text{88.54} \\
+            \midrule
+            \text{MinMax} & \text{2/4} & \text{7.51} & \text{12.85} \\
+            \text{BRECQ~\cite{li2021brecq}} & \text{2/4} & \text{51.25} & \text{43.41} \\
+            \rowcolor{gray!20} \text{Pack-PTQ (Ours) w/o MP} & \text{2/4} & \textbf{91.56} & \textbf{88.37} \\
+            \midrule
+            \text{MinMax} & \text{3/3} & \text{78.95} & \text{75.77} \\
+            \text{BRECQ~\cite{li2021brecq}} & \text{3/3} & \text{67.48} & \text{61.18} \\
+            \rowcolor{gray!20} \text{Pack-PTQ (Ours) w/o MP} & \text{3/3} & \text{91.55} & \text{88.41} \\
+            \rowcolor{gray!20} \text{Pack-PTQ (Ours) with MP} & \text{3/3} & \textbf{92.28} & \textbf{89.53} \\
+            \midrule
+            \text{MinMax} & \text{4/4} & \text{91.44} & \textbf{88.98} \\
+            \text{BRECQ~\cite{li2021brecq}} & \text{4/4} & \text{87.25} & \text{82.70} \\
+            \rowcolor{gray!20} \text{Pack-PTQ (Ours) w/o MP} & \text{4/4} & \textbf{92.37} & \text{88.71} \\
+            \rowcolor{gray!20} \text{Pack-PTQ (Ours) with MP} & \text{4/4} & \text{92.21} & \text{88.56} \\
+            \bottomrule
+\end{tabular}
+        \label{tab:booktabs_modelnet40}
+\end{table*}
+    
+    % This suggests that when reconstructing a whole pack, quantization not only reduces precision but also modifies the cross-block relationships, potentially leading to improved results by better adjusting the entire network. 
+    % The impressive performance of our method hints at the possibility of discovering new patterns and relationships within the network that were not apparent at full precision.
+    
+    BRECQ suffers significant performance degradation in the W3/A3 setting, with a notable drop of 11.47\% in mAcc and 14.59\% in OA compared to MinMax. This degradation can be attributed to the fact that block-wise overlooks the cross-block relationships, thus leading to inaccurate quantitation parameters. In stark contrast, our method demonstrates remarkable stability and consistency across all scenarios, showcasing its robustness and effectiveness in preserving model performance even at lower bit-widths.
+
+\subsection{Ablation Studies} \label{exp_abla}
+
+    % \begin{table}[]
+    % \begin{tabular}{llll}
+    % \multicolumn{3}{l}{Method} & ViT-S    \\
+    % Random    & HAda    & MP   & Accuracy \\
+    % ×         & ×       & ×    & 0.42     \\
+    % √         & ×       & ×    & 39.95    \\
+    % √         & √       & ×    & 47.35    \\
+    % ×         & ×       & √    & 40.35    \\
+    % √         & ×       & √    & 47.86    \\
+    % √         & √       & √    & 55.56   
+    % \end{tabular}
+    % \end{table}
+
+    % \begin{table}[ht]
+    %     \centering
+    %     \resizebox{3.375in}{!}{
+    %     \begin{tabular}{ccc|r}
+    %         \toprule
+    %         \textbf{Random-pack} & \textbf{HAda-pack} & \textbf{Mixed-precision} & \textbf{Top-1 accuracy}\\
+    %         \midrule
+    %         \text{$\times$} & \text{$\times$} & \text{$\times$} & \text{0.42}\\
+    %         \midrule
+    %         \text{$\checkmark$} & \text{$\times$} & \text{$\times$} & \text{39.95}\\
+    %         \midrule
+    %         \text{$\checkmark$} & \text{$\checkmark$} & \text{$\times$} & \text{47.35}\\
+    %         \midrule
+    %         \text{$\times$} & \text{$\times$} & \text{$\checkmark$} & \text{40.35}\\
+    %         \midrule
+    %         \text{$\checkmark$} & \text{$\times$} & \text{$\checkmark$} & \text{47.86}\\
+    %         \midrule
+    %         \text{$\checkmark$} & \text{$\checkmark$} & \text{$\checkmark$} & \text{55.56}\\
+    %         \bottomrule
+    %     \end{tabular}}
+    %     \caption{TBD}
+    %     \label{tab:booktabs_ablation}
+    % \end{table}
+
+%     \begin{table}[ht]
+%     \centering
+%     % \resizebox{3.375in}{!}{
+%     \begin{tabular}{ccc|c}
+%         \toprule
+%         \multicolumn{3}{c}{Method} & ViT-S    \\
+%         \cmidrule{1-4} % Center line for the first 4 columns
+%         Random    & HAda    & MP   & Accuracy \\
+%         \midrule
+%         $\times$     & $\times$  & $\times$ & 0.42     \\
+%         $\checkmark$ & $\times$  & $\times$ & 39.95    \\
+%         $\checkmark$ & $\checkmark$ & $\times$ & 47.35    \\
+%         $\times$     & $\times$  & $\checkmark$ & 40.35    \\
+%         $\checkmark$ & $\times$  & $\checkmark$ & 47.86    \\
+%         $\checkmark$ & $\checkmark$ & $\checkmark$ & 55.56    \\
+%         \bottomrule
+%     \end{tabular}%}
+%     \caption{TBD.}
+%     \label{tab:booktabs_ablation}
+% \end{table}
+
+%     \begin{figure}[t]
+%         \centering
+%         \includegraphics{visualize.pdf}
+%         \caption{TBD}
+%         \label{fig:visualize}
+%     \end{figure}
+
+
+    % \begin{figure}[t]
+    %     \centering
+    %     \includegraphics[width=\columnwidth]{packing.pdf}
+    %     \caption{TBD}
+    %     \label{fig:motivation}
+    % \end{figure}
+    
+\subsubsection{Effectiveness of Key Components of Pack-PTQ }
+
+    % \begin{figure*}[ht]
+    %     \centering
+    %     \includegraphics[width=0.5\textwidth]{visualize_2.pdf}
+    %     \caption{isualization of important scores of blocks on ViT-S. Different colors represent different packs learned in Pack-PTQ.}
+    %     \label{fig:visulize2}
+    % \end{figure*}
+
+
+
+% \begin{figure}[!b]
+%     \centering
+%     \begin{minipage}[b]{0.48\linewidth}
+%         \centering
+%         \includegraphics[width=\linewidth]{visualize1.pdf}
+%         \vspace{-2.0em} % Adjust the vertical space between the image and the caption
+%         \caption*{(a)}
+%         \label{fig:visualize1}
+%     \end{minipage}
+%     \hspace{0.05\linewidth} % Adjust the horizontal space between the two images
+%     \begin{minipage}[b]{0.48\linewidth}
+%         \centering
+%         \includegraphics[width=\linewidth]{visualize2.pdf}
+%         \vspace{-1.5em} % Adjust the vertical space between the image and the caption
+%         \caption*{(b)}
+%         \label{fig:visualize2}
+%     \end{minipage}
+%     \caption{Visualization of important scores of blocks on ViT-S. Different colors represent different packs learned in Pack-PTQ.}
+%     \label{fig:visualize}
+% \end{figure}
+
+    % Our method primarily consists of two key components: block packing and a mixed-precision setting. Therefore, we conduct ablation studies on the ResNet18 and ViT-S model with a 3-bit quantization setting. It is notable that random packing and HAda packing signifcately improves the accuracy by 35.10\% and 46.93\% compared with blocks wise reconstruction for ViT-S. And when setting to mixed-precsion, the results improved by 39.93\%, 12.34\% and 8.21\%. Those results demonstrate our high efficiency of our method. However, it gets interesing for ResNet18. The full precision accuracy is 
+
+    % -- org:
+    % Our Pack-PTQ relies on two critical components: block packing and mixed-precision optimization. To validate their effectiveness, we conduct ablation studies on ResNet18 and ViT-S models using the W3/A3 quantization setting, which are shown in Table.~\ref{tab:booktabs_ablation}. First, we evaluate the results of block-wise optimization (all variants are excluded). In this case, the performance is inferior, where ViT-S achieves only 0.42\% in terms of accuracy. However, applying random packing and mixed-precision settings separately lead to significant improvements, increasing accuracy by 35.10\% and 39.93\% for ViT-S, respectively. Next, we examine the effectiveness of our Hessian-guided block packing mechanism compared to a random packing strategy. Without mixed-precision quantization, random packing achieves 62.81\% accuracy for ResNet18 and 35.52\% for ViT-S. In contrast, our Hessian-guided approach improves accuracy to 64.46\% (+1.65\%) for ResNet18 and 47.35\% (+11.83\%) for ViT-S. 
+    % In addition, both ResNet18 and ViT-S achieve the best accuracy when jointly utilizing HAda and MP, which further demonstrates the superiority of our MP strategy.
+    % -------
+    {To validate the effectiveness of block packing and mixed-precision (MP) optimization, we conduct ablation studies on ResNet18 and ViT-S models using the W3/A3 quantization setting, as shown in Table~\ref{tab:booktabs_ablation}. We begin by evaluating the block-wise optimization (without any variants) as the baseline, which yields inferior performance, with ViT-S achieving only 0.42\% accuracy.
+    We then examine the impact of applying random packing and mixed-precision settings separately, as shown in the second and fourth rows of the table. 
+    These components lead to improvements for both architectures, with ViT-S achieving significant increases of 35.10\% and 39.93\% accuracy, respectively.
+    Notably, replacing the random packing strategy with our HAda mechanism further enhances performance, particularly on the ViT architecture, where accuracy improves to 47.68\% (+12.16\%), as evident from the comparison between rows 2 and 3. This demonstrates the effectiveness of our HAda mechanism.
+    Furthermore, combining block packing and MP optimization yields even better performance. Among the various configurations, jointly using HAda and MP (ours) proves to be the most advantageous, achieving the highest accuracy of 66.73\% and 55.56\% on ResNet18 and ViT-S, respectively. 
+    }
+
+    \begin{figure}[!t]
+        \centering
+        \includegraphics[width=0.6\linewidth]{visualize.pdf} % 设置图片宽度
+        \caption{Visualization of important scores of blocks on (a) ResNet18 and (b) ViT-S. Different colors denote different packs.}
+        \label{fig:visualize}
+    \end{figure}
+
+
+ \begin{table*}[!h]
+        \centering
+        \caption{Top-1 accuracy (\%) of different variants. ``Random'', ``HAda'', and ``MP'' denote the random packing, Hessian-guided adaptive packing, and mixed-precision respectively.}
+        \begin{tabular}{ccc|cc}
+            \toprule
+            \multicolumn{3}{c}{\textbf{Method}} & \multicolumn{2}{c}{\textbf{Accuracy}}       \\
+            \cmidrule{1-5} % Center line for the first 4 columns
+            Random    & HAda    & MP   & ResNet18   & ViT-S \\
+            \midrule
+            $\times$     & $\times$  & $\times$ & 56.89 & 0.42     \\
+            $\checkmark$ & $\times$  & $\times$ & 62.81 & 35.52    \\
+            $\times$ & $\checkmark$ & $\times$ & 64.46 & 47.68    \\
+            $\times$     & $\times$  & $\checkmark$ & 56.82 & 40.35    \\
+            $\checkmark$ & $\times$  & $\checkmark$ & 64.53 & 47.86    \\
+            $\times$ & $\checkmark$ & $\checkmark$ & \textbf{66.73} & \textbf{55.56}    \\
+            \bottomrule
+        \end{tabular}
+        \label{tab:booktabs_ablation}
+    \end{table*}
+    
+    % These results highlight the effectiveness of our Hessian-guided block packing mechanism, particularly when combined with mixed-precision optimization, demonstrating its significant advantages over random packing strategies.
+
+  We visualize the learned packs generated by our Hessian-guided adaptive packing mechanism in Figure~\ref{fig:visualize}. It reveals an interesting phenomenon that the earlier blocks in the network tend to cluster into a single pack. This suggests that these blocks are tightly coupled and should be optimized together, highlighting the importance of our packing strategy in capturing the complex dependencies within the network.
+
+%     Our method primarily consists of two key components: block packing and a mixed-precision setting. Therefore, we conduct ablation studies on the ResNet18 and ViT-S model with a 3-bit quantization setting.
+%     First, we evaluate the block-wise optimization without the mixed-precision setting. In this case, the accuracy is low, at just 56.89\% for ResNet18 and 0.42\% for ViT-S. However, when block packing optimization is applied, the accuracy improves by 5.92\% and 39.95\%. Furthermore, when mixed-precision is enabled, the accuracy increases slightly to 56.82\% and 40.35\%. 
+% % \subsubsection{Effectiveness of Hessian-guided Blocks Packing}
+%     Next, we analyze the effectiveness of our Hessian-guided block packing mechanism compared to a random packing strategy. The blocks were clustered into different packs, as shown in Fig~\ref{fig:visualize}. Without the mixed-precision setting, random packing achieves an accuracy of 62.81\% and 35.52\%, while our Hessian-guided mechanism improves accuracy to 64.46\% and 47.35\%, representing a 1.65\% and 11.83\% increase. When the mixed-precision setting is enabled, accuracy further improves, from 64.53\% with random packing to 66.73\% with Hessian-guided packing for ResNet18, from 47.86\% with random packing to 55.56\% with Hessian-guided packing for ViT-S. These results highlight the significant advantages of our proposed Hessian-guided block packing mechanism, especially when combined with mixed-precision optimization.
+    
+% \subsubsection{Training Efficiency Analysis}
+% To demonstrate the efficiency of our Pack-PTQ, we present the execution time on the ResNet18 and ViT-S models in Table ~\ref{tab:exe-time}. As shown in Table ~\ref{tab:exe-time}, our Pack-PTQ achieves a remarkable execution time of only XX and XX minutes respectively, clearly illustrating its efficiency.
+% \begin{table}[!h]
+% \centering
+% \begin{tabular}{lc}
+% \toprule
+% Model     & Exe. Time (min) \\
+% \midrule
+% ResNet-18 &  00:47:14         \\
+% ViT-S     &  02:18:25        \\
+% \bottomrule
+% \end{tabular}
+% \caption{Execution time of our Pack-PTQ.} \label{tab:exe-time}
+% \end{table}
+
+\subsubsection{Training Efficiency Analysis}
+
+As shown in Table~\ref{tab:exe-time}, Pack-PTQ exhibits high efficiency across various models, highlighting its practicality in execution time. Notably, it only requires 0.79 hours on ResNet18 and 1.80 hours on MNV2. For MNasNetx2, ViT-S and DeiT-S, Pack-PTQ remains competitive, with execution times of approximately 2.3 hours, indicating its scalability. Notwithstanding, the results for more complex models (e.g., Swin-S) indicate that additional optimization efforts should be explored in future research to improve efficiency.
+% These results highlight the efficiency of Pack-PTQ while leaving space for future improvements in reducing training time for larger models.
+
+\begin{table*}[htpb]
+\centering
+\caption{Execution time (hours) of Pack-PTQ. }
+\renewcommand{\arraystretch}{1.2} % 调整行高
+\setlength{\tabcolsep}{8pt} % 调整列间距
+\begin{tabular}{lcclcc}
+\toprule
+\multicolumn{2}{c}{\textbf{CNN Models}} & & \multicolumn{2}{c}{\textbf{ViT Models}} \\
+\cmidrule(lr){1-2} \cmidrule(lr){4-5}
+\textbf{Model} & \textbf{Exe. Time} & & \textbf{Model} & \textbf{Exe. Time} \\
+\midrule
+    ResNet18  & 0.79           & & ViT-S   & 2.31 \\
+    MNV2      & 1.80           & & DeiT-S  & 2.27 \\
+    MNasx2    & 2.25           & & Swin-S  & 6.82 \\
+          % &                    & & Swin-B  & 08:59:17 \\
+\bottomrule
+\end{tabular}
+\label{tab:exe-time}
+\end{table*}
+
+\section{Conculsion}
+    This paper presents Pack-PTQ, a novel method for post-training quantization of neural networks. Pack-PTQ assigns a Hessian-based importance score to each block, which enables the network to be divided into non-overlapping packs that serve as the base unit for reconstruction. Furthermore, to promote accuracy, Pack-PTQ introduces a pack-based mixed-precision quantization approach that leverages aggressive low-bit quantization for packs with lower sensitivities and high-bit quantization for those with high sensitivities. Extensive experiments on multiple vision tasks, including image classification and point cloud classification with diverse network architectures (e.g., CNNs, ViTs, and PointNet), demonstrate that complex neural networks can be compressed into low-bit versions without significantly compromising performance. In future work, we plan to extend our Pack-PTQ to more complicated vision tasks, and focus on exploring more efficient methods for pack reconstruction, to reduce the computational overhead associated with this process. 
+
+% \section*{Acknowledgments}
+% This was was supported in part by......
+
+% %Bibliography
+% \bibliographystyle{unsrt}  
+% \bibliography{references}  
+\begin{thebibliography}{10}
+
+\bibitem{dosovitskiy2020image}
+Alexey Dosovitskiy.
+\newblock An image is worth 16x16 words: Transformers for image recognition at scale.
+\newblock {\em arXiv preprint arXiv:2010.11929}, 2020.
+
+\bibitem{touvron2021training}
+Hugo Touvron, Matthieu Cord, Matthijs Douze, Francisco Massa, Alexandre Sablayrolles, and Herv{\'e} J{\'e}gou.
+\newblock Training data-efficient image transformers \& distillation through attention.
+\newblock In {\em International Conference on Machine Learning}, pages 10347--10357, 2021.
+
+\bibitem{liu2021swin}
+Ze~Liu, Yutong Lin, Yue Cao, Han Hu, Yixuan Wei, Zheng Zhang, Stephen Lin, and Baining Guo.
+\newblock Swin transformer: Hierarchical vision transformer using shifted windows.
+\newblock In {\em Proceedings of the IEEE International Conference on Computer Vision}, pages 10012--10022, 2021.
+
+\bibitem{he2017mask}
+Kaiming He, Georgia Gkioxari, Piotr Doll{\'a}r, and Ross Girshick.
+\newblock Mask {R-CNN}.
+\newblock In {\em Proceedings of the IEEE International Conference on Computer Vision}, pages 2961--2969, 2017.
+
+\bibitem{yang2024dual}
+Fenghong Yang, Runqing Jiang, Yan Yan, Jing-Hao Xue, Biao Wang, and Hanzi Wang.
+\newblock Dual-mode learning for multi-dataset x-ray security image detection.
+\newblock {\em IEEE Transactions on Information Forensics and Security}, 2024.
+
+\bibitem{strudel2021segmenter}
+Robin Strudel, Ricardo Garcia, Ivan Laptev, and Cordelia Schmid.
+\newblock Segmenter: Transformer for semantic segmentation.
+\newblock In {\em Proceedings of the IEEE International Conference on Computer Vision}, pages 7262--7272, 2021.
+
+\bibitem{xie2021segformer}
+Enze Xie, Wenhai Wang, Zhiding Yu, Anima Anandkumar, Jose~M Alvarez, and Ping Luo.
+\newblock Segformer: Simple and efficient design for semantic segmentation with transformers.
+\newblock In {\em Advances in Neural Information Processing Systems}, pages 12077--12090, 2021.
+
+\bibitem{sandler2018mobilenetv2}
+Mark Sandler, Andrew Howard, Menglong Zhu, Andrey Zhmoginov, and Liang-Chieh Chen.
+\newblock {MobileNetv2}: Inverted residuals and linear bottlenecks.
+\newblock In {\em Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition}, pages 4510--4520, 2018.
+
+\bibitem{cheng2024survey}
+Hongrong Cheng, Miao Zhang, and Javen~Qinfeng Shi.
+\newblock A survey on deep neural network pruning: Taxonomy, comparison, analysis, and recommendations.
+\newblock {\em IEEE Transactions on Pattern Analysis and Machine Intelligence}, 46:10558--10578, 2024.
+
+\bibitem{jiang2022sparse}
+Runqing Jiang, Yan Yan, Jing-Hao Xue, Biao Wang, and Hanzi Wang.
+\newblock When sparse neural network meets label noise learning: A multistage learning framework.
+\newblock {\em IEEE Transactions on Neural Networks and Learning Systems}, 35(2):2208--2222, 2022.
+
+\bibitem{gou2021knowledge}
+Jianping Gou, Baosheng Yu, Stephen~J Maybank, and Dacheng Tao.
+\newblock Knowledge distillation: A survey.
+\newblock {\em International Journal of Computer Vision}, 129(6):1789--1819, 2021.
+
+\bibitem{jiang2023knowledge}
+Runqing Jiang, Yan Yan, Jing-Hao Xue, Si~Chen, Nannan Wang, and Hanzi Wang.
+\newblock Knowledge distillation meets label noise learning: Ambiguity-guided mutual label refinery.
+\newblock {\em IEEE Transactions on Neural Networks and Learning Systems}, pages 1--14, 2023.
+
+\bibitem{nagel2021white}
+Markus Nagel, Marios Fournarakis, Rana~Ali Amjad, Yelysei Bondarenko, Mart Van~Baalen, and Tijmen Blankevoort.
+\newblock A white paper on neural network quantization.
+\newblock {\em arXiv preprint arXiv:2106.08295}, 2021.
+
+\bibitem{li2021brecq}
+Yuhang Li, Ruihao Gong, Xu~Tan, Yang Yang, Peng Hu, Qi~Zhang, Fengwei Yu, Wei Wang, and Shi Gu.
+\newblock {BRECQ}: Pushing the limit of post-training quantization by block reconstruction.
+\newblock In {\em International Conference on Learning Representations}, 2021.
+
+\bibitem{jacob2018quantization}
+Benoit Jacob, Skirmantas Kligys, Bo~Chen, Menglong Zhu, Matthew Tang, Andrew Howard, Hartwig Adam, and Dmitry Kalenichenko.
+\newblock Quantization and training of neural networks for efficient integer-arithmetic-only inference.
+\newblock In {\em Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition}, pages 2704--2713, 2018.
+
+\bibitem{choi2018pact}
+Jungwook Choi, Zhuo Wang, Swagath Venkataramani, Pierce I-Jen Chuang, Vijayalakshmi Srinivasan, and Kailash Gopalakrishnan.
+\newblock {PACT}: Parameterized clipping activation for quantized neural networks.
+\newblock {\em arXiv preprint arXiv:1805.06085}, 2018.
+
+\bibitem{yuan2022ptq4vit}
+Zhihang Yuan, Chenhao Xue, Yiqi Chen, Qiang Wu, and Guangyu Sun.
+\newblock {PTQ4ViT}: Post-training quantization for vision transformers with twin uniform quantization.
+\newblock In {\em European Conference on Computer Vision}, pages 191--207, 2022.
+
+\bibitem{nagel2020up}
+Markus Nagel, Rana~Ali Amjad, Mart Van~Baalen, Christos Louizos, and Tijmen Blankevoort.
+\newblock Up or down? adaptive rounding for post-training quantization.
+\newblock In {\em International Conference on Machine Learning}, pages 7197--7206, 2020.
+
+\bibitem{wei2022qdrop}
+Xiuying Wei, Ruihao Gong, Yuhang Li, Xianglong Liu, and Fengwei Yu.
+\newblock Qdrop: Randomly dropping quantization for extremely low-bit post-training quantization.
+\newblock {\em arXiv preprint arXiv:2203.05740}, 2022.
+
+\bibitem{esser2019learned}
+Steven~K Esser, Jeffrey~L McKinstry, Deepika Bablani, Rathinakumar Appuswamy, and Dharmendra~S Modha.
+\newblock Learned step size quantization.
+\newblock {\em arXiv preprint arXiv:1902.08153}, 2019.
+
+\bibitem{nagel2022overcoming}
+Markus Nagel, Marios Fournarakis, Yelysei Bondarenko, and Tijmen Blankevoort.
+\newblock Overcoming oscillations in quantization-aware training.
+\newblock In {\em International Conference on Machine Learning}, pages 16318--16330, 2022.
+
+\bibitem{wei2023qdroprandomlydroppingquantization}
+Xiuying Wei, Ruihao Gong, Yuhang Li, Xianglong Liu, and Fengwei Yu.
+\newblock Qdrop: Randomly dropping quantization for extremely low-bit post-training quantization, 2023.
+
+\bibitem{liu2023noisyquant}
+Yijiang Liu, Huanrui Yang, Zhen Dong, Kurt Keutzer, Li~Du, and Shanghang Zhang.
+\newblock {NoisyQuant}: Noisy bias-enhanced post-training activation quantization for vision transformers.
+\newblock In {\em Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition}, pages 20321--20330, 2023.
+
+\bibitem{padeiro2024lightweight}
+Carlos~Victorino Padeiro, Tse-Wei Chen, Takahiro Komamizu, and Ichiro Ide.
+\newblock Lightweight maize disease detection through post-training quantization with similarity preservation.
+\newblock In {\em Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition}, pages 2111--2120, 2024.
+
+\bibitem{liu2023pd}
+Jiawei Liu, Lin Niu, Zhihang Yuan, Dawei Yang, Xinggang Wang, and Wenyu Liu.
+\newblock {PD-Quant}: Post-training quantization based on prediction difference metric.
+\newblock In {\em Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition}, pages 24427--24437, 2023.
+
+\bibitem{nagel2019data}
+Markus Nagel, Mart~van Baalen, Tijmen Blankevoort, and Max Welling.
+\newblock Data-free quantization through weight equalization and bias correction.
+\newblock In {\em Proceedings of the IEEE International Conference on Computer Vision}, pages 1325--1334, 2019.
+
+\bibitem{chen2021towards}
+Weihan Chen, Peisong Wang, and Jian Cheng.
+\newblock Towards mixed-precision quantization of neural networks via constrained optimization.
+\newblock In {\em Proceedings of the IEEE International Conference on Computer Vision}, pages 5350--5359, 2021.
+
+\bibitem{dong2019hawq}
+Zhen Dong, Zhewei Yao, Amir Gholami, Michael~W Mahoney, and Kurt Keutzer.
+\newblock {HAWQ}: Hessian aware quantization of neural networks with mixed-precision.
+\newblock In {\em Proceedings of the IEEE International Conference on Computer Vision}, pages 293--302, 2019.
+
+\bibitem{dong2020hawq}
+Zhen Dong, Zhewei Yao, Daiyaan Arfeen, Amir Gholami, Michael~W Mahoney, and Kurt Keutzer.
+\newblock {HAWQ-v2}: Hessian aware trace-weighted quantization of neural networks.
+\newblock In {\em Advances in Neural Information Processing Systems}, pages 18518--18529, 2020.
+
+\bibitem{guan2024aptq}
+Ziyi Guan, Hantao Huang, Yupeng Su, Hong Huang, Ngai Wong, and Hao Yu.
+\newblock {APTQ}: Attention-aware post-training mixed-precision quantization for large language models.
+\newblock In {\em Proceedings of the ACM/IEEE Design Automation Conference}, pages 1--6, 2024.
+
+\bibitem{krizhevsky2012imagenet}
+Alex Krizhevsky, Ilya Sutskever, and Geoffrey~E Hinton.
+\newblock {ImageNet} classification with deep convolutional neural networks.
+\newblock pages 1106--1114, 2012.
+
+\bibitem{yao2022rapq}
+Hongyi Yao, Pu~Li, Jian Cao, Xiangcheng Liu, Chenying Xie, and Bingzhang Wang.
+\newblock {RapQ}: Rescuing accuracy for power-of-two low-bit post-training quantization.
+\newblock {\em arXiv preprint arXiv:2204.12322}, 2022.
+
+\bibitem{ma2023solving}
+Yuexiao Ma, Huixia Li, Xiawu Zheng, Xuefeng Xiao, Rui Wang, Shilei Wen, Xin Pan, Fei Chao, and Rongrong Ji.
+\newblock Solving oscillation problem in post-training quantization through a theoretical perspective.
+\newblock In {\em Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition}, pages 7950--7959, 2023.
+
+\bibitem{jeon2023genie}
+Yongkweon Jeon, Chungman Lee, and Ho-young Kim.
+\newblock Genie: Show me the data for quantization.
+\newblock In {\em Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition}, pages 12064--12073, 2023.
+
+\bibitem{li2023repq}
+Zhikai Li, Junrui Xiao, Lianwei Yang, and Qingyi Gu.
+\newblock {Repq-ViT}: Scale reparameterization for post-training quantization of vision transformers.
+\newblock In {\em Proceedings of the IEEE International Conference on Computer Vision}, pages 17227--17236, 2023.
+
+\bibitem{wu20153d}
+Zhirong Wu, Shuran Song, Aditya Khosla, Fisher Yu, Linguang Zhang, Xiaoou Tang, and Jianxiong Xiao.
+\newblock 3d shapenets: A deep representation for volumetric shapes.
+\newblock In {\em Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition}, pages 1912--1920, 2015.
+
+\bibitem{zhong2023s}
+Yunshan Zhong, Jiawei Hu, Mingbao Lin, Mengzhao Chen, and Rongrong Ji.
+\newblock {I\&S-ViT}: An inclusive \& stable method for pushing the limit of post-training vits quantization.
+\newblock {\em arXiv preprint arXiv:2311.10126}, 2023.
+
+\bibitem{he2016deep}
+Kaiming He, Xiangyu Zhang, Shaoqing Ren, and Jian Sun.
+\newblock Deep residual learning for image recognition.
+\newblock In {\em Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition}, pages 770--778, 2016.
+
+\bibitem{radosavovic2020designing}
+Ilija Radosavovic, Raj~Prateek Kosaraju, Ross Girshick, Kaiming He, and Piotr Doll{\'a}r.
+\newblock Designing network design spaces.
+\newblock In {\em Proceedings of the IEEE conference on Computer Vision and Pattern Recognition}, pages 10428--10436, 2020.
+
+\bibitem{tan2019mnasnet}
+Mingxing Tan, Bo~Chen, Ruoming Pang, Vijay Vasudevan, Mark Sandler, Andrew Howard, and Quoc~V Le.
+\newblock Mnasnet: Platform-aware neural architecture search for mobile.
+\newblock In {\em Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition}, pages 2820--2828, 2019.
+
+\bibitem{qi2017pointnet}
+Charles~R Qi, Hao Su, Kaichun Mo, and Leonidas~J Guibas.
+\newblock Pointnet: Deep learning on point sets for 3d classification and segmentation.
+\newblock In {\em Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition}, pages 652--660, 2017.
+
+\bibitem{chen2024texq}
+Xinrui Chen, Yizhi Wang, Renao Yan, Yiqing Liu, Tian Guan, and Yonghong He.
+\newblock Texq: Zero-shot network quantization with texture feature distribution calibration.
+\newblock In {\em Advances in Neural Information Processing Systems}, 2024.
+
+\bibitem{wu2025adalog}
+Zhuguanyu Wu, Jiaxin Chen, Hanwen Zhong, Di~Huang, and Yunhong Wang.
+\newblock {AdaLog}: Post-training quantization for vision transformers with adaptive logarithm quantizer.
+\newblock In {\em European Conference on Computer Vision}, pages 411--427, 2025.
+
+\bibitem{ding2022towards}
+Yifu Ding, Haotong Qin, Qinghua Yan, Zhenhua Chai, Junjie Liu, Xiaolin Wei, and Xianglong Liu.
+\newblock Towards accurate post-training quantization for vision transformer.
+\newblock In {\em Proceedings of the 30th ACM International Conference on Multimedia}, pages 5380--5388, 2022.
+
+\end{thebibliography}
+
+
+\end{document}

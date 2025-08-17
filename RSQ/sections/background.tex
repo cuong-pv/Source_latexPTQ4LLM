@@ -1,0 +1,32 @@
+\section{Background} \label{sec:background}
+
+\subsection{Transformer Architecture} \label{ssec:transformer}
+
+The core components of a transformer are the attention layers and feed-forward network (FFN). An attention layer consists of four linear modules: $\mathbf{W}_q$, $\mathbf{W}_k$, $\mathbf{W}_v$ and $\mathbf{W}_o$. Similarly, an FFN contains three linear modules: $\mathbf{W}_{up}$, $\mathbf{W}_{gate}$, $\mathbf{W}_{down}$. Attention layers are responsible for capturing token dependency and global information while FFNs, positioned after each attention block, perform token-wise feature transformations. 
+
+\subsection{Removing Outliers with Rotation} \label{ssec:rotation}
+
+Transformer architecture exhibits computational invariance~\cite{ashkboos2024slicegpt}, allowing an orthogonal transformation (\textit{a.k.a.} rotation) to be applied to one layer and its transpose to be applied to the subsequent layer without altering the outputs. Specifically, given a two-layer module with its output defined as $\mathbf{Y} =\mathbf{W}_2\mathbf{W}_1\mathbf{X}$,  it follows that:
+\begin{equation}
+    \mathbf{Y} =(\mathbf{W}_2\mathbf{Q}^{\top})(\mathbf{Q}\mathbf{W}_1)\mathbf{X}
+\end{equation}
+where both weight matrices, $\mathbf{W}_1$ and $\mathbf{W}_2$ are orthogonally transformed by orthogonal matrix $\mathbf{Q}$ ($\mathbf{Q}^\top \mathbf{Q} = \mathbf{Q} \mathbf{Q}^\top = \mathbf{I}$ by definition). This property remains valid even when an RMSNorm~\cite{Zhang2019RMSNorm} layer is placed between $\mathbf{W}_1$ and $\mathbf{W}_2$.
+
+Prior studies have empirically shown that applying orthogonal transformations to modern pre-trained LLMs effectively reduces weight outliers~\cite{Chee2023QuIP, ashkboos2024quarot}. Moreover, due to the computational invariance property, these transformations do not alter the model's output if they are properly inserted into the model.
+
+Concretely, assume we initialize an orthogonal transformation matrix $\mathbf{Q}$, which can be a random orthogonal matrix or a randomized Hadamard matrix.
+We transform the following weight matrices from $\mathbf{W}$ to $\mathbf{W}\mathbf{Q}^{\top}$: $\mathbf{W}_q$, $\mathbf{W}_k$, $\mathbf{W}_v$ in attention layers, $\mathbf{W}_{up}$, $\mathbf{W}_{gate}$ in FFN layers, and the \text{lm\_head} layer. Similarly, we transform the following weight matrices from $\mathbf{W}$ to $\mathbf{Q}\mathbf{W}$: $\mathbf{W}_o$ in attention layers, $\mathbf{W}_{down}$ in FFN layers, and the embedding layer.
+For more details on the rotation and orthogonal transformation, please refer to SliceGPT~\cite{ashkboos2024slicegpt}. 
+
+\subsection{Layer-wise Quantization} \label{ssec:layer-wise quantization}
+
+Layer-wise quantization offers a more efficient alternative to full-model quantization by processing each layer individually. In this approach, the quantized weights for each layer are optimized by minimizing the layer-wise reconstruction loss, which measures the feature distance between the outputs produced by the original weight matrix $\mathbf{W}$ and the quantized weight matrix $\tilde{\mathbf{W}}$: $\norm{\mathbf{W} \mathbf{X} - \tilde{\mathbf{W}} \mathbf{X}}^2_2 = \sum_{i=0}^{T} \norm{\mathbf{W} \mathbf{x}_i - \tilde{\mathbf{W}} \mathbf{x}_i}_2^2$, where $\mathbf{X}$ is input tokens' features.
+Note that the reconstruction loss for each token is weighed \textbf{uniformly} across a sequence of token features $(\mathbf{x}_1, \mathbf{x}_2, ..., \mathbf{x}_T)$.
+The OBC framework~\cite{frantar2022obc} provides an explicit formula to optimally quantize a column of weight based on the layer-reconstruction loss, as well as the optimal update of the remaining weights which compensates for the quantization. 
+Specifically, for the $q$-th column of weight $\mathbf{W}_{:,q}$ to be quantized, OBC first quantizes the weight in the round-to-nearest manner ($\tilde{\mathbf{W}}_{:, q} = \text{quant} (\mathbf{W}_{:,q})$), and adjust the remaining weights according to the following formula:
+
+\begin{equation} \label{eq:gptq}
+    \bm{\delta} = - \frac{\mathbf{W}_{:,q} - \text{quant} (\mathbf{W}_{:,q})}{\mathbf{H}^{-1}_{qq}} \cdot \mathbf{H}^{-1}_{q, :}
+\end{equation}
+
+where $\mathbf{H} = 2 \mathbf{X}\mathbf{X}^{\top}$ is the Hessian matrix. After quantizing each layer, we compute its output using the quantized weights, which are then used as input to the next layer. This process is repeated iteratively until all layers are quantized.

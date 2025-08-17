@@ -1,0 +1,44 @@
+\section{Problem Setups}
+\label{sec:setups}
+\subsection{Datasets}
+\label{sec:fineweb}
+\paragraph{FineWeb.} 
+%FineWeb \cite{penedo2024the} consists of deduplicated English web data.
+We create a dataset $\Ds$ of 10k examples sampled from the FineWeb corpus \cite{penedo2024the}, consisting of deduplicated English web documents.
+We evaluate the negative log-likelihood (NLL) of different models on $\Ds$.
+Formally, given a model $\LLM$ and an example $\Ex = [\Ex_0, \Ex_1, \dotsc, \Ex_T]$ of $T$ tokens, prepended with a start of sentence token $\Ex_0$, we define the NLL of $\Ex$ as:
+\begin{equation}
+    \NLL(\Ex; \LLM) = \frac{1}{T}\sum_{t=1}^{T} - \log p_\LLM (\Ex_t | \Ex_{ < t}), \label{eq: lm_loss}
+\end{equation}
+where $p_\LLM$ is the probability distribution of the model $\LLM$.
+We only sample from long documents and truncate all the sampled documents to $512$ tokens.
+
+\paragraph{Quantization Errors.} NLL is a common loss term for LLM pretraining, and prior quantization research uses perplexity (exponentiated average NLL) as a standard metric.
+Therefore, we define the quantization error on a FineWeb example $x$ as the increase in NLL.
+Formally, given the full-precision LLM $\LLM$ and its quantized counterpart $\QLLM$, we define the quantization error of $\QLLM$ on $x$ as:
+\begin{equation}
+    \Err(\Ex; \QLLM) = \NLL(\Ex; \QLLM) - \NLL(\Ex; \LLM) \label{eq: error}
+\end{equation}
+%where $\NLL(\Ex; \LLM)$ is defined in Eq.~\ref{eq: lm_loss}.
+%Alternatively, we can view $p_\LLM$, the probability distribution of the full-precision model, as the true distribution and define errors as the KL divergence between the quantized and full-precision model, $\mathrm{KL}\left( p_\theta \,\|\, p_{\QLLM} \right)$.
+%The results of these two definitions are highly correlated ($\corr \ge 0.97$).
+%Thus, we adopt Eq.~\ref{eq: error} for its lower computation costs.
+
+\paragraph{Large-Error Set and Control Set.} For fine-grained analyses, we create a large-error set $\LargeD \subset \Ds$, consisting of the top-$10\%$ (1k) examples by quantization errors and a control set $\Ctrl$ of 1k examples sampled from the bottom-$50\%$.\footnote{See \cref{sec:app_dlarge} for detailed dataset construction.}
+
+%We choose FineWeb to study quantization errors for two reasons: (1) None of the quantization methods in this paper sample training or calibration data from FineWeb, making it an unbiased corpus for our study.
+%(2) \citet{jin2024comprehensive} show that perplexity is a reliable performance indicator for quantized LLMs on various evaluation benchmarks.
+%Hence, our study on FineWeb may provide insight into how quantization affects downstream tasks.
+
+%\subsection{PopQA Dataset}
+%\label{sec:popqa}
+\paragraph{PopQA.} We use PopQA \cite{penedo2024the} to study how quantization affects LLMs' factual knowledge of entities under different popularity levels.
+PopQA contains 14k questions, each supplemented with the entity popularity. %derived from Wikipedia page views.
+%Using the popularity information, we study the effect of quantization on preserving less popular factual knowledge.
+Following the original paper, we use 15-shot prompting, greedy decoding, and exact match accuracy.
+
+\subsection{Models and Quantization Methods}
+We study four LLMs: Qwen2.5-7B \cite{qwen2.5}, Llama3-8B \cite{llama3modelcard}, Mistral-Nemo-12B,\footnote{\url{https://mistral.ai/news/mistral-nemo} We shorten the name as Mistral-12B in the rest of the paper.} and Llama3-70B.
+We study quantization methods in the 3--4 bit, weight-only quantization regime: GPTQ, AWQ, NF, and EQAT (see \cref{sec:background}).
+%We aim to answer whether different quantization methods make similar errors; thus, we follow the original implementations and do not unify their configurations.
+We follow original implementations and detail the calibration sets, quantization configurations, and perplexity of each method in \cref{sec:app_details}.

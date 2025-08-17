@@ -1,0 +1,24 @@
+\section{Introduction}
+Large language models (LLMs) have shown remarkable performances on various NLP tasks, however, due to their huge sizes of model parameters, LLMs require significant GPU memory for inference, substantially limiting the throughput and latency time. 
+To address these challenges, \textit{quantization} methods \cite{zeroquant, llm.int8, qlora, zeroquant-fp, zeroquant-v2, squeezellm} have been widely studied as an effective technique for reducing the memory requirement of LLMs, potentially improving the latency time as well, by representing weights and activations of LLMs using low-precision. 
+
+In quantization, one of the most challenging issues is the presence of \textit{outliers} in weights and activations, as they widen the quantization range and increase quantization error. Recently, leveraging the \textit{rotational invariance} of transformers \cite{spinquant}, rotation-based quantization has been extensively applied to mitigate outliers, motivated by the observation that outliers are reduced after rotation. Similarly, SmoothQuant \cite{smoothquant} exploits the \textit{scaling invariance} of linear layer, by dividing activation values by channel-specific scaling factors, thus greatly reducing activation outliers without severely strengthening weight outliers. The scaling invariance is further utilized in activation-aware quantization (AWQ) \cite{awq}, which primarily focuses on ``salient channels’’ to reduce quantization errors, by identifying salient channels based on activation magnitude.
+
+Without being limited in the original feature space as in \cite{awq}, this paper extensively explores the rotational invariance for \textit{saliency-aware weight quantization} by identifying salient channels based on ``principal dimensions on the projection space,” thereby proposing the \underline{ro}tation-based \underline{sa}liency-aware weight \underline{q}uantization (\textbf{ROSAQ}). By the definition, the principal dimensions resulting from the principal component analysis (PCA) maximize the variances of channel values on projected space, and accordingly substantially increase their activation magnitudes. Our key underlying expectation is that these principal channels with the largest eigenvalues are more dominant and salient than the existing magnitude-based salient channels in original space, due to their inherent properties of maximizing variance, thereby further improving the saliency-aware quantization. The proposed ROSAQ consists of three steps:
+\begin{itemize}
+\item \textbf{PCA-based projection}, which first performs PCA projection with its eigenvectors on a calibration set to obtain the PCA-projected calibration set. For the multi-head self-attention (MHSA) layer, we further propose the use of \textit{head-wise} PCA, where the PCA projection is applied  separately to each head-specific attention representation.
+\item \textbf{Salient channel identification}, which selects ``principal channels’’ corresponding to the $K$-largest eigenvalues as `salient’ channels, and regards the other channels as normal non-salient channels.
+\item \textbf{Saliency-aware quantization with mixed-precision}, which applies the \textit{per-group} quantization, where employs FP16 for a salient group of channels, and INT3/4 for all other groups of non-salient channels, where a group consists of 128 channels.
+\end{itemize}
+
+Experiment results on Wikitext2, zero-shot common-sense reasoning, and zero-shot MMLU tasks show that the proposed ROSAQ leads to improvements over the baseline saliency-aware quantization with mixed-precision on original feature space and the existing quantization methods, with minimal performance degradation. Furthermore, with kernel fusion, ROSAQ exhibits about 2.3x speed up over FP16 implementation when generating 256 tokens with a batch size of 64, and about 2x speedup when generating 128 tokens with a batch size of 128.
+
+Our contributions are summarized as follows: 1) we propose ROSAQ, which is a novel rotation-based saliency-aware quantization, by choosing principal channels resulting from the PCA projection as salient ones, 2) we apply the head-wise PCA projection across multiple heads for quantizing the parameters of MHSA, and 3) the proposed ROSAQ leads to improved performances over existing quantization on Wikitext2, zero-shot common-sense reasoning, and zero-shot MMLU tasks. 
+
+\begin{comment}
+Our contributions are as follows:
+\begin{itemize}
+    \item \textbf{PCA-based rotation for salient feature prevervation:} We introduce the use of PCA-based rotation to identify and preserve the salient features of weight in high-precision.
+    \item \textbf{Efficient mixed-precision quantization:} By splitting weights into high-precision and low-precision based on the sorted activation, the method achieves efficient quantization with minimal performance degradation, avoiding hardware inefficiency.
+\end{itemize}
+\end{comment}

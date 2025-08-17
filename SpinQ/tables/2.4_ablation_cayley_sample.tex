@@ -1,0 +1,24 @@
+\begin{table}[t!]
+\renewcommand\arraystretch{0.8}
+\centering
+\caption{\small Ablation study on Number of training samples and iterations in \textit{Cayley SGD} optimization, using LLaMA-2 7B.}
+\vspace{-1.6em}
+\label{tab:cayley_sample}
+\setlength{\tabcolsep}{1.5mm}
+{\resizebox{0.9\textwidth}{!}{
+\begin{tabular}{c|c|cc||cccccc}
+& & & & & & & & & \\
+\noalign{\vspace{0.1em}}\hline\noalign{\vspace{0.1em}}
+\hline\noalign{\vspace{0.1em}}
+\textbf{\#Bits} & \multirow{2}{*}{Task} & \multicolumn{2}{c||}{\# Training sample} & \multicolumn{5}{c}{\# Training iterations} \\
+\noalign{\vspace{0.1em}}
+(W-A-KV) &  & 128 & 800 & 10 & 25 & 50 & 100 & 200\\
+\noalign{\vspace{0.1em}}\hline\noalign{\vspace{0.1em}}
+4-4-4 & Wiki ($\downarrow$) & 6.2 $_{\pm 0.03}$ & 6.2 $_{\pm 0.03}$ & 6.6 $_{\pm 0.02}$ & 6.4 $_{\pm 0.02}$ & 6.3 $_{\pm 0.03}$ & 6.2 $_{\pm 0.03}$ & 6.2 $_{\pm 0.05}$\\
+\noalign{\vspace{0.1em}}\hline\noalign{\vspace{0.1em}}
+\hline
+\end{tabular}}}
+\vspace{2em}
+\end{table}
+
+

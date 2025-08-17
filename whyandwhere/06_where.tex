@@ -1,0 +1,79 @@
+\section{Where Do Errors Arise From?}
+\label{sec:where}
+We study which parts of LLMs lead to large quantization errors with localization techniques: early exiting \cite{nostalgebraist,geva-etal-2022-transformer} and activation patching \cite{meng2022locating}.
+
+\subsection{Early Exiting}
+\label{sec:early_decode}
+\citet{nostalgebraist} first introduces logit lens, an early exiting technique that projects hidden representations into the vocabulary space using the LLMs' output embeddings.
+%early exiting reveals that LLMs can determine the output tokens in earlier layers and use the subsequent layers to refine the output distribution \cite{nostalgebraist,merullo-etal-2024-language}.
+We use early exiting to measure the degree to which a residual state is ready for decoding.
+%how much information a hidden state contains relative to the final layer.
+Formally, let $\Simple$ be the residual state at layer $l$ and $\phi(\cdot)$ be the final RMSNorm operation applied before the output embedding matrix $U$.
+We define the probability distribution from decoding $\Simple$ as:
+\begin{equation*}
+    \EE = \operatorname{Softmax} \left( U \cdot \phi(\Simple) \right)
+\end{equation*}
+%Given a dataset $\Ds$ of FineWeb exampels, we can use $\EE$ to calculate the negative log-likelihoods (NLLs) of $\Ds$:
+%\begin{equation}
+%\NLL(x; \LLM) = \frac{1}{T}\sum_{t=1}^{T} - \log p_\LLM (x_t | x_{ < t}),
+%\end{equation}
+Let $\EE_{\LLM}$ and $\EE_{\QLLM}$ be the early-exiting probabilities from the full-precision and quantized models.
+We use $\EE_{\LLM}$ and $\EE_{\QLLM}$ to compute the average negative log-likelihood (NLL) over dataset $\Ds$ at each layer, denoted $\nll^{(l)}_{\LLM}(\Ds)$ and $\nll^{(l)}_{\QLLM}(\Ds)$, respecitvely.
+A $\nll^{(l)}_\LLM(\Ds)$ value near the final model NLL means that the residual state at layer $l$ contains sufficient information for decoding; otherwise, further layers are needed to refine the output probability.
+
+\input{latex/Tables/patch}
+\input{latex/Figures/early-decode}
+We investigate two key questions: (1) Can we observe patterns from the early exiting dynamics that distinguish $\LargeD$ and $\Ctrl$? (2) At which layer do $\nll^{(l)}_{\LLM}(\Ds)$ and $\nll^{(l)}_{\QLLM}(\Ds)$ begin to diverge?
+To answer these questions, we perform four runs of early exiting, one for each combination of model type 
+(full-precision and quantized) and dataset split ($\LargeD$ and $\Ctrl$). 
+We then compute $\nll^{(l)}_{\LLM}(\LargeD)$, $\nll^{(l)}_{\QLLM}(\LargeD)$, $\nll^{(l)}_{\LLM}(\Ctrl)$, and $\nll^{(l)}_{\QLLM}(\Ctrl)$ across the upper half layers.
+
+Fig.~\ref{fig:main-early} compares how the four NLL values evolve across the upper layers of Mistral-12B, where the quantized model $\QLLM$ is produced by AWQ3.
+We observe a clear distinction between $\LargeD$ and $\Ctrl$ on the full-precision model: $\LargeD$ (purple) has higher NLLs than $\Ctrl$ (green) until layer 36, around which its NLLs begin to decrease sharply.
+This observation supports our claim in \cref{sec:destiny} that the properties of the full-precision model reflect the future quantization errors. 
+Moreover, the sharp NLL decrease in later layers suggests that $\LargeD$ heavily relies on these layers to make accurate predictions.
+This reliance requires the quantized model to keep the residual states precise through to the later layers, which is a challenging task because quantization errors propagate over layers.
+Otherwise, the model cannot decode the noisy representations, resulting in large quantization errors.
+By comparison, $\Ctrl$ relies less on the later layers, and the quantized model (cyan) shows less deviation from the full-precision one (green).
+
+An alternative hypothesis is that the precision of weights in the later layers is crucial to $\LargeD$.
+To test this hypothesis, we keep all the weights above layer 32 in full-precision, because Fig.~\ref{fig:main-early} shows that on $\LargeD$, the quantized model (orange) starts to diverge from the full-precision model (purple) at layer 33.
+%Fig.~\ref{fig:main-early} shows that $\nll^{(l)}_{\QLLM}(\LargeD)$ start to diverge from $\nll^{(l)}_{\LLM}(\LargeD)$ (purple and orange) begin to diverge at layer 33.
+This experiment restores 7 layers ($18\%$) from 3 bits to 16 bits.
+However, the perplexity on $\LargeD$ only slightly decreases from $8.67$ to $8.05$, versus $5.60$ for the full-precision model.
+We show similar results on other LLMs in \cref{sec:app_ee}.
+
+In summary, our early exiting experiment suggests that various methods struggle with $\LargeD$ because it requires the quantized models to maintain precise residual states up to the late layers.
+We also find that leaving late layers unquantized has little effect on NLLs, implying that the cumulative error in residual states, not the precision of upper-layer weights, is the primary cause for large errors.
+
+
+\subsection{Cross-Model Activation Patching}
+\label{sec:patch}
+\citet{prakash2023fine} introduce cross-model activation-patching (CMAP) to identify how fine-tuned models improve over the pretrained ones.
+We adapt CMAP to track where the quantized models differ from the full-precision ones, aiming to identify the sources of quantization errors. 
+For a given example from $\LargeD$, we first run a forward pass on the full-precision model and cache its activations. 
+We then run the same example through the quantized model, but replace the activations of specific modules with those from the full-precision model.
+We patch the outputs of MHA, denoted $\HAttn$, and the outputs of different modules in MLP.
+Specifically, all LLMs we study implement MLP with Gated Linear Units \cite{glu}:
+\begin{align*}
+     & \HGate = \sigma(\Gate \; h), \\
+     & \HUp = \Up \; h, \\
+     & \HDown = \Down \; (\HGate \odot \HUp),
+     \label{eq:glu}
+\end{align*}
+where $h$ is the post-RMSNorm input to MLP, $\Gate$, $\Up$, and $\Down$ are the MLP weights, $\HDown$ is the output of MLP, and $\sigma(\cdot)$ is the activation function.
+To trace quantization errors, we perform four runs of CMAP, corresponding to patching $\HGate$, $\HUp$, $\HDown$, and $\HAttn$, in the upper half layers of the models.
+Patching $\HDown$ is a much stronger intervention than patching either $\HUp$ or $\HDown$, as it overrides the final outputs of MLPs.
+
+We apply AWQ3 and NF3 methods and report the perplexity on $\LargeD$ in Table~\ref{table:patch}.
+First, we find that patching the outputs of MLP $\HDown$ greatly narrows the perplexity gaps between the 3-bit and 16-bit full-precision models, bringing the gaps below $0.5$ across all LLMs.
+In contrast, patching the outputs of MHA $\HAttn$ only leads to marginal effects, suggesting that the quantization errors from MLPs are dominating the results.
+%suggesting that fixing the MHA alone is not enough as MLPs will continue to 
+We further find that inside MLPs, patching $\HUp$ alone is ineffective, but patching $\HGate$ results in substantial perplexity reduction, approaching the effect of patching the entire MLP outputs $\HDown$. 
+These results highlight the importance of having precise outputs from MLP gates, which control the information passed on to subsequent layers.
+%through the activation function $\sigma(\cdot)$ and elementwise multiplication.
+
+We conduct two additional experiments to understand the source of quantization errors in MLP gates: (1) only patching the inputs to $\Gate$, and (2) restoring all $\Gate$ weights to 16-bit precision. 
+We find that patching the gates' inputs (1) performs nearly as well as patching the outputs, $\HGate$, while restoring the weights (2) is ineffective. 
+For instance, on Llama-3-8B quantized with NF3, (1) achieves a perplexity of 6.53 compared to 10.45 for (2). 
+These results further support our conclusion in \cref{sec:early_decode} that noisy activations are the primary source of large quantization errors.

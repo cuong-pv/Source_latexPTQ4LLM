@@ -1,0 +1,7 @@
+\section{Conclusion}
+We have used methods from HT-SR Theory to develop improved methods for pruning LLMs.  
+The basic idea is to analyze the ESDs of trained weight matrices and to use shape metrics from these ESDs to measure how much to prune a given layer, with less well-trained layers, as measured by these shape metrics from HT-SR Theory, being pruned more aggressively.
+Our extensive empirical evaluation demonstrates that \ourmethod offers a straightforward yet effective way of determining the layer-wise sparsity ratios. 
+Our analysis reveals that different layers of an LLM are not equally trained (typically, the ESDs of early layers are more HT and thus are more well-trained, compared to later layers), and that shape-based ESD metrics work better for layer quality prediction in pruning pipelines than scale-based ESD metrics. 
+\ourmethod achieves higher sparsity, without severely hurting performance, and also smaller values of \ALPHAHILL after pruning.
+\ourmethod is also compatible with multiple existing LLM pruning methods and is expected to be integrated with future ones, as long as the methods allow specifying layerwise ratios.

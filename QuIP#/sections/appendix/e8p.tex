@@ -1,0 +1,82 @@
+\section{E8P details}
+
+\subsection{Constructing $S$}
+\label{sec:e8ps}
+
+We use the following 29 elements of $\hat D_8$ with norm squared 12 to pad $S$ to 256 entries.
+
+\begin{verbatim}
+   ([3, 1, 1, 1, 3, 3, 3, 3] [1, 3, 1, 1, 3, 3, 3, 3] [1, 1, 3, 1, 3, 3, 3, 3]
+    [1, 1, 1, 3, 3, 3, 3, 3] [3, 3, 3, 1, 3, 3, 1, 1] [3, 3, 3, 1, 3, 1, 3, 1]
+    [3, 3, 3, 1, 1, 3, 3, 1] [3, 3, 3, 1, 3, 1, 1, 3] [3, 3, 3, 1, 1, 3, 1, 3]
+    [3, 3, 3, 1, 1, 1, 3, 3] [3, 3, 1, 3, 3, 3, 1, 1] [3, 3, 1, 3, 3, 1, 3, 1]
+    [3, 3, 1, 3, 1, 3, 3, 1] [3, 3, 1, 3, 3, 1, 1, 3] [3, 3, 1, 3, 1, 3, 1, 3]
+    [3, 3, 1, 3, 1, 1, 3, 3] [3, 1, 3, 3, 3, 3, 1, 1] [3, 1, 3, 3, 3, 1, 3, 1]
+    [3, 1, 3, 3, 1, 3, 3, 1] [3, 1, 3, 3, 3, 1, 1, 3] [3, 1, 3, 3, 1, 3, 1, 3]
+    [1, 3, 3, 3, 1, 1, 3, 3] [1, 3, 3, 3, 3, 3, 1, 1] [1, 3, 3, 3, 3, 1, 3, 1]
+    [1, 3, 3, 3, 1, 3, 3, 1] [1, 3, 3, 3, 3, 1, 1, 3] [1, 3, 3, 3, 1, 3, 1, 3]
+    [1, 1, 3, 3, 1, 3, 3, 3] [3, 3, 1, 1, 3, 3, 3, 1] ) / 2
+\end{verbatim}
+
+\subsection{Example Decoding with E8P}
+Here, we give an example of decoding with E8P.
+In this example, the first 8 bits of the codeword encode the entry in $S$, the next 7 bits encode the 7 right sign flips, and the last bit encodes whether or not we shift by $\frac{1}{4}$.
+Let the codeword be \texttt{0001010110010111}.
+The first 8 bits \texttt{00010101} = 21 would indicate that we start with the 21st entry in $S$.
+In this example, let that be the vector
+$$s = \left\{\frac{1}{2}, \frac{1}{2}, \frac{1}{2}, \frac{3}{2}, \frac{1}{2}, \frac{1}{2}, \frac{1}{2}, \frac{1}{2}\right\},$$
+
+which is not in $\hat{D_8}$.
+Thus, $s$ requires an odd number of sign flips to get into $\hat{D_8}$.
+Then, the next 7 bits \texttt{1001011} would indicate that we need to negate the 1st, 2nd, 4th, and 7th from right bits.
+Since we need an odd number of sign flips, the 8th from right bit is also a sign flip.
+The sign-decoded vector is then
+$$\left\{-\frac{1}{2}, -\frac{1}{2}, \frac{1}{2}, \frac{3}{2}, -\frac{1}{2}, \frac{1}{2}, -\frac{1}{2}, -\frac{1}{2}\right\},$$
+
+which we can verify is in $E_8$.
+Finally, the last bit \texttt{1} indicates that we need to add $\frac{1}{4}$, so the final decoded vector is
+$$\left\{-\frac{1}{4}, -\frac{3}{4}, \frac{3}{4}, \frac{7}{4}, -\frac{1}{4}, \frac{3}{4}, -\frac{1}{4}, -\frac{1}{4}\right\},$$
+
+which is in $E_8 + \frac{1}{4}$ as desired.
+
+For posterity, we include a copy of our CUDA kernel for matrix-vector multiplication with E8P. 
+This kernel was designed for NVIDIA Ampere and newer GPUs.
+The same kernel can be found at \url{https://github.com/Cornell-RelaxML/quip-sharp/blob/main/quiptools/quiptools_e8p_gemv.cu}.
+
+\lstinputlisting[language=C++,frame=single,basicstyle=\small\ttfamily]{sections/appendix/matvec.cu}
+
+\subsection{Why not K-Means?}
+\label{sec:kmeans}
+
+A significant motivating factor behind E8P is that post-incoherence processing, entries of $W$ are approximately Gaussian distributed.
+However, E8P is uniformly distributed, which raises the question: why not use a K-means based codebook?
+K-means based codebooks offer strong theoretical performance but have a few issues.
+First, it is difficult to enforce symmetry in a ``learned'' K-means codebook.
+This is crucial to be able to have a compressible codebook.
+If we force sign symmetry by learning cluster centers on only the positive orthant of a $n$-dimensional Gaussian, we can get around this but sacrifice accuracy at the axis region.
+Second, using K-means requires storing a codebook in fp16, whereas the entries of E8P can be stored as 4 bit integers.
+This means that during inference, the source codebook for a 8 dimension K-means codebook will be 4 times larger than the source codebook of E8P, running the risk of a cache eviction.
+Finally, we observe that empirically, E8P actually \textit{outperforms} K-means, which is somewhat interesting and suggests that allocating more information to the edge of the distribution, even after incoherence processing, is useful.
+
+\subsection{E8P vs. Other Codebook Constructions}
+
+Below, we compare the quality of quantized models from E8P vs. other codebooks.
+The $D_4$ lattice achieves the 4 dimensional kissing number but has lower dimensionality than $E_8$, giving poorer shaping.
+An 8-dimensional K-Means codebook has similar shaping as E8P but worse packing density.
+Although RHT-transformed weights are approximately Gaussian and not Uniform, we find that a Uniform codebook (E8P) performs better than a Gaussian codebook (K-means)
+
+\begin{table}[h]
+\caption{E8P and $E_8$-based codebooks outperform other codebooks based on lower-dimensional lattices or different distributions. Numbers without fine-tuning.}
+\centering
+\sc
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+Model          & Codebook      & Codebook Dim. & Bits       & Wiki2 PPL (ctx 4096) & C4 PPL (ctx 4096, c4_new) \\ \midrule
+2-70B          & FP16          & 1             & 16         & 3.120                & 5.533                     \\
+\textbf{2-70B} & \textbf{E8P}  & \textbf{8}    & \textbf{2} & \textbf{4.156}       & \textbf{6.535}            \\
+2-70B          & $E_8$ lattice & 8             & 2.37       & 3.702                & 6.082                     \\
+2-70B          & $D_4$ lattice & 4             & 2          & 4.408                & 6.797                     \\
+2-70B          & $D_4$ lattice & 4             & 2.21       & 3.970                & 6.332                     \\
+2-70B          & K-Means       & 8             & 2          & 4.452                & 6.925                     \\ \bottomrule
+\end{tabular}
+\end{table}

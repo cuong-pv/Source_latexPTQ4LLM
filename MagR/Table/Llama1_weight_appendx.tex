@@ -1,0 +1,65 @@
+\begin{table}[th]
+    \setlength{\tabcolsep}{6pt}
+    \small
+    \centering
+    \caption{\textbf{Weight-only quantization Results of WikiText2 and C4 on LLaMA1 Models.}}
+    \label{appendix:table Llama1}
+    \renewcommand{\arraystretch}{1.1}
+    \begin{tabular}{l|l|cccc|cccc}
+        \hline
+        \multicolumn{2}{l}{\textbf{Datasets}} & \multicolumn{4}{c}{Wikitext2} & \multicolumn{4}{c}{C4}  \\ 
+        \hline
+          \multicolumn{2}{l}{\textbf{LLaMA / PPL}$\downarrow$} & 1-7B & 1-13B & 1-30B & 1-65B & 1-7B & 1-13B & 1-30B & 1-65B \\  \hline
+        \texttt{FP16} &  & 5.68 & 5.09 & 4.10 & 3.53 & 7.08 & 6.61 & 5.98 & 5.62\\ 
+        \hline
+        \multirow{3}{*}{\shortstack{W2A16}} %& RTN & 3.8e4 & 5.6e4 & 2.0e4 & 4.8e4 & 7.2e4 & 2.4e4\\
+         & OPTQ & 2.1e3 & 5.5e3 & 499.75 & 55.91 & 689.13 & 2.5e3 & 169.80 & 40.58\\
+         & OmniQuant  & \bf 15.47 & 13.21 & 8.71 & 7.58 & 24.89 & 18.31 & 13.89 & 10.77 \\
+         % & QuIP  & - &  & \bf 6.33 & - &  & \bf 8.94 &&\\
+         % & MagR+RTN & \bf  & \bf  & \bf  & & &\\
+         \cline{2-10}
+         & MagR+OPTQ$^\dagger$ & 19.98 & \bf 9.41 & \bf 8.47 & \bf 6.41 & \bf 24.69& \bf 16.37 & \bf 13.09 & \bf 8.82\\
+        \hline
+        \multirow{4}{*}{\shortstack{W2A16\\g128}} 
+         & OPTQ & 44.01 & 15.60 & 10.92 & 9.51 & 27.71 & 15.29 & 11.93 & 11.99 \\
+         %& AWQ &  2.6e5 & 2.8e5 & 2.4e5 & 7.4e4 & 1.9e5 & 2.3e5 & 2.4e5 & 7.5e4  \\
+         & OmniQuant & \bf 9.72 & \bf 7.93 & 7.12 & \bf 5.95 & \bf 12.97 & \bf 10.36 & 9.36 & \bf 8.00 \\
+         \cline{2-10}
+         & MagR+OPTQ & 9.89 & 9.22 & \bf 6.72 & 6.41 & 13.14 & 10.62 & \bf 8.05 & 9.14\\
+        \hline
+        \multirow{6}{*}{\shortstack{W3A16}} & RTN & 25.73 & 11.39 & 14.95 & 10.68 & 28.26 & 13.22 & 28.66 & 12.79 \\
+         & OPTQ & 8.06 & 6.76 & 5.84 & 5.06 & 9.49 & 8.16 & 7.29 & 6.71 \\
+         & AWQ & 11.88 & 7.45 & 10.07 & 5.21 & 13.26 & 9.13 & 12.67 & 7.11 \\
+         & OmniQuant  & \bf 6.49 & 5.68 & 4.74 & \bf 4.04 & \bf 8.19 & 7.32 & 6.57 & \bf 6.07\\
+         % & QuIP  & - &  & 3.85 & - &  & 6.14 &&\\
+         \cline{2-10}
+         & MagR+RTN & 7.93 & 6.71 & 5.66 & 4.79 & 9.77 & 8.46 & 7.38 & 6.87\\
+         & MagR+OPTQ & 6.86 & \bf 5.43 & \bf 4.73 & 4.2 & 8.65 & \bf 7.21 & \bf 6.56 & 6.16 \\
+         \hline
+        \multirow{5}{*}{\shortstack{W3A16\\g128}} & RTN & 7.01 & 5.88 & 4.87 & 4.24 & 8.62 & 7.49 & 6.58 & 6.10 \\
+         & OPTQ &6.55 & 5.62 & 4.80 & 4.17 & 7.85 & 7.10 & 6.47 & 6.00 \\
+         & AWQ & 6.46 & 5.51 & 4.63  & 3.99 & 7.92 & 7.07 & 6.37 & 5.94 \\
+         & OmniQuant & \bf 6.15 & 5.44 & 4.56 & \bf 3.94 & \bf 7.75 & \bf 7.05 & \bf 6.37 & 5.93 \\
+         \cline{2-10}
+         & MagR+RTN & 6.90 & 5.50 & 4.82 & 4.17 & 8.46 & 7.19 & 6.52 & 6.02\\
+         & MagR+OPTQ & 6.29& \bf 5.41 & \bf 4.52 & 3.95 &7.78& 7.09 & 6.38 & \bf 5.93\\
+         \hline
+         \multirow{6}{*}{\shortstack{W4A16}} & RTN & 6.43 & 5.55 & 4.57 & 3.87 & 7.93 & 6.98 & 6.34 & 5.85 \\
+         & OPTQ & 6.13 & 5.40 & 4.48 & 3.83 & 7.43 & 6.84 & 6.20 & 5.80 \\
+         & AWQ & 6.08 & 5.34 & 4.39 & 3.76 & 7.52 & 6.86 & 6.17 & 5.77 \\
+         & OmniQuant & \bf 5.86 & \bf 5.21 & 4.25  & \bf 3.71 & \bf 7.34 & \bf 6.76 & \bf 6.11 & \bf 5.73 \\
+         % & QuIP  & - &  & 3.53 & - &  & 5.87 &&\\
+         \cline{2-10}
+         & MagR+RTN & 6.16 & 5.42 & 4.36 & 3.80& 7.66 & 6.87 & 6.22 & 5.82\\
+         & MagR+OPTQ & 6.03 & 5.23 & \bf 4.24 & 3.72 & 7.39 & 6.77 & 6.13 & 5.75\\
+         % \hline
+         % \multirow{5}{*}{\shortstack{W4A16\\g128}} & RTN & 5.96 & 5.25 & 4.23 & 3.67 & 5.72 & 4.98 & 3.46 \\
+         % & GPTQ & 5.85 & 5.20 & 4.23 & 3.65 & 5.61 & 4.98 & 3.42 \\
+         % & AWQ & 5.81 & 5.20 & 4.21 & 3.62 & 5.62 & 4.97 & - \\
+         % & OmniQuant & 5.77 & 5.17 & 4.19 & 3.62& 5.58 & 4.95 & 3.40\\
+         % & Ours & & & & & & & \\
+        \hline
+    \end{tabular}
+    \label{tab:llama1_weight_only}
+    % \vspace{-2em}
+\end{table}

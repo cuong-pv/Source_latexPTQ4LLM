@@ -1,0 +1,6 @@
+\begin{figure*}[t!]
+    \centering
+\includegraphics[width=1.\linewidth]{latex/Figures/fig-app-kurtosis-af-ln.pdf}
+\caption{Kurtosis values of the post-RMSNorm hidden states $\PostLN$ from different full-precision LLMs (log scale). The large-error set $\LargeD$ shows lower kurtosis values than the control set $\Ctrl$, except for the last layer of Llama3-8B, indicating that overall $\LargeD$ contains fewer or less extreme outliers in the hidden states after RMSNorm. In addition, compared with Fig.~\ref{fig:app-kappa} (before RMSNorm), the scale of the kurtosis values in this figure is much smaller (y-axis), implying that RMSNorm in the upper layers tends to suppress outliers.}
+    \label{fig:app-kappa-af}
+\end{figure*}

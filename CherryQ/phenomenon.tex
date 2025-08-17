@@ -1,0 +1,90 @@
+\section{Heterogeneity-based Cherry Parameter Selection}
+\label{sec:phenomenon}
+
+Correctly identifying cherry parameters is one of the main challenges of CherryQ quantization. Candidate metrics for parameter influences include weights~\cite{kovaleva2021bert,liu2023llm,dettmers2022gpt3}, activations~\cite{lin2023awq,wei2023outlier}, and impacts ($\mathbf{H}_{ii}$). We propose that an effective metric should reflect heterogeneity, specifically by differentiating the influence of cherry parameters and normal parameters of the model.
+
+To this end, we define the heterogeneity score. In Figure~\ref{fig:param_heterogeneity}, a small subset of parameters exhibit significantly higher impacts compared to the maximum of the majority. Inspired by this, the heterogeneity score is defined as the ratio of the {\it mean} impact of the top 1\% parameters to the {\it maximum} impact of the bottom 99\% parameters, as shown in Equation~\eqref{eq:heterogeneity_score}. A higher heterogeneity score indicates a more significant disparity in parameter importance.
+
+\begin{equation}
+\text{Heterogeneity Score}(f) = \frac{\text{Mean}(f(w_i)_{\text{ top 1\%}})}{\text{Max}(f(w_i)_{\text{ bottom 99\%}})}
+\label{eq:heterogeneity_score}
+\end{equation}
+where $f(w_i)$ denotes the parameter influence for parameter $w_i$, and $f$ is chosen from parameter weights, activations, and impacts.
+
+Figure~\ref{fig:heterogeneity_scatter} presents the heterogeneity scores for different metrics across various LLMs. The impact-based metric consistently shows higher heterogeneity scores compared to weights and activations. This indicates that the impact metric better distinguishes between the normal and cherry parameters, thus providing a more effective means of identifying cherry parameters. The validity of using heterogeneity scores for cherry parameter selection will be further verified in Sec~\ref{sec:exp:criteria}, demonstrating that higher heterogeneity scores lead to better model performance.
+
+%The superiority of the impact-based metric is further validated by the experimental results in Sec~\ref{sec:exp:criteria}, where models quantized using cherry parameters identified by the impact metric achieve the lowest perplexity scores.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/llama2-7b-matrix.pdf}
+        \caption{LLaMA-2 7B}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.33\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/llama2-13b-matrix.pdf}
+        \caption{LLaMA-2 13B}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/mistral-7b-matrix.pdf}
+        \caption{Mistral 7B}
+    \end{subfigure}
+    
+    \begin{subfigure}[b]{0.33\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/gemma-7b-matrix.pdf}
+        \caption{Gemma 7B}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/vicuna-7b-matrix.pdf}
+        \caption{Vicuna-1.5 7B}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/vicuna-13b-matrix.pdf}
+        \caption{Vicuna-1.5 13B}
+    \end{subfigure}
+    
+    \caption{Scatter distribution of heterogeneity scores for different parameter matrices in LLMs. Each point represents a parameter matrix.}
+    \label{fig:heterogeneity_scatter}
+\end{figure}
+
+{\bf Data Independence} We investigate whether impact-based parameter heterogeneity exhibits data independence - that is, whether different data samples share the same cherry parameters. Applying identical cherry parameters across different samples is only valid when there is data independence. To examine data independence within the same dataset, we randomly selected five sets of 128 WikiText-2 samples. We evaluated the overlap of their cherry parameters in each pair of sample sets. To evaluate cross-dataset data independence, we performed 9 independent sampling trials, each collecting 128 samples from C4 and 128 samples from WikiText-2 to evaluate the overlap. For Vicuna, we further added Sharegpt as a data source. Table~\ref{tab:data_independence} presents the overlap ratios of the cherry parameters. Despite the fact that cherry parameters constitute only $1/256$ of the total parameters, all models demonstrate significant overlap ratios. This finding suggests that the cherry parameters possess an inherent data-independent nature.
+
+\begin{table}[t]
+\centering
+\caption{Overlap ratio (\%) of cherry parameters (top 1/256), where L2: LLaMA-2, V: Vicuna-1.5, M: Mistral, G: Gemma.}
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Model} & \textbf{L2-7B} & \textbf{L2-13B} & \textbf{V-7B} & \textbf{V-13B} & \textbf{M-7B} & \textbf{G-7B} \\
+\midrule
+Within dataset & 84 & 75 & 68 & 63 & 89 & 90 \\
+Across datasets & 68 & 66 & 65 & 60 & 85 & 86 \\
+\bottomrule
+\end{tabular}
+\label{tab:data_independence}
+\end{table}
+
+\iffalse
+While Figure~\ref{fig:param_heterogeneity} showcases the heterogeneity of selected parameter matrices in different LLMs, it is crucial to investigate whether this phenomenon is pervasive across the hundreds of parameter matrices within each LLM. In this section, we conduct a comprehensive analysis of parameter heterogeneity from a macro perspective.
+
+To quantify the degree of heterogeneity in a parameter matrix, we introduce the \textit{heterogeneity score} of the matrix. Inspired by the observation in Figure~\ref{fig:param_heterogeneity}, where a small subset of parameters exhibits significantly higher impacts compared to the maximum of the majority, we define the heterogeneity score as the ratio of the {\it mean} impact of the top 1\% parameters to the {\it maximum} impact of the bottom 99\% parameters, as shown in Equation~\eqref{eq:heterogeneity_score}. A higher heterogeneity score indicates a more pronounced disparity in parameter importance within the matrix.
+
+
+For comparison, we also include the heterogeneity scores based on the weight~\cite{liu2023llm} and activation~\cite{lin2023awq} of parameters. More specifically, for the $i$-th parameter, we replace $\mathbf{H}_{ii\text{ top 1\%}}$ in Equation~\eqref{eq:heterogeneity_score} with the magnitude of its weight or its activation value. 
+
+
+To provide a comprehensive view of parameter heterogeneity across different matrices, we plot the scatter distribution of heterogeneity scores for all parameter matrices of each model in Figure~\ref{fig:heterogeneity_scatter}. It clearly reveals that the parameter matrices across different LLMs all exhibit high heterogeneity scores, especially when comparing with parameter weights and activations. This finding strongly suggests that the impact-based parameter heterogeneity is not an isolated occurrence but rather a widespread phenomenon in LLMs.
+
+The pervasiveness of parameter heterogeneity highlights the need for quantization strategies that can effectively handle the disparate importance of parameters, ensuring that the cherry parameters are preserved with higher precision while allowing for more aggressive quantization of the less influential normal parameters.
+
+
+\fi

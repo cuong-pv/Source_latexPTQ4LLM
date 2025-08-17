@@ -1,0 +1,38 @@
+\begin{figure*}[t]
+\centering
+
+% legend
+\begin{minipage}[b]{\textwidth}
+    \centering
+    \includegraphics[width=0.65\linewidth]{figures/legends/legends_channel_magnitude.pdf}
+\end{minipage}
+% \vspace{0.25em}
+
+\subfloat[$\m W_q$ of the $30^{\textrm{th}}$ Transformer layer in LLaMA-3-8B.]{
+        \includegraphics[width=0.24\linewidth]{figures/channel_magnitude/llama-3-8b/model.layers.30.self_attn.q_proj.w.pdf}
+    }
+\subfloat[$\m X_q$ of the $30^{\textrm{th}}$ Transformer layer in LLaMA-3-8B.]{
+        \includegraphics[width=0.24\linewidth]{figures/channel_magnitude/llama-3-8b/model.layers.30.self_attn.q_proj.x.pdf}
+    }
+\subfloat[$\m W_k$ of the $30^{\textrm{th}}$ Transformer layer in LLaMA-3-8B.]{
+        \includegraphics[width=0.24\linewidth]{figures/channel_magnitude/llama-3-8b/model.layers.30.self_attn.k_proj.w.pdf}
+    }
+\subfloat[$\m X_k$ of the $30^{\textrm{th}}$ Transformer layer in LLaMA-3-8B.]{
+        \includegraphics[width=0.24\linewidth]{figures/channel_magnitude/llama-3-8b/model.layers.30.self_attn.k_proj.x.pdf}
+    }
+
+\subfloat[$\m W_v$ of the $30^{\textrm{th}}$ Transformer layer in LLaMA-3-8B.]{
+        \includegraphics[width=0.24\linewidth]{figures/channel_magnitude/llama-3-8b/model.layers.30.self_attn.v_proj.w.pdf}
+    }
+\subfloat[$\m X_v$ of the $30^{\textrm{th}}$ Transformer layer in LLaMA-3-8B.]{
+        \includegraphics[width=0.24\linewidth]{figures/channel_magnitude/llama-3-8b/model.layers.30.self_attn.v_proj.x.pdf}
+    }
+\subfloat[$\m W_d$ of the $30^{\textrm{th}}$ Transformer layer in LLaMA-3-8B.]{
+        \includegraphics[width=0.24\linewidth]{figures/channel_magnitude/llama-3-8b/model.layers.30.mlp.down_proj.w.pdf}
+    }
+\subfloat[$\m X_d$ of the $30^{\textrm{th}}$ Transformer layer in LLaMA-3-8B.]{
+        \includegraphics[width=0.24\linewidth]{figures/channel_magnitude/llama-3-8b/model.layers.30.mlp.down_proj.x.pdf}
+    }
+\caption{Distributions of weights and inputs from LLaMA-3-8B, sorted by the channel magnitudes (i.e., the Frobenius norm) in descending order.}
+\label{fig:channel_magnitude_llama-3-8b_more}
+\end{figure*}

@@ -1,0 +1,18 @@
+%!TeX root = ../thesis.tex
+
+\begin{figure*}[t!]
+  \centering
+\includegraphics[width=0.95\textwidth]{ppl-decr-mem-inc.pdf}
+\caption[Perplexity Drop vs Memory Budget Increment]{
+This figure compares the SensiBoost and KurtBoost methods' performance on
+quantization accuracy enhancement with additional budget. The X axis denotes
+the percentage of additional budget assiged. The Y axis represents the
+percentage of perplexity drop. The improvement is more pronounced around the
+3-bit range on the two smaller models Llama-2-7B and Llama-3-8B respectively.
+Notably, SensiBoost, denoted as triangles, exhibits more aggressive improvement
+with perplexity drop up to 9\% on Llama-3-8B under a budget of 3.13. This
+figure also demonstrates the challenge of achieving substantial quantization
+accuracy elevation at higher bit budgets. For optimal clarity, the figure is
+best viewed in color and with zoom. }
+\label{fig:ppl-decr-extra-budget}
+\end{figure*}

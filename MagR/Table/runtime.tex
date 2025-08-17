@@ -1,0 +1,27 @@
+\begin{table}[t]
+    % \setstretch{0.7}
+    \setlength{\tabcolsep}{7pt}
+    \small
+    \centering
+    \caption{{\bf The runtime of MagR+RTN, MagR+OPTQ, and MagR+OPTQ$^\dagger$} on an Nvidia A100 GPU, with comparisons to their vanilla counterparts, namely, RTN and OPTQ.}
+    \label{tab:runtime}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{l|ccc}
+        \hline
+        Method/ Model & LLaMA2-7B & LLaMA2-13B & LLaMA2-70B  \\
+        \hline
+        RTN & 5 min & 12 min & 36 min \\
+
+        
+        MagR+RTN & 20 min & 40 min & 4 hr \\
+        \hline
+        % \addlinespace
+        OPTQ & 22 min & 40 min & 4 hr \\ 
+        MagR+OPTQ & 35 min & 70 min & 7.5 hr \\ 
+        \hline
+        MagR+OPTQ$^\dagger$ & 2.5 hr & 5.5 hr & 31 hr\\
+        \hline
+    \end{tabular}
+     %\vspace{.5em}
+   \vspace{-1.5em}
+\end{table}

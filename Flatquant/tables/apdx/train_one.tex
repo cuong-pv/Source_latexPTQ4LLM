@@ -1,0 +1,23 @@
+
+\begin{table}[ht]
+\centering
+
+\resizebox{0.5\linewidth}{!}{
+\begin{tabular}{ccc|ccc}
+\toprule
+W4 & A4 & KV4   & \textbf{WikiText-2 PPL} & \textbf{C4 PPL} & \textbf{QA Acc} \\ 
+\midrule
+           &            &            &  6.14  &   9.45  &  73.23 \\
+\checkmark &            &            &  6.56  &  10.25  &  72.92 \\
+           & \checkmark &            &  6.49  &  10.13  &  72.20 \\
+           &            & \checkmark &  6.23  &   9.61  &  73.43 \\
+\checkmark & \checkmark & \checkmark &  6.98  &  11.13  &  71.23 \\
+\bottomrule
+\end{tabular}
+}
+% \vspace{0.5ex}
+\caption{
+Extending the affine transformations trained under W4A4KV4 to different quantization settings on LLaMA-3-8B model. QA Acc is the average accuray of the six QA tasks in lm-eval-harness. 
+}
+\label{tab:ab_sep}
+\end{table}

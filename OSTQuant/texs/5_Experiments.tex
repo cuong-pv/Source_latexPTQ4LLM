@@ -1,0 +1,42 @@
+\vspace{-2mm}
+\section{Experiments}
+% \input{tables/Method_DiffLossType}
+% \subsection{Experimental Setup}
+\textbf{Models and Datasets.} We apply our method to the entire LLaMA family, including LLaMA-1 (7B–30B)~\citep{touvron2023llama}, LLaMA-2 (7B–13B)~\citep{touvron2023llama2}, and LLaMA-3-8B. We report perplexity (PPL) scores on the WikiText2~\citep{merity2016pointer} test set. However, as mentioned in Tab \ref{tab:ablation_loss_types}, perplexity may not fully reflect the model’s true performance after quantization, zero-Shot tasks better reflect the model’s actual performance. Therefore, we also evaluate the models on up to nine zero-shot tasks using the \texttt{lm-evaluation-harness} (version 0.4.4)~\citep{eval-harness}, including BoolQ~\citep{clark2019boolq}, HellaSwag~\citep{zellers2019hellaswag}, LAMBADA (OpenAI)~\citep{radford2019language}, OpenBookQA (OBQA)~\citep{mihaylov2018can}, PIQA~\citep{bisk2020piqa}, SIQA~\citep{sap2019socialiqa}, WinoGrande~\citep{sakaguchi2021winogrande}, ARC-Easy, and ARC-Challenge~\citep{boratko2018systematic}.
+
+\textbf{Baselines and Implementation Details.} In addition to the basic RTN approach, we benchmark our approach against SmoothQuant~\citep{xiao2022smoothquant}, GPTQ~\citep{frantar2022gptq}, and current state-of-the-art methods such as Quarot~\citep{ashkboos2024quarot} and SpinQuant~\citep{liu2024spinquant} for both weight-only and weight-activation quantization. All activations are quantized using per-token asymmetric quantization without any pruning operations, while weights are quantized using symmetric per-channel quantization. We use RiemannAdam~\citep{becigneul2018riemannian} to optimize all unit orthogonal matrices and scaling matrices. During the distribution optimization phase, we use 1,000 samples from WikiText2, each with a token length of 2,048, and iterate 150 times with a batch size of 8. We apply cosine learning rate decay, setting the initial learning rate for all orthogonal matrix parameters to $2 \times 10^{-2}$ and for scaling parameters to $3 \times 10^{-2}$. %\textbf{Implementation Details.} 
+
+\vspace{-4mm}
+% \vspace{-2mm}
+\subsection{Overall Results}
+\vspace{-2mm}
+
+\input{tables/MainResults}
+    
+    \textbf{Quantization performance.}
+     As shown in Tab \ref{MainResults}, our method consistently outperforms previous SOTA approaches across almost all configurations and models. Under the 4-16-16 setup, OSTQuant surpasses all prior methods, maintaining at least 99.5\% floating-point (FP) accuracy in zero-shot tasks. Compared to other weight-only methods like GPTQ and AWQ, OSTQuant further narrows the gap with FP models. In the most challenging LLaMA-3-8B model, OSTQuant achieves only a 0.29-point performance drop in zero-shot evaluations, whereas other methods incur losses exceeding 1.55 points. Even in the highly challenging 4-4-4 setting, our approach retains a significant performance gain, outperforming the SOTA method, SpinQuant, by around 1 point across multiple models. Notably, when the KV cache is not quantized (in the 4-4-16 setup), OSTQuant achieves a significant performance boost over SpinQuant, with gains up to 6.53 points (LLaMA-2 7B). These substantial performance improvements demonstrate the effectiveness of our approach. More detailed results can be seen in Appendix \ref{Appendix Full Results}. Once activation is quantized, rotation-based methods significantly outperform smooth-based methods, confirming that latter struggle with outliers and uneven distributions. In Fig \ref{Fig4}, the QSUR across different methods show a clear positive correlation with model performance. Our approach achieves the highest QSUR, effectively mitigating the challenges of outliers and uneven distributions that hinder prior methods, leading to improved model accuracy.
+    
+\input{tables/SpeedUp}
+
+    \vspace{-3mm}
+    \textbf{Speedup and memory savings.} 
+    OSTQuant incurs only negligible loss in 4-bit quantization, making 4-bit inference feasible. As shown in Tab \ref{Tab speedup}, OSTQuant delivers an average inference speedup of over $2\times$ and memory savings exceeding $3.5\times$, demonstrating the significant improvements in inference efficiency. Detailed speedup and memory saving results can refer to Tab \ref{table: speed}. Moreover, OSTQuant provides substantial advantages in training speed compared to block reconstruction-based methods. With only 150 iterations and a minimal number of learnable parameters, we optimize the 7B and 13B models in around 20 minutes, and the 30B model in 120 minutes, achieving up to $5.3\times$ speedups compared to OmniQuant, refer to Tab \ref{Tab train speed} for more details.
+
+\vspace{-3mm}
+\subsection{Ablation Study}
+\vspace{-2mm}
+
+\input{tables/Ablation_RS}    
+    \textbf{Effect of different transformation.}
+    We ablate the effects of various transformation matrices on LLaMA-2 7B, identifying four groups where orthogonal and scaling equivalent transformations can be applied. Tab \ref{Ablation RS} presents the contribution of each parameter group under W4A4KV4 setup. Our results show that the global orthogonal transformation $\bm{R}_{{res}}$ brings the largest improvement, followed closely by $\bm{R}_{{down}}$. Notably, scaling transformations $\bm{S}$ further build on the orthogonal transformations $\bm{R}$ by effectively balancing variance across channels, thereby minimizing quantization losses and enhancing model performance.
+
+\input{tables/Ablation_Optimizer}
+
+    \textbf{Different Manifold Optimizers.}
+    Since the unit orthogonal matrix resides on a Stiefel manifold, we explore various manifold optimizers to optimize it, including CayleySGD~\citep{li2020efficient}, RiemannSGD, and RiemannAdam~\citep{becigneul2018riemannian}. Tab \ref{tab:optimizer_comparison} compares these methods and shows that CayleySGD typically requires a higher learning rate to perform well, RiemannSGD needs more iterations, while RiemannAdam delivers the best results with the fewest iterations. We also discover that using a learning rate for the Stiefel manifold 10 times larger than that for scaling transformation parameters leads to better results.
+    
+\input{tables/Ablation_K}    
+
+    \textbf{Influence of k in KL-Top loss.}
+        The parameter $k$ in Eq.~\ref{topk} defines the number of classes considered when calculating the KL-Top loss, balancing optimization difficulty with semantic richness. Both excessively large or small $k$ values negatively impact optimization. Tab \ref{tab:ablation_k_values} shows a comparison of different $k$ values. Furthermore, we analyze whether to apply softmax before or after the top-$k$ selection. Our experiments indicate that setting $k$ to 1,000 processing produces the best outcomes.
+    

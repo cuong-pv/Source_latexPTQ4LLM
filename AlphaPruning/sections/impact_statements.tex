@@ -1,0 +1,14 @@
+\section{Impact Statements}\label{sec:impact-statement}
+This paper leverages HT-SR Theory to design improved layerwise pruning ratios for LLMs.
+Although the proposed method could be applied to compress models with adverse applications, we do not see any
+immediate negative societal impacts stemming from the algorithm itself. 
+Indeed, we see a lot of societal value in proposing our method to the community.
+Through the implementation of effective layerwise sparsity, we can achieve substantial reductions in the parameters of LLMs while retaining their functionality. 
+Consequently, this advancement facilitates the deployment of LLMs in resource-constrained devices, accelerates the predictions for resource-limited LLM services, and contributes to the sustainability of LLM technologies.
+
+
+\section{Limitation}\label{sec:limitation}
+This paper's empirical evaluation focuses on post-training pruning methods without fine-tuning, in alignment with recent research in LLM pruning, such as OWL, Wanda, and SparseGPT. 
+This is due to the substantial computational resources required to restore heavily pruned LLMs to their original performance. 
+Nonetheless, our experiments with limited fine-tuning have demonstrated that the proposed pruning method can achieve only a mild performance drop while yielding significant efficiency improvements.
+

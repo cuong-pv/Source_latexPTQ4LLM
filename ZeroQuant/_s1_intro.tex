@@ -1,0 +1,44 @@
+\section{Introduction}
+\label{sec:intro}
+
+Large-scale natural language models have been widely adopted in different applications, e.g., natural language understanding using BERT~\cite{tenney2019bert} and generation tasks using GPT-style models~\cite{radford2019gpt}. 
+Although those models have achieved cutting-edge accuracy results, as the model size keeps increasing dramatically, the requirements of memory footprint and the computational cost to deploy them become a major bottleneck, even on cloud servers with powerful GPU devices. 
+
+One promising way to alleviate this challenge is quantization, which can reduce the bit precision for both weight and activations for lower memory footprint and faster compute (e.g., INT8 Tensor cores on T4/A100). 
+However, quantization usually requires retraining (also known as quantization aware training, or \qat in short) to recover the accuracy degradation from representation loss of weight and activations. 
+To enable \qat, the full training pipeline is usually required, including the training data and compute resources, to finetune the model.
+Access to those components is now oftentimes not available, and \qat is also a time-consuming process, particularly for those large-scale models.
+
+Recently, zero-shot quantization~\cite{cai2020zeroq,nagel2019data} and post-training quantization (\ptq)~\cite{nagel2020up,liu2021post} are proposed to address the training-data access and compute  requirement challenges since \ptq generally requires no (or minimal) retraining. 
+But most of those works primarily focus on computer vision problems on relatively small scales.  
+More recently, \cite{bondarenko2021understanding} shows promising \ptq results on BERT. 
+However, (1) its main focus is on high-precision quantization (INT8/FP16) on \bertbase, (2) it does not consider other billion-scale generative models (\gpt-style models~\cite{brown2020language}). More importantly, most of these works do not report real latency improvement, putting the usefulness of these methods in improving inference latency into question.
+For example, existing work often do not discuss the quantization/dequantization cost associated with different quantization schemes, which in fact has a big impact to the performance benefit of using low precision. 
+
+Besides, for extreme quantization (e.g., INT4), knowledge distillation is usually used to boost performance, which adds another source of expensive computation cost as compared to \qat. 
+Furthermore, in order to achieve better accuracy performance, hidden-states knowledge distillation, e.g.,~\cite{bai2020binarybert,zhang2020ternarybert}, is usually applied for the quantized model. 
+This would put significant pressure on the GPU memory and the compute resource requirement since both the teacher and student models needed to be loaded into the GPU memory for training. 
+
+
+
+In this paper, we present \OURS, an end-to-end post-training quantization and inference pipeline, to address those challenges, targeting both INT8 and INT4/INT8 mixed-precision quantization. 
+Specifically, our contributions are:
+\begin{itemize}[noitemsep, nolistsep, labelindent=0pt, leftmargin=*]
+    \item We apply fine-grained hardware-friendly quantization schemes on both weight and activations, i.e., group-wise quantization for weight and token-wise quantization for activations. 
+    Both quantization schemes can significantly reduce the quantization error and retain hardware acceleration properties.
+    \item We propose a novel layer-by-layer knowledge distillation method (\lwd) for INT4/INT8 mixed-precision quantization, where the neural network is quantized layer-by-layer through distillation with minimal iterations and even without the access to the original training data. 
+    As such, at any given moment, the device memory is primarily populated only with a single extra layer's footprint, making billion-scale model distillation feasible with limited training budget and GPU devices.
+    \item We develop a highly optimized inference backend, which eliminates the expensive computation cost of quantization/dequantization operators, enabling latency speedups on INT8 Tensor cores on modern GPU hardware. 
+    \item Our empirical results show that:
+        \begin{itemize}[noitemsep, nolistsep, labelindent=0pt, leftmargin=*]
+            \item \OURS enables quantizing \bert and \gpt-style models into INT8 weight and activations to retain accuracy without incurring any retraining cost. 
+            Compared to FP16 inference, our INT8 model achieves up to 5.19x/4.16x speedup on \bertbase/\gpttf on A100 GPUs.
+            \item \OURS plus \lwd can do INT4/INT8 mixed-precision quantization for \bert and \gpt-style models.
+            This results in a 3x memory footprint reduction with marginal accuracy loss as compared to the FP16 model.
+            Also, thanks to the lightweight of \lwd, 
+            we can finish the quantization process in 33s (10 minutes) for \bertbase (\bertlarge). 
+            We also demonstrate that \lwd can use other datasets to achieve similar performance to the original training data.
+            \item We demonstrate the scalability of \OURS on two of the largest open-sourced language models, i.e, \gptj and \gptneox, with INT8 quantization. 
+            \OURS can achieve 3.67x speedup over the FP16 model for \gptj and (2) reduce the GPU requirement for inference from 2 to 1 and latency from 65ms to 25ms for \gptneox (i.e., 5.2x better system efficiency in total).
+        \end{itemize}
+\end{itemize}

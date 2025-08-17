@@ -1,0 +1,30 @@
+\begin{table}[t]
+\renewcommand\arraystretch{0.6}
+\centering
+\caption{\small Floating-point(FP) rotation vs Hadamard rotation on a LLaMA-2 7B model.}
+\label{tab:had_vs_fp}
+\setlength{\tabcolsep}{1.5mm}
+\vspace{-2.5em}
+{\resizebox{0.7\textwidth}{!}{
+\begin{tabular}{c|c|cc|ccc}
+& & & & & & \\
+& & & & & & \\
+& & & & & & \\
+\noalign{\vspace{0.2em}}\hline\noalign{\vspace{0.1em}}
+\hline\noalign{\vspace{0.2em}}
+\textbf{\#Bits} & & \multicolumn{2}{c|}{No \textit{Cayley} + RTN} & \multicolumn{2}{c}{\textit{Cayley} + RTN} \\
+\noalign{\vspace{0.1em}}
+(W-A-KV) & Task  & FP & Hadamard  & FP init. & Hadamard init.\\
+\noalign{\vspace{0.2em}}\hline\noalign{\vspace{0.2em}}
+\multirow{2}{*}{4-16-16} & 0-shot$^8$  Avg.($\uparrow$) & 62.5 $_{\pm 0.8}$ & 62.4 $_{\pm 1.0}$ & 64.9 $_{\pm 0.4}$ & 64.6 $_{\pm 0.3}$ \\
+& Wiki($\downarrow$) & 6.7 $_{\pm 0.12}$ & 6.9 $_{\pm 0.45}$ & 5.5 $_{\pm 0.01}$ & 5.5 $_{\pm 0.01}$ \\
+\noalign{\vspace{0.2em}}\hline\noalign{\vspace{0.2em}}
+\multirow{2}{*}{4-4-16} & 0-shot$^8$  Avg.($\uparrow$) & 49.4 $_{\pm 2.8}$ & 59.0 $_{\pm 1.0}$ & 61.6 $_{\pm 0.4}$ & 61.8 $_{\pm 0.4}$ \\
+& Wiki($\downarrow$) & 15.9 $_{\pm 4.04}$ & 8.2 $_{\pm 0.73}$ & 6.2 $_{\pm 0.06}$ & 6.1 $_{\pm 0.03}$ \\
+\noalign{\vspace{0.2em}}\hline\noalign{\vspace{0.2em}}
+\multirow{2}{*}{4-4-4} & 0-shot$^8$  Avg.($\uparrow$) & 48.3 $_{\pm 2.7}$ & 58.7 $_{\pm 1.0}$ & 61.5 $_{\pm 0.8}$ & 61.5 $_{\pm 0.3}$ \\
+& Wiki($\downarrow$) & 18.2 $_{\pm 4.35}$ & 8.2 $_{\pm 0.36}$ & 6.3 $_{\pm 0.08}$ & 6.2 $_{\pm 0.03}$ \\
+\noalign{\vspace{0.2em}}\hline\noalign{\vspace{0.1em}}
+\hline
+\end{tabular}}}
+\end{table}

@@ -1,0 +1,80 @@
+
+% \begin{table}[ht]
+% \centering
+% \begin{minipage}{0.47\textwidth}
+%   \centering
+% \resizebox{\textwidth}{!}{
+% \begin{tabular}{l|cc|cc}
+% \toprule
+%     \multicolumn{1}{c|}{\multirow{2}{*}{\textbf{LLaMA-3-8B}}} & \multicolumn{2}{c}{\textbf{WikiText-2 PPL}} &\multicolumn{2}{c}{\textbf{C4 PPL}} \\ 
+%     \cmidrule{2-5} \multicolumn{1}{c|}{}  & \textbf{W4A16} & \textbf{W3A16} & \textbf{W4A16} & \textbf{W3A16} \\ 
+%     \midrule
+%     FP16      &  \multicolumn{2}{c|}{6.14} & \multicolumn{2}{c}{9.45}  \\
+%     \midrule    
+%     RTN            &  8.70   &  2.2E3 &  14.00  &  5.6E3  \\
+%     GPTQ           &  7.00   & 13.00   &  11.80  &  45.90  \\
+%     GPTQ-g128      &  6.50   &  8.20   &  10.40  &  13.70   \\
+%     AWQ            &  7.10   & 12.80   & 10.10   & 16.80  \\
+%     QuIP           &  6.50   &  7.50   & 11.10   & 11.30 \\
+%     \name-RTN      &  6.54  &  7.78  & 10.17   & 12.64 \\
+%     \name-GPTQ     &  6.48  &  7.52  & 10.28   & 12.91 \\
+% \bottomrule
+% \end{tabular} 
+% }
+% \caption{Weight-only quantization results on LLaMA-3-8B model. }
+% \label{tab:weight_only}
+% \end{minipage}
+% \hfill
+% \begin{minipage}{0.47\textwidth}
+%   \centering
+% \resizebox{\linewidth}{!}{
+% \begin{tabular}{ccc|ccc}
+% \toprule
+% W4 & A4 & KV4   & \textbf{WikiText-2 PPL} & \textbf{C4 PPL} & \textbf{QA Acc} \\ 
+% \midrule
+%            &            &            &  6.14  &   9.45  &  73.23 \\
+% \checkmark &            &            &  6.56  &  10.25  &  72.92 \\
+%            & \checkmark &            &  6.49  &  10.13  &  72.20 \\
+%            &            & \checkmark &  6.23  &   9.61  &  73.43 \\
+% \checkmark & \checkmark & \checkmark &  6.98  &  11.13  &  71.23 \\
+% \bottomrule
+% \end{tabular}
+% }
+% % \vspace{0.5ex}
+% \caption{
+% Extending the affine transformations trained under W4A4KV4 to different quantization settings on LLaMA-3-8B model. QA Acc is the average accuray of the six QA tasks in lm-eval-harness. 
+% }
+% \label{tab:ab_sep}
+% \end{minipage}
+% \end{table}
+
+
+
+\begin{table}[ht]
+\centering
+% \begin{minipage}{0.47\textwidth}
+  % \centering
+\resizebox{0.52\textwidth}{!}{
+\begin{tabular}{l|cc|cc}
+\toprule
+    \multicolumn{1}{c|}{\multirow{2}{*}{\textbf{LLaMA-3-8B}}} & \multicolumn{2}{c|}{\textbf{WikiText-2 PPL}} &\multicolumn{2}{c}{\textbf{C4 PPL}} \\ 
+    \cmidrule{2-5} \multicolumn{1}{c|}{}  & \textbf{W4A16} & \textbf{W3A16} & \textbf{W4A16} & \textbf{W3A16} \\ 
+    \midrule
+    FP16      &  \multicolumn{2}{c|}{6.14} & \multicolumn{2}{c}{9.45}  \\
+    \midrule    
+    RTN            &  8.70   &  2.2E3 &  14.00  &  5.6E3  \\
+    GPTQ           &  7.00   & 13.00   &  11.80  &  45.90  \\
+    GPTQ-g128      &  6.50   &  8.20   &  10.40  &  13.70   \\
+    AWQ            &  7.10   & 12.80   & 10.10   & 16.80  \\
+    QuIP           &  6.50   &  7.50   & 11.10   & 11.30 \\
+    \rowcolor{tablecolor!50} \name-RTN      &  6.54  &  7.78  & 10.17   & 12.64 \\
+    \rowcolor{tablecolor!50} \name-GPTQ     &  6.48  &  7.52  & 10.28   & 12.91 \\
+\bottomrule
+\end{tabular} 
+}
+
+% \caption{Weight-only quantization results on LLaMA-3-8B model. }
+\caption{WikiText-2 and C4 perplexity of weight-only quantizationon on LLaMA-3-8B model. }
+\label{tab:weight_only}
+\end{table}
+

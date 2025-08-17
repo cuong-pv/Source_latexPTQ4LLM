@@ -1,0 +1,233 @@
+\section{Method}\label{sec_method}
+% Taking into full account the unique Mamba architecture and the impacts of different sensitive locations, we propose a novel PTQ framework for Mamba series named MambaQuant.
+% Firstly, we reveal that the matrix multiplication and the output projection are the most difficult modules to quantize. 
+% Thereby we introduce a fused-smoothing technique for the Mamba structure, along with the online Haradmard transformation~\citep{ashkboos2024quarot}.
+% Secondly, while we also attempt to apply this transformation on the other modules, we find that this approach overlooks the consistency of channel variances. 
+% To improve this, we propose an enhanced rotation matrix that ensures same variance across all channels.
+
+% In this paper, we propose a post-training quantization framework specifically designed for the Mamba architecture—MambaQuant. In Section \ref{subsec_mamba_quant_flow} , we provide a detailed explanation of the quantization design tailored for the Mamba structure, taking into full account the significant differences between the Mamba architecture and the Transformer architecture, as well as the impacts of different sensitive locations analyzed in Section \ref{sec_intro}. Based on this, we design corresponding quantization schemes for various components. Following this, in Section \ref{subsubsec_ehanced_rorarion_matrix}, we introduce an optimized rotation matrix aimed at addressing the issue of the Hadamard matrix's inability to ensure consistent variance across channels, while retaining the Hadamard matrix's advantage in data uniformity.
+\subsection{Diminished Effectiveness of Hadamard Transformation}\label{subsec_mamba_quantization_difficulties_with_sota}
+% 阐述hadamard是当前LLM量化的SOTA方法
+% Hadamard transformation is the state-of-the-art (SOTA) quantization methodology for Large Language Models (LLMs), known for its effectiveness in handling outliers, as well as its computational simplicity and speed. QuIP~\citep{tseng2024quip+} focuses on weight-only quantization, while QuaRot~\citep{ashkboos2024quarot} introduces techniques for weight-activation quantization. Additionally, SpinQuant~\citep{liu2024spinquant} employs Hadamard matrices for initialization to train better orthogonal matrices, achieving approximately 99\% of full-precision performance.
+Hadamard transformation is a promising quantization method for LLMs, recognized for its effectiveness in handling outliers and its computational simplicity and speed. 
+It provides robust performance while efficiently managing data variability.
+
+% 介绍哈达玛矩阵和哈达玛变换
+Hadamard matrices are square matrices with orthogonal rows and columns, where each element is either $\frac{1}{\sqrt{m}}$ or $-\frac{1}{\sqrt{m}}$ ($m$ is the order of the Hadamard matrix).
+By multiplying with such a uniformly distributed matrix, each row contributes relatively equally to a given channel, thereby making the extreme  values of the channels closer together~\citep{tseng2024quip+}. 
+Additionally, due to the orthogonal nature, the Hadamard matrix can be well integrated into model weights while ensuring the computational consistency. 
+
+% 陈述sota hadamard 在mamba上表现不好
+We initially attempt to directly apply this method to Mamba models, particularly to the gate projection, output projection, and the matmul layer. 
+However, the Hadamard transformation is not sufficiently effective in normalizing the hard layers mentioned in Figure~\ref{fig_hard_modules} of the Mamba architecture with significant outliers, as illustrated in Figure~\ref{fig_max_var_compare}(b)(e). 
+
+% 哈达玛的问题分析
+To this end, we conduct a thorough analysis of this issue and find that this method fails to align the channel variance of quantization variables, thereby overlooking the distribution consistency between different channels.     
+In detail, given a centered data matrix (the columns of the matrix are zero-mean.) $\bm{X}$ (weights or activations) with dimensions $(n,m)$ and the Hadamard transformation matrix $\bm{H}$ with dimensions $(m,m)$, the covariance matrix $\bm{C}_{XH}$ of the transformed matrix $\bm{XH}$ can be expressed as:
+\begin{equation}\label{eq_xh_cov_eighen_decompose}
+    \bm{C}_{XH}
+    =\frac{1}{n-1}\bm{(XH)}^T\bm{XH}
+    =\frac{1}{n-1}\bm{H}^T\bm{X}^T\bm{XH}
+    =\frac{1}{n-1}\bm{H}^T\bm{K\Lambda}\bm{K}^T\bm{H}, 
+\end{equation}
+where $\bm{X}^T\bm{X}=\bm{K\Lambda} \bm{K}^T$ represents the eigenvalue decomposition, $\bm{K}$ is the eigenvectors matrix, and $\bm{\Lambda}$ is the diagonal eigenvalues matrix. 
+Considering that $\bm{H}^T\bm{K}$ and $\bm{K}^T\bm{H}$ are transposed matrices of each other, the $l$-th diagonal elements of $\bm{C}_{XH}$ can be expressed as:
+\begin{equation}\label{eq_diag_expand}
+\begin{aligned}
+        (\bm{C}_{XH})_{ll}
+        =\frac{1}{n-1}\sum_{j=1}^{m}(\bm{H}^T\bm{K})^2_{lj}\lambda_j
+        =\frac{1}{n-1}\sum_{j=1}^{m}(\sum_{i=1}^{m}\bm{H}_{il}\bm{K}_{ij})^2\lambda_j, 
+\end{aligned}
+\end{equation}
+where $\lambda_j$ is the $j$-th eigenvalue of $\bm{\Lambda}$. 
+The complete derivation from Equation~\ref{eq_xh_cov_eighen_decompose} to Equation~\ref{eq_diag_expand} is provided in Appendix~\ref{appendix: proof of hadamard}. 
+For a given value of $l$, Equation~\ref{eq_diag_expand} represents the variance of the $l$-th channel.
+As the vector $\bm{H_{:,j}}$ varies with the $l$, the channel variances cannot be proven to be numerically close in most cases refers to Appendix~\ref{appendix: proof of hadamard inconsistent}. 
+Further, considering that $\bm{H}$ is a fixed matrix while both $\bm{K}$ and $\lambda$ are input-dependent, it is not feasible for the Hadamard transformation to uniformly adjust the channel variances across all scenarios. 
+This property of Hadamard transformation inevitably formulates a distinct distribution for each channel, thus leading to sub-optimal quantization. 
+
+\subsection{KLT-Enhanced Rotation for offline transformation}\label{subsec_ehanced_rorarion_matrix}
+% 用KLT解决问题
+To overcome the constrain stated in Section~\ref{subsec_mamba_quantization_difficulties_with_sota}, we introduce the Karhunen-Loève Transformation (KLT)~\citep{dony2001karhunen} to equalize channel variances. 
+% KLT介绍
+% The fundamental idea of KLT is to identify the principal components within a dataset and use the projections of the data onto these components as new feature representations. 
+KLT identifies principal components in the data and projects it onto these components, retaining the most critical information by focusing on directions of maximum variance.
+% As these principal components represent the directions of maximum variance, KLT retains the information from the original data to the greatest extent possible. 
+% In depth, we first perform the eigenvalue decomposition to the covariance matrix $\bm{C}_X$ of the centered matrix $\bm{X}$ within the calibration data, which can be weights or activations : % 公式分析
+% In practice, the calibration data (weights and activations) in neural networks typically exhibit channel-wise zero means, which meets the conditions for applying KLT. 
+In practical, the mean value for each channel of the Mamba weights and activations is typically close to zero, meeting the applicable conditions of KLT.
+Specifically, We apply KLT by performing eigenvalue decomposition on the covariance matrix $\bm{C_X}$ of the centered matrix $X$ derived from the calibration data.
+
+\begin{equation}\label{eq_x_cov_eighen_decompose}
+    \bm{C}_X=\frac{1}{n-1}\bm{X}^T\bm{X}=\frac{1}{n-1}\bm{K\Lambda} \bm{K}^T.
+\end{equation}
+% where $\bm{K}$ denotes the matrix of eigenvectors  and $\bm{\Lambda}$ is the diagonal eigenvalues matrix. 
+Next, the KLT-Enhanced rotation matrix $\bm{H}_K$ can be obtained by applying the KLT to the Hadamard matrix $\bm{H}$, as described in Equation~\ref{eq_klt_applied_to_H}, and the Equation~\ref{eq_xh_cov_eighen_decompose} turns into Equation~\ref{eq_xhe_cov_eighen_decompose}:
+\begin{equation}\label{eq_klt_applied_to_H}
+    \bm{H}_K=\bm{KH},
+\end{equation}
+\begin{equation}\label{eq_xhe_cov_eighen_decompose}
+    \bm{C}_{XH_K}=\frac{1}{n-1}\bm{H}^T_K\bm{K\Lambda} \bm{K}^T\bm{H}_K=\frac{1}{n-1}\bm{H}^T\bm{K}^T\bm{K\Lambda} \bm{K}^T\bm{KH}=\frac{1}{n-1}\bm{H}^T\bm{I\Lambda}\bm{IH},   
+\end{equation}
+
+% \begin{equation}
+%     \mathbf{Q} = \mathbf{X} \mathbf{W}_q, \quad \mathbf{K} = \mathbf{X} \mathbf{W}_k, \quad \mathbf{V} = \mathbf{X} \mathbf{W}_v   
+% \vspace{-4mm}
+% \end{equation}
+% \begin{gather} \label{eq:attention_prefill}
+% \mathbf{A} = \text{Softmax}\left(\frac{\mathbf{Q}\mathbf{K}^T}{\sqrt{D}}\right), \quad \mathbf{O}=\mathbf{A }\mathbf{V}
+% \vspace{-2mm}
+% \label{eq:softmax}
+% \end{gather}
+
+where $\bm{I}$ denotes the identity matrix. 
+Consequently, the Equation~\ref{eq_diag_expand} thus turns to Equation~\ref{eq_diag_expand_enhanced}:
+\begin{equation}\label{eq_diag_expand_enhanced}
+    (\bm{C}_{XH_K})_{ll}=\frac{1}{n-1}\sum_{j=1}^{m}(\sum_{i=1}^{m}\bm{H}_{il}\bm{I}_{ij})^2\lambda_j=\frac{1}{(n-1)m}\sum_{j=1}^{m}\lambda_j. 
+\end{equation}
+%Data that is friendly for quantization requires a uniform distribution, and such a uniform distribution necessitates approximately equal variances across channels. 
+%Through KLT-Enhanced rotation, the variance of each channel becomes the same, facilitating the quantization process. 
+%This transformation not only balances the variances between channels but also leverages the property of uniform maximum values inherent in the Hadamard matrix.
+In this way, the variance of each channel becomes the same, making quantization much easier.  
+% This transformation not only equalizes variances across channels but also leverages the property of uniform maximum  values inherent in the Hadamard matrix. 
+This transformation serves a dual purpose: it not only equalizes the variance among different channels but also embodies the distinctive property of Hadamard matrices, which is their ability to balance maximum values.
+We also provide detailed steps for the formula of performing KLT rotation followed by Hadamard rotation in Appendix \ref{appendix: klt hadamard math} to achieve variance balancing.
+In practice the KLT is offline performed by using the calibration data to avoid extra computational costs. Still it can be well-generalized to wider range of inputs (detailed in Appendix A.7).
+
+To apply this KLT-Enhanced rotation matrix, we modify the offline transformation in QuaRot~\citep{ashkboos2024quarot} for the Mamba structure. 
+As shown in Figure~\ref{fig_offline_rotate}, we employ this strategy for the LoRA module and the inter-block connection (where the output projection, gate projection and the state projection is transformed).
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=0.9\linewidth]{offline_rotate.png}
+    \vspace{-3mm}
+    \caption{Offline transformation designs utilizing the KLT-Enhanced rotation.}
+    \label{fig_offline_rotate}
+    \vspace{-5mm}
+\end{figure}
+
+
+\subsection{Smooth-Fused Rotation for Online Transformation}\label{subsec_fused_smoothing}
+% To optimize the performance of the Mamba architecture during the quantization process, we propose a comprehensive quantization scheme that contains three key strategies. 
+% First, we introduce a smooth quantization scheme, which specifically adjusts the dynamic range of the inputs for matrix multiplication and output projection operations. Second, we apply an offline rotation matrix in the connections between LoRA modules and different blocks. Finally, we further integrate online Hadamard rotation to optimize the input distribution of activations and weights. Thus, a more efficient quantization effect is achieved without sacrificing model performance.
+% \subsubsection{Mamba Quantization Difficulties}\label{subsubsec_mamba_hard_modules}
+% We first analyze the Mamba algorithm and discover that the input activations of the matrix multiplication are theoretically prone to outliers.
+% This problem can be caused by the usage of Parallel Scan (PScan)~\citep{smith2022simplified}. 
+% As the matrix $\textbf{A}$ in Section~\ref{subsec_ssm} undergoes repeated self-dot and remains unchanged in Mamba according to Section~\ref{subsec_mamba_architecture}, its value of certain positions will scale up with the continuous element-wise product, leading to the proliferation of outliers as shown in Figure~\ref{fig_matmul_outproj_hard}(a). 
+% This irregularly distributed matrix will ultimately effect the activation, rendering the quantization process highly challenging. 
+% We further investigate the value distribution of each modules in Mamba blocks and find that the output projection layers also exhibit significant outliers as shown in Figure~\ref{fig_matmul_outproj_hard}(b).
+
+% \subsubsection{Absorbing Smoothing Factor}\label{subsubsec_smooth_designs_for_mamba}
+% Smooth is a common practice in field of the Transformers quantization~\citep{xiao2022smoothquant, 2023omniquant}. 
+% The core idea of such methods is to suppress outliers of each token by scaling the channel distributions. 
+% Additionally, the smoothing factors can be absorbed into the neighbored layers.
+% Supposing a sequential connection of two linear layers with weights $W_1$ and $W_2$, or a matrix multiplication of $x_1W_1$ and $x_2W_2$, the standard fusing process can be expressed as:
+% \begin{equation}\label{eq_llm_absorb_smooth_linear}
+%     y_2=x_1W_1W_2=x_1(W_1\oslash s)(s\odot W_2)=x_1W_1^\prime W_2^\prime, 
+% \end{equation}
+% \begin{equation}\label{eq_llm_absorb_smooth_matmul}
+%     y=x_1W_1x_2W_2=x_1(W_1\oslash s)x_2(W_2\odot s)=x_1W_1\prime x_2W_2^\prime,
+% \end{equation}
+% where '$\oslash$' and '$\odot$' denote element-wise division and product, $s$ represents the absorbed smoothing factor. 
+
+% 介绍为什么用smooth
+To mitigate the shortcoming of the Hadamard rotation discussed in Section~\ref{subsec_mamba_quantization_difficulties_with_sota} where the online transformation is applied, we introduce the smoothing technique prior to its execution. 
+The motivation of employing this method is to uniform the channel variances through a smoothing vector. 
+% 引入smooth参数的融合问题
+Typically, the smoothing factors can be absorbed into the neighbored layers with the quantization of T-LLMs~\citep{xiao2022smoothquant, 2023omniquant}. 
+This operation effectively circumvents the demand for additional memory allocation and computational overhead that would arise from the incorporation of extra parameters.
+However, this approach does not align with the Mamba modules due to the non-linear SiLU operation and the complex loop structure of PScan.
+To this end, two distinct designs are proposed for output projection and matrix multiplication, respectively.
+\paragraph{For the output projection layer:}
+We improve the traditional SiLU activation function with Smooth SiLU (S-SiLU) ~\citep{hu2024llm} to meet the needs of smooth-fused quantization: 
+\begin{equation}\label{eq_ssilu_defination}
+    \text{S-SiLU}(\bm{x}, s) = \bm{x}\odot \sigma(\bm{s} \odot \bm{x}),
+\end{equation}
+where $\bm{x}$ is an activation variable, $\sigma(\cdot)$ represents the Sigmoid function, $\bm{s}$ denotes the introduced smoothing parameter, and \textquoteleft$\odot$\textquoteright represents element-wise multiplication. 
+% In comparison to the conventional SiLU function, our proposed S-SiLU function offers superior smoothing of input data and guarantees the integrity of information throughout the quantization process. 
+Depicted in Figure~\ref{fig_smooth_designs}(a), the application of the S-SiLU function on the gate projection described by Equation~\ref{eq_mamba_architecture_gate} can be expressed as follows:
+\begin{equation}\label{eq_output_projection_absorb_smooth}
+\begin{aligned}
+    \bm{y}_{out}&=[\bm{y}_{ssm}\odot\text{SiLU}(\bm{x}_{g}\bm{W}_{g})]\bm{W}_{o}
+    % &=y_{ssm}[x_{g}W_{g}\oslash s_{out}\sigma (s_{out}\odot x_{g}W_{g}\oslash s_{out})s_{out}\odot W_{o}]\\
+    % &=y_{ssm}[x_{g}W_{g}^\prime\sigma (s_{out}\odot x_{g}W_{g}^\prime)W_{o}^\prime]\\
+    =[\bm{y}_{ssm}\odot\text{S-SiLU}(\bm{x}_{g}\bm{W}_{g}^\prime, s_{out})]\bm{W}_{o}^\prime,
+    \end{aligned}
+\end{equation}
+where $\bm{y}_{ssm}$ denotes the output activation of the SSM, $\bm{W}_{g}^\prime=\bm{W}_{g}\oslash \bm{s}_{out}$ and $\bm{W}_{o}^\prime= \bm{s}_{out}\odot \bm{W}_{o}$ are transformed weights of the gate projection (denoted with subscript \textquoteleft g\textquoteright) and the output projection (denoted with subscript \textquoteleft o\textquoteright), \textquoteleft$\oslash$\textquoteright represents element-wise division, $\bm{s}_{out}$ is the absorbed smoothing factor, $\bm{x}_g$ is the input of the gate projection, and $\bm{y}_{out}$ represents the final output of the Mamba block. 
+
+% We first proposed a Smooth quantization scheme for the inputs of matrix multiplication (matmul) and output projection (out\_proj) operators. The core of this scheme is to improve quantization accuracy by adjusting the dynamic range of input data. In particular, we have improved the input activation function of the out\_proj operator, with a focus on smoothing between the in\_proj\_gates and the out\_proj operator.
+% To this end, we introduce an improved activation function S-SiLU to replace the traditional SiLU (Sigmoid Linear Unit) activation function to meet the needs of Smooth quantization. The definition of S-SiLU is:
+% As shown in Figure~\ref{fig_smooth_designs}(a), the calculation process is as follows:
+% \begin{equation}\label{s2_ori_formula}
+%     y = \text{linear}(x' \cdot \text{SiLU}(\text{linear}(x))),
+% \end{equation}
+% where x denotes in\_proj\_gates input of the operator, $x'$ represents the lvalue input of the mul operator.
+% The smooth value is passed as shown in right part of the left figure in Figure \ref{fig_smooth_designs} on the right, and is divided into the following steps. 
+% Let's start with in\_proj\_gates linear transformation is scaled as follows:
+% \begin{equation}\label{in_proj_gates_new_weight}
+%     x_1 = \frac{1}{s} \cdot \text{Linear}(x) = x \cdot \frac{\bm{W_1}}{s} = x \cdot \bm{W_1'},
+% \end{equation}
+% Where $\bm{W_1 '}=\frac {\bm{W_1}} {s} $is the scaled weight matrix of the in\_proj\_gates operator.
+% Then, we combine the smooth value with the S-SiLU function to handle the output after the linear transformation:
+% \begin{equation}\label{S2_S_Silu}
+%     x_2 = \text{Mul}(x', \text{S-SiLU}(x_1)) = x' \cdot x_1 \cdot \sigma(s \cdot x_1),
+% \end{equation}
+% At this point, the smooth value is passed to the out\_proj operator through the S-SiLU and mul operators. Finally, the smooth value is output through the linear transformation of the out\_proj operator, and the formula is as follows:
+% \begin{equation}\label{S2_out_proj}
+%     x_3 = \text{Linear}(x_2 \cdot s) = x_2 \cdot s \cdot \bm{W_2} = x_2 \cdot \bm{W_2'},
+% \end{equation}
+% Where $\bm{W_2 '}= s\cdot \bm{W_2} $is the scaled weight matrix of the out\_proj operator.
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=0.9\linewidth]{smooth_designs.png}
+    \vspace{-3mm}
+    \caption{Fusing smooth parameters into the Mamba structure.}
+    \label{fig_smooth_designs}
+    \vspace{-4mm}
+\end{figure}
+
+\paragraph{For the matrix multiplication layer:}
+We also design a scheme to absorb the smoothing factor for the matrix multiplication operator within the Mamba block. 
+One input stream of the multiplication is the output of the $\bm{C}$ projection in Equation~\ref{eq_mamba_architecture_transfer}, which can directly fuse the smoothing factor $s_{mm}$ into the weight of C projection ($W_C$) as shown in Figure~\ref{fig_smooth_designs}(b). 
+Another input stream comes from the output of the parallel scan operator. 
+% Due to the usage of its addition operation, both the first and second terms of Equation~\ref{eq_pscan} need to be changed. 
+% For the first term $\sum_{i=1}^{t}\bm{A}^{t-i}\bm{B}\bm{x}(i)$, the weight matrix of the B projection can straightly incorporate the smoothing factor $1/s_{mm}$, as the subsequent multiplication operations are also element-wise. 
+% For the second term $\bm{A}^t\bm{h}(0)$, at $t=1$, we absorb the parameter $-ln(s_{mm})$ transmitted through the inverse exponential process for $\bm{A}\bm{h}(0)$, introducing the adddmul operator~\citep{pytorch2024addcmul} to perform this calculation .
+As shown in Equation~\ref{eq_pscan}, the calculation of PScan includes addition operator, and the smoothing factor $s_{mm}$ will be transmitted along two routes on both sides of the addition operator. One route is transmitted through $\bm{\overline{B}}$ and absorbed by the weight of $\bm{B}$ projection ($W_B$), and the other route is transmitted through $\bm{\overline{A}}$ and absorbed by ${\Delta}$, which defined in Equation~\ref{eq_state_proj}. Because of the existence of exponential calculation in Equation~\ref{eq_mamba_architecture_transfer}, $1/s_{mm}$ becomes $-ln(s_{mm})$ when transmitted to $\Delta$, and is absorbed by applying the addcmul operator~\citep{pytorch2024addcmul} to $\Delta(1)$ in Euation~\ref{eq_addcmul}. It is solely applied to the first token of $\Delta$ ($\Delta(1)$).
+\begin{equation}\label{eq_addcmul}
+    \text{addcmul}(-\ln(\bm{s}_{mm}), \bm{\Delta}(1), \bm{A})=\bm{A}\bm{\Delta}(1)-\ln(\bm{s}_{mm}). 
+\end{equation}
+\begin{wrapfigure}{r}{0.27\textwidth}  % 第二个参数指定图片占页面的宽度
+\vspace{-2mm}
+    \centering
+    \includegraphics[width=0.27\textwidth]{online_rotate.png}
+    \vspace{-5mm}
+    \caption{Online transformation designs utilizing the smooth-fused rotation.}
+    \label{fig_online_rotate}
+    \vspace{-10mm}
+\end{wrapfigure}
+% In this way, the $-\ln(\bm{s}_{mm})$ will be transformed into $1/s_{mm}$ after the exponential function is executed. 
+
+After smoothing, the channel variances of activations for the output projection and the matrix multiplication becomes relatively uniform. 
+% Despite its benefits, as noted in \citep{xiao2022smoothquant}, the smoothing operation essentially transfers the quantization difficulties from activations to weights, resulting in sub-optimal performance. 
+Subsequently, we modify and apply the online Hadamard rotation~\citep{ashkboos2024quarot} for the Mamba structure as shown in Figure~\ref{fig_online_rotate}. 
+The Hadamard matrix $\bm{H}$ is dynamically applied to the input activation of the output projection and the matrix multiplication, while the transposed $\bm{H}^T$ can be absorbed into corresponding weights. 
+% It is also multiplied with both inputs of the matrix multiplication operator to maintain the computational consistency. 
+% To further mitigate the impact of outliers from PScan, we modify this transformation method for the Mamba structure.
+% Specifically, the tensor shape of the output variable from PScan is [B,L,D,n], whereas the tensor shape for Transformer modules is [B,L,H]. 
+% Since the number D is typically much larger than n (i.e., D $>>$ n), applying Hadamard rotation to this dimension will render the entire variable more uniform.
+% Consequently, the transposed $\bm{H}^T$ will left-multiply the output of the matrix multiplication to the maintain the computational invariance.
+
+% In the Mamba architecture, the matrix multiplication (matmul) and output projection (out\_proj) operators exhibit high sensitivity in quantization. In addition to the above-mentioned Smooth quantization scheme, we further introduce the online fast Hadamard rotation technology to effectively enhance the quantization adaptability of the two operators. As shown in Figure \ref{fig_online_rotate}, the method realizes the real-time transformation of the input data by applying the fast rotation of the Hadamard matrix online, and then optimizes the distribution of activation and weights, thereby reducing the accuracy loss caused by quantization.
+
+% \subsection{Offline and Enhanced Rotation}\label{subsubsec_offlinerotate_designs_for_mamba}
+% \begin{figure}[ht]
+%     \centering
+%     \includegraphics[width=0.8\linewidth]{offline rotate.png}
+%     \caption{Offline Rotate Designs}
+%     \label{fig_offline rotate designs}
+% \end{figure}
+% In the Mamba architecture, we propose two key offline rotation schemes for the quantitative optimization of the model. First, we looked at the LoRA module in Mamba architecture in Figure \ref{fig_mamba_block} . As shown on left of Figure \ref{fig_offline rotate designs} in this scheme, the weights are adjusted by introducing a rotation matrix to reduce the error in the quantization process and enhance the quantization stability of the model. Second, we apply a similar rotation matrix strategy to the inter-block connections of the Mamba architecture. This method draws on the technique proposed in Quarot's paper, by integrating the weights of the RMSNorm layer at the front end of the block into the subsequent linear layer, and using the characteristics of the RMSNorm layer to transfer the orthogonal matrix, we design an inter-block rotation scheme shown on right of Figure \ref{fig_offline rotate designs} to improve the robustness and performance of the model in quantization.
+
+% Through the application of these rotation matrices, the Mamba architecture can effectively maintain the stability of the values in the quantization process, and at the same time reduce the possible accuracy loss in low-bit quantization scenarios. This design not only enhances the performance of the model, but also provides a feasible path for further optimizing the quantization strategy under the Mamba architecture.

@@ -1,0 +1,46 @@
+\section{Introduction}
+\label{sec:intro}
+
+\begin{figure}[t]
+    \centering
+    \begin{subfigure}{1.\columnwidth}
+        \centering
+        \includegraphics[width=1\linewidth]{figs/activation_statistics.pdf}
+        \caption{activation statistics of linear layers}
+        \label{fig:fc2_sub3}
+    \end{subfigure}%
+    \hfill
+    \begin{subfigure}{.50\columnwidth}
+        \centering
+        \includegraphics[width=1\linewidth]{figs/vit_small_block_6_fc2_act.pdf}
+        \caption{activation distribution of \textit{mlp.fc2}}
+        \label{fig:fc2_sub1}
+    \end{subfigure}%
+    \hfill
+    \begin{subfigure}{.50\columnwidth}
+        \centering
+        \includegraphics[width=1\linewidth]{figs/vit_small_block_6_fc2_weight.pdf}
+        \caption{weight distribution of \textit{mlp.fc2}}
+        \label{fig:fc2_sub2}
+    \end{subfigure}
+    \caption{(a) shows the box plot of activations for each linear layer in \textit{vit-small.blocks.5 and 6} by using the 0.99 quantile, highlighting the varying ranges of post-GELU activations. (b) and (c) display that the activation range of \textit{fc2} is significantly reduced after MLP Reconstruction, while the weight range only exhibits slight changes.}
+    \label{fig:fc2_dist}
+\end{figure}
+
+The success of Transformer-based models in natural language processing (NLP) \cite{attention,bert} has inspired their application to various computer vision tasks, such as image classification \cite{vit, swin, crossvit}, object detection \cite{objdettrans, detr, dydetr, yewen} and instance segmentation \cite{segmenter, segsts, effiseg, octr, catdet}. Due to their sophisticated architectures for representation learning, substantial memory usage and computational overhead make it a great challenge to deploy these models on resource-constrained devices~\cite{whitepaper}.
+
+Model quantization has recently emerged as a promising solution to reduce the computational cost of deep learning models. This technique converts the weights or activations from float-point precision to low bit-width, while preserving the original model architectures. Most current quantization approaches are generally categorized into two groups: quantization-aware training (QAT) \cite{pact,stepsize} and post-training quantization (PTQ) \cite{quantsurvey2,quantsurvey}. QAT methods typically achieve superior accuracy compared to PTQ by performing end-to-end training on the full pretraining dataset. Nevertheless, they are often time-intensive and encounter substantial limitations when the original dataset is inaccessible. In contrast, PTQ methods are more applicable as they rely solely on a small unlabeled calibration dataset instead of requiring access to the full training set. PTQ methods can be further divided into two categories, \ie, the one that only involves calibration \cite{FQViT,PTQ4ViT,RepQViT,ptq4sam}, and the reconstruction-based one \cite{isvit,dopq,oasq,haocheng}, where the later generally achieves superior accuracy by introducing an efficient fine-tuning process. Despite their promising performance in quantizing CNNs~\cite{BRECQ,qdrop,pdquant}, the reconstruction-based methods suffer from the following two limitations when applied to ViTs.
+
+1) \emph{Inaccurate estimation of output importance.} Representative reconstruction-based PTQ methods employ the block-reconstruction framework \cite{BRECQ,qdrop}, which fine-tunes the AdaRound \cite{adaround} weights to ensure that the output of the quantized block closely matches the output of the original full-precision one. The mean squared error (MSE) between the quantized and original outputs is one of the most commonly used metrics to evaluate quantization quality. However, this approach is suboptimal, since it treats all output tokens and dimensions equally, overlooking the critical importance of the class token and the importance variations across channels in ViTs as shown in Sec. \ref{sec:visualize} of the \emph{supplementary material}. Some works leverage the Hessian matrix based on Fisher information to explore the distinct importance~\cite{BRECQ,PTQ4ViT,APQViT}, while fail to surpass the MSE loss due to the inaccurate approximation on the Hessian matrix. 
+
+2) \emph{Performance degradation in quantizing post-GELU activation.} As shown in \cref{fig:fc2_dist} (a), the quantization error in post-GELU activations stems from two primary factors. First, the activation distribution is highly imbalanced: negative activations are densely concentrated within a narrow interval \([-0.17,0]\), while positive activations follow sparse distributions. Second, the activation range varies significantly, reaching up to 40 in certain layers. Some works have attempted to deal with the imbalanced activation distribution by a twin-uniform quantizer that employs separate scaling factors for positive and negative activations \cite{PTQ4ViT}, or employ a hardware-friendly logarithmic quantizer with an arbitrary base \cite{adalog}. However, they necessitate specialized hardware support for the quantizer, limiting their practicality in real-world applications.
+
+To address the above issues, we propose a novel quantization approach dubbed APHQ-ViT for the post-training quantization of Vision Transformers. As illustrated in \cref{fig:overview}, to tackle the \emph{inaccurate estimation of output importance}, we thoroughly investigate the current approximation methods with Hessian loss, and propose an improved average perturbation Hessian (APH) loss for block reconstruction. We show that applying APH to explore the importance of output can stabilize the reconstruction process, and further promote precision. To deal with \emph{performance degradation in quantizing post-GELU activations}, we develop the MLP Reconstruction method (MR), by replacing the GELU activation function with ReLU. As shown in \cref{fig:fc2_dist}(b) and (c), MR not only reduces the activation range while maintaining the weight range, but also alleviates the imbalanced activation distributions, thus reducing the quantization error.
+
+The main contributions of our work lie in three-fold:
+
+1) We thoroughly analyze the limitations of existing Hessian guide quantization loss, and propose an improved Average Perturbation Hessian (APH) loss by mitigating the estimation deviations, which facilitates both the block-wise quantization reconstruction and MLP reconstruction.
+
+2) We develop a novel MLP Reconstruction (MR) method by replacing the GELU activation function in MLP with ReLU, which simultaneously alleviates imbalanced activation distribution and significantly reduces the activation range, making the model more amenable to quantization.
+
+3) We extensively conduct experiments on public datasets across various vision tasks in order to evaluate the performance of our method. Experimental results demonstrate that the proposed method, utilizing only linear quantizers, significantly outperforms the current state-of-the-art approaches with distinct Vision Transformer architectures, especially in the case of ultra-low bit quantization.

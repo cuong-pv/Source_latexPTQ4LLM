@@ -1,0 +1,34 @@
+\section{Related Works}
+
+
+\paragraph{Efficient Diffusion Models.}
+Diffusion models~\citep{ho2020denoising,song2020score} can generate high-quality images through an iterative denoising process. However, the excessive cost of a large number of time steps in the denoising process could limit the practical applications of diffusion models. Several works~\citep{lu2022fast,song2021denoising,zhao2023unipc} focus on designing fast sampling methods, while others utilize distillation~\citep{meng2023distillation,salimans2022progressive,huang2024knowledge} to reduce the sampling trajectory into fewer steps or even a single step. \magenta{Although these few-step diffusion models significantly reduce inference time, they still face challenges in computational cost and memory usage due to large complex noise estimation networks.} \blue{$\to$ you are working on time step grouping, if the single denoising step can already generate good/high quality images, what are the benefits of your approach?}  Model compression, especially model quantization, is an effective approach to reducing the computational cost and memory usage of these networks.
+
+
+
+\paragraph{\textbf{Post-training quantization.}}
+
+
+
+To uniformly quantize a tensor $w$ to $b$ bit-width, the support space is uniformly discretized into $2^b -1$ even intervals. Suppose that $Q_b$ is the quantization function with a bit-width of \(b\). The quantization function $Q_b$ is defined as follows:
+\begin{equation}
+    \hat{w} = Q_b(w;s) = s \times \operatorname{clip} \left( \left\lfloor \frac{w}{s} \right\rceil, n, p \right),
+\end{equation}
+where \(s\) represents the scaling factor, $\lfloor . \rceil$ denotes the rounding-to-nearest function, and \(\operatorname{clip}()\) represents the clipping function.
+For unsigned data (e.g., activations with ReLU or Sigmoid),
+$n=0$, $p=2^b-1$, and for signed data (e.g., weights), $n=-2^{b-1}$, $p=2^{b-1}-1$. 
+Post-training quantization (PTQ) has gained considerable attention recently due to its ability to quantize deep neural networks without needing access to the original training data or requiring model retraining. 
+In PTQ, rounding-to-nearest is the most common rounding function for minimizing the quantization error. However, the most recent state-of-the-art approaches \citep{AdaRound,BRECQ,liu2023pd,Wei2022QDropRD,Genie} have shown that a learnable rounding function can improve the performance of quantized models. 
+The quantization function $Q_b$ in those studies is defined as:
+\begin{equation}
+    \hat{w} = Q_b(w;s, v) = s \times \operatorname{clip} \left( \left\lfloor \frac{w}{s} \right\rfloor + h(v), n, p \right) \quad \text{s.t.: } h(v) \in [ 0, 1 ],
+\end{equation}
+where $h(v)$ is a learnable function that converges to either 0 or 1.
+
+\paragraph{Post-training Quantization on Diffusion Models.}
+Post-training quantization is an effective approach to quantize diffusion models. This requires constructing appropriate calibration data and a quantization method for diffusion models. However, the iterative denoising process of noise estimation networks poses several challenges for quantization on diffusion models compared to traditional quantization in conventional neural networks. 
+Existing PTQ methods for diffusion models mainly focus on obtaining calibration samples. To construct the calibration data, PTQ4DM~\citep{PTQ4DM} shows that generated samples in the denoising process are better than those from the forward process for PTQ on diffusion models. Specifically, they propose sampling denoising time steps from a distribution $\mathcal{N}(\mu, 0.5T)$ where $\mu \leq 0.5T$, and using images generated at these sampled time steps as calibration data. Q-Diffusion~\citep{Q-diffusion} improves upon this by selecting generated images at fixed step intervals across all denoising time steps and introducing shortcut-splitting quantization, achieving enhanced performance across a broader dataset range. In APQ-DM~\citep{APQ-DM}, the authors propose using the structural risk minimization principle to find optimal time steps for generating calibration data.  
+While the aforementioned approaches \sout{achieve} improve\sout{d} results, they still suffer from distribution mismatch issues at the calibration sample level because they could overlook the contribution of individual samples. 
+To address this, we propose learning to adjust the contribution of each generated sample from calibration data by leveraging a meta-learning approach, thereby enhancing the performance of quantized diffusion models. To the best of our knowledge, this is the first work to leverage meta-learning for learning the importance of individual calibration samples in post-training quantization on diffusion models.
+Recent works ~\citep{Q-diffusion, PTQ4DM,TDQ, APQ-DM, QuEST} have focused on addressing the significant variation in activation distributions across different time steps. In TFMQ-DM~\citep{TFMQ-DM}, the authors propose uniformly grouping activations across time steps and quantizing each group with different parameters. In APQ-DM~\citep{APQ-DM}, the authors propose using a differentiable search to assign individual activations to predefined groups. TDQ~\citep{TDQ} introduces a shared multilayer perceptron (MLP) module that takes temporal information as input to estimate activation scale parameters for each time step.  
+However, no existing works consider instance-wise grouping of time steps. In our work, we propose a novel approach to dynamically assign time steps to different groups for each image instance.

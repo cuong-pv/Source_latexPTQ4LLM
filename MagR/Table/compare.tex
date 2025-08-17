@@ -1,0 +1,27 @@
+\begin{table}[ht]
+    % \setstretch{0.7}
+    \setlength{\tabcolsep}{7pt}
+    \small
+    \centering
+    \caption{\bf A comparison of perplexity (PPL) for the original pre-trained and the MagR-processed LLaMA2 models.}
+    \label{tab:compare_aftermagr}
+    \renewcommand{\arraystretch}{1.}
+    \begin{tabular}{l|l|cc}
+        \hline
+        Model & Method & Wikitext2 (PPL$\downarrow$) & C4 (PPL$\downarrow$)  \\
+        \hline
+        \multirow{2}{*}{\shortstack{LLaMA2-7B}} & Original & 5.47 & 6.97 \\
+
+         & MagR & 5.52 & 7.04 \\
+        \hline
+        % \addlinespace
+        \multirow{2}{*}{\shortstack{LLaMA2-13B}} & Original & 4.88 & 6.46 \\ 
+         & MagR & 4.92 & 6.52 \\ 
+        \hline
+        \multirow{2}{*}{\shortstack{LLaMA2-70B}} & Original & 3.31 & 5.52\\
+        & MagR & 3.35 & 5.56 \\
+        \hline
+    \end{tabular}
+     %\vspace{.5em}
+   \vspace{-1.5em}
+\end{table}

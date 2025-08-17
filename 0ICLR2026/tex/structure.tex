@@ -1,0 +1,42 @@
+\section{Structure of paper}
+Introduction:
+\begin{itemize}
+    \item Brief introduction to Diffusion Models (DMs)
+    \item Challenges in deploying DMs in resource-constrained environments
+    \item Post-Training Quantization (PTQ) as a solution
+    \item Unique challenges of PTQ for DMs: $\to$ \blue{Link to grouping}
+    \item Existing methods and their limitations. \blue{Why need to instance-wise grouping. No previous works consider instance-wise grouping.}
+    %\item Need to intro why we need grouping (to reduce the change of quantization activation across time steps). Why do not we learn each quantizer activation for each time step? To prevent overfitting on the small calibration set. If we sample more generated data, we need more time to quantize the activation quantizer for each time step (e.g., 1000 x times).  
+    \item \blue{Why need to weight calibration samples}
+
+    \item Our proposed approach:
+        \begin{itemize}
+            \item Instance-aware Grouping for Activation Quantization across time steps
+            \item Meta-learning for Weight Quantization
+        \end{itemize}
+    \item Summary of contributions and experimental results
+\end{itemize}
+
+Related works:
+\begin{itemize}
+    \item DMs and Efficient Diffusion Models
+    \item DMs inference
+    \item PTQ on DMs
+\end{itemize}
+
+
+Propose methods:
+\begin{itemize}
+    \item Instance-aware Grouping for Activation Quantization across time steps
+    \item Meta-learning for Weight Quantization
+    \item Jointly optimize instance-aware grouping and meta-learning for weight quantization
+\end{itemize}
+
+
+Experiments
+\begin{itemize}
+    \item CIFAR10  
+    \item LSUNBED 
+    \item ImageNet
+    \item CelebA-HQ (optional)
+\end{itemize}

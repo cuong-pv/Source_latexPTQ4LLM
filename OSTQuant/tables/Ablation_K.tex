@@ -1,0 +1,20 @@
+\begin{table}[htbp]
+    \centering
+    \vspace{-2mm}
+        \caption{Ablation study of k values on Zero-Shot$^9$ score and Wiki PPL for W3-only and W4A4KV4 configurations of LLaMA-2 7B.}
+    \vspace{-2mm}
+    \resizebox{\textwidth}{!}{
+    \begin{tabular}{lcccccccc}
+        \toprule
+        \textbf{Setting} & \textbf{Metric} & $k$=5 & $k$=50 & $k$=100 & $k$=500 & $k$=1000 & $k$=5000 & $k$=10000 \\
+        \midrule
+        \multirow{2}{*}{W3 Only}  & Zero-Shot$^9$ Score & 61.87   & 61.88   & 61.75   & 62.18   & \textbf{62.30}    & 61.25   & 61.21   \\
+                 & Wiki PPL         & 6.06    & 6.116   & 6.13   & 6.07   & \textbf{6.06}   & 6.06   & 6.12   \\
+                 \hline
+            \multirow{2}{*}{W4A4KV4} & Zero-Shot$^9$ Score & 62.4    & 62.13   & 62.38   & 62.34   & \textbf{63.18}   & 62.44   & 62.11   \\
+                 & Wiki PPL         & 5.99   & 5.96   & 5.95   & 5.96   & 5.96   & \textbf{5.93}  & 5.94   \\
+        \bottomrule
+    \end{tabular}}
+    \label{tab:ablation_k_values}
+    \vspace{-3mm}
+\end{table}

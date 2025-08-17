@@ -1,0 +1,35 @@
+\section{Related Work}
+
+\textbf{LLM Quantization.} In Appendix~\ref{appendix:related}, we offer an overview and related works of Transformer quantization, with an emphasis on Post-Training Quantization (PTQ), which is the primary focus of our work.
+With the increasing popularity of LLMs, \textit{weight-only quantization} has surfaced as a promising approach to reduce memory consumption and enhance inference efficiency. GPTQ~\cite{frantar2022gptq} has been a pioneering work, and  AWQ~\cite{lin2023awq} and SpQR~\cite{dettmers2023spqr} have also suggested the weight-only quantization schemes concurrent to our work.
+Our work, however, is different in two key aspects.
+First, our work employs non-uniform quantization, as opposed to uniform quantization of the aforementioned works.
+In particular, our sensitivity-based non-uniform quantization
+not only better represents non-uniform distributions of weights, but it also strategically reduces the impact on more sensitive values, thereby enabling more aggressive quantization without performance degradation.
+Second, while previous works quantize weights in a way that layer-wise output activations remain unaffected, our approach targets preserving the model's final output. 
+This strategy of minimizing the final loss, as shown in Appendix~\ref{subsec:ablation-obd}, leads to better quantization performance since it is a direct measure of the end-to-end
+performance degradation after quantization.
+
+\textbf{Non-uniform Quantization.} 
+For low-bit LLM quantization, \cite{dettmers2024qlora} has recently introduced the NF datatype, highlighting the importance of non-uniform quantization.
+ However, our approach differs by offering a more dynamic non-uniform representation that accounts for both weight distributions and sensitivity of values, as opposed to the static, hard-coded NF datatype that assumes the normal distribution of the weights.
+While previous studies~\cite{han2015deep,xu2018deep} have used k-means clustering in quantization, our work pioneers its application in LLM quantization. Furthermore, we introduce the novel sensitivity-based weighted k-means clustering strategy, enabling lossless sub-4-bit quantization by significantly reducing performance degradation, in contrast to the sensitivity-agnostic counterpart (Fig.~\ref{fig:thumbnail}).
+ 
+
+\textbf{Outlier-Aware Quantization.} 
+Among the various challenges in low-bit Transformer quantization, one key issue is the presence of outliers~\cite{kovaleva2021bert}, which can unnecessarily increase the quantization range.
+To address this issue, outlier-aware quantization methods have been investigated~\cite{bondarenko2021understanding, dettmersgpt3, wei2022outlier, wei2023outlier, xiao2023smooth}.
+Notably, \cite{dettmersgpt3} keeps outlier activations in floating-point, while \cite{wei2022outlier} transfers outlier factors to later layers without affecting functionality.
+These focus on activations, which is not a concern in our work where all activations are in floating-point. Our Dense-and-Sparse quantization instead tackles \textit{weight} outliers for low-bit LLM quantization.
+
+Concurrently to our work, SpQR~\cite{dettmers2023spqr} also explores outlier extraction in the context of weight quantization.
+While SpQR has shown a promising result on outlier extraction, \OURS, leveraging sensitivity-based non-uniform quantization, achieves precise quantization with significantly lower (e.g., 0.05\%) or even zero sparsity levels. This is critical for both reducing model size and improving inference speed, as higher sparsity often degrades latency.
+Furthermore, \OURS uses outlier extraction as a direct solution to prevent outliers from negatively impacting quantization performance, bypassing the need for using the grouping strategy as an indirect solution. 
+ This contrasts with SpQR, which relies on fine-grained grouping that leads to increased model size and a more complex quantization process such as the bi-level quantization scheme.
+
+
+
+\textbf{Dense-and-Sparse Decomposition.} 
+Matrix decomposition into dense and sparse components has been explored in attention map decomposition~\cite{chen2021scatterbrain,dass2023vitality}, leveraging the fact that attention patterns often present low-rank characteristics with a few outliers. 
+To the best of our knowledge, however, our research is the first to apply the dense-and-sparse decomposition strategy to weight matrices to improve quantization performance. 
+Additionally, we uniquely incorporate both outlier and sensitive values within the sparse matrix, which yields considerable improvement in post-quantization performance.

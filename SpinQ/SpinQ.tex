@@ -1,0 +1,124 @@
+
+\documentclass{article}
+\usepackage{iclr2025_conference,times}
+
+
+\usepackage[table]{xcolor}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{graphicx}
+\usepackage{framed}
+\usepackage[thinc]{esdiff}
+
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{wrapfig}
+\usepackage{multirow}
+\usepackage{amsfonts}
+\usepackage{bm}
+\usepackage{verbatim}
+\usepackage{longtable}
+\usepackage{arydshln}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{mathtools, nccmath}
+\usepackage{pifont}
+
+
+\usepackage{mathtools}
+\usepackage{amsthm}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{lscape}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[capitalize,noabbrev]{cleveref}
+
+\usepackage[textsize=tiny]{todonotes}
+
+\definecolor{mygreen}{HTML}{009901}
+\definecolor{myred}{HTML}{A52A2A}
+
+\renewcommand{\l}{\left}
+\renewcommand{\r}{\right}
+\renewcommand{\v}[1]{\ensuremath{\mathbf{#1}}}
+\newcommand{\bs}[1]{\ensuremath{\boldsymbol{#1}}}
+\newcommand{\m}[1]{\ensuremath{\bm{#1}}}
+\newcommand{\N}{\ensuremath{\mathbb{N}}}
+\newcommand{\Z}{\ensuremath{\mathbb{Z}}}
+\newcommand{\Q}{\ensuremath{\mathbb{Q}}}
+\newcommand{\R}{\ensuremath{\mathbb{R}}}
+\newcommand{\C}{\ensuremath{\mathbb{C}}}
+\newcommand{\round}[1]{\ensuremath{\left\lfloor{#1}\right\rceil}}
+\newcommand{\wh}[1]{\widehat{#1}}
+\newcommand{\wt}[1]{\widetilde{#1}}
+\newcommand{\p}[1]{\left(#1\right)}
+\renewcommand{\b}[1]{\left\lbrack#1\right\rbrack}
+\newcommand{\B}[1]{\left\lbrace#1\right\rbrace}
+\renewcommand{\u}{\textbf}
+\newcommand{\mb}{\mathbf}
+\newcommand{\cmark}{\ding{51}}
+\newcommand{\xmark}{\ding{55}}
+
+\newcommand{\pd}{\partial}
+\DeclareDocumentCommand{\pdd}{ O{} O{} m }{\frac{\pd^{#2}\!#1}{\pd#3^{#2}}}
+
+\DeclarePairedDelimiter{\nint}\lfloor\rceil
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argsort}{arg\,sort}
+\DeclareMathOperator{\clip}{clip}
+\DeclareMathOperator{\const}{const}
+\DeclareMathOperator{\e}{e}
+\DeclareMathOperator{\sigm}{sigm}
+\DeclareMathOperator{\sigmoid}{sigmoid}
+\DeclareMathOperator{\ReLU}{ReLU}
+\DeclareMathOperator{\softplus}{softplus}
+\DeclareMathOperator{\softmax}{softmax}
+\DeclareMathOperator{\logsumexp}{logsumexp}
+\DeclareMathOperator{\attention}{Attention}
+
+\newcommand{\ours}{\texttt{SpinQuant}}
+\newcommand{\ourse}{\texttt{SpinQuant$_{no\ \!had}$}}
+\newcommand{\oursh}{\texttt{SpinQuant$_{had}$}}
+\newcommand{\rotm}{\ensuremath{R}}
+\newcommand{\hadm}{\ensuremath{H}}
+\newcommand*\samethanks[1][\value{footnote}]{\footnotemark[#1]}
+\definecolor{mygreen}{HTML}{009901}
+\definecolor{myred}{HTML}{A52A2A}
+\iclrfinalcopy
+
+\title{$\ours$: LLM Quantization with Learned Rotations}
+\author{
+\vspace{0.1em}
+Zechun Liu\thanks{\hspace{.06in}Equal contribution. Correspondence to: Zechun Liu $<$zechunliu@meta.com$>$.}   \hspace{3mm}  Changsheng Zhao$^{*}$  \hspace{2mm} Igor Fedorov  \hspace{2mm} Bilge Soran \hspace{2mm} Dhruv Choudhary \\
+\vspace{0.4em}
+\textbf{Raghuraman Krishnamoorthi \hspace{2mm} Vikas Chandra  \hspace{2mm} Yuandong Tian \hspace{2mm} Tijmen Blankevoort} \\
+\hspace{0.1mm} Meta \\
+}
+\begin{document}
+
+
+\maketitle
+    \input{sections/00_abstract}
+    \input{sections/01_introduction}
+    \input{sections/02_method}
+    \input{sections/03_experiments}
+    \input{sections/04_related_work}
+    \input{sections/05_conclusion}
+    \input{sections/07_acknowledgement}
+    {\small
+    \bibliography{references}
+    \bibliographystyle{plainnat}
+    }
+
+\input{appendix}
+\end{document}

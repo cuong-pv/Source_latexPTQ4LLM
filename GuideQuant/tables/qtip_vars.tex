@@ -1,0 +1,110 @@
+\begin{table*}[t]
+\caption{Weight-only post-training quantization results on different QTIP variants (1MAD, 3INST, HYB), \textit{without fine-tuning} to the end-to-end loss. Wiki2 and C4 denotes perplexity on WikiText2 and C4, respectively, which are measured with the context size of 4096.}
+\vspace{0.5em}
+\centering
+\begin{adjustbox}{max width=1.7\columnwidth}
+\begin{tabular}{cl c cc cc cc}
+\toprule
+& & & \multicolumn{2}{c}{Llama-2-7B} & \multicolumn{2}{c}{Llama-2-13B} & \multicolumn{2}{c}{Llama-2-70B} \\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+Variant &
+Method & 
+Bits$\downarrow$ & 
+Wiki2$\downarrow$ & 
+C4$\downarrow$ & 
+Wiki2$\downarrow$ & 
+C4$\downarrow$ & 
+Wiki2$\downarrow$ & 
+C4$\downarrow$  \\
+\cmidrule(lr){1-2}\cmidrule(lr){3-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+% \cmidrule(lr){1-1}\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+& Original & 
+16 & 5.12 & 6.63 &  %& 
+ 4.57 & 6.05 &  %& 
+ 3.12 & 4.97 \\%&  \\
+\cmidrule(lr){1-2}\cmidrule(lr){3-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+1MAD & QTIP & 
+2.00 & 7.05 & 9.14 &  %& 
+ 5.59 & 7.46 &  %& 
+ 3.87 & 5.70 \\%&  \\
+& QTIP + GQuant (Ours) & 
+2.00 & \textbf{6.11} & \textbf{7.99} &  %& 
+ \textbf{5.33} & \textbf{7.05} &  %& 
+ \textbf{3.80} & \textbf{5.61} \\%&  \\
+ \cmidrule(lr){2-2}\cmidrule(lr){3-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+ & QTIP & 
+3.00 & 5.38 & 6.99 &  %& 
+ 4.74 & 6.28 &  %& 
+3.27  & 5.09 \\%&  \\
+& QTIP + GQuant (Ours) & 
+3.00 & \textbf{5.28} & \textbf{6.87} &  %& 
+ \textbf{4.71} & \textbf{6.22} &  %& 
+ \textbf{3.25} & \textbf{5.08} \\%&  \\ 
+ \cmidrule(lr){2-2}\cmidrule(lr){3-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+ & QTIP &
+4.00 & 5.17 & 6.71 &  %& 
+ 4.62 & 6.10 &  %& 
+ 3.16 & \textbf{5.00} \\%&  \\
+& QTIP + GQuant (Ours) & 
+4.00 & \textbf{5.16} & \textbf{6.68} &  %& 
+ \textbf{4.61} & \textbf{6.09} &  %& 
+ \textbf{3.15} & \textbf{5.00} \\%&  \\ 
+\cmidrule(lr){1-2}\cmidrule(lr){3-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+3INST & QTIP & 
+2.00 & 6.82 & 8.96 &  %& 
+ 5.52 & 7.39 &  %& 
+ 3.90 & 5.69 \\%&  \\
+& QTIP + GQuant (Ours) & 
+2.00 & \textbf{6.16} & \textbf{7.99} &  %& 
+ \textbf{5.33} & \textbf{7.04} &  %& 
+ \textbf{3.82} & \textbf{5.61} \\%&  \\
+  \cmidrule(lr){2-2}\cmidrule(lr){3-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+ & QTIP & 
+3.00 & 5.40 & 7.01 &  %& 
+ 4.74 & 6.28 &  %& 
+ 3.27 & 5.09 \\%&  \\
+& QTIP + GQuant (Ours) & 
+3.00 & \textbf{5.30} & \textbf{6.87} &  %& 
+ \textbf{4.70} & \textbf{6.22} &  %& 
+ \textbf{3.26} & \textbf{5.08} \\%&  \\ 
+ \cmidrule(lr){2-2}\cmidrule(lr){3-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+ & QTIP &
+4.00 & 5.17 & 6.71 & 
+ 4.62 & 6.10 &  %& 
+ 3.16 & \textbf{5.00} \\%&  \\
+& QTIP + GQuant (Ours) & 
+4.00 & \textbf{5.16} & \textbf{6.68} &  %& 
+ \textbf{4.61} & \textbf{6.09} &  %& 
+ \textbf{3.15} & \textbf{5.00} \\%&  \\ 
+\cmidrule(lr){1-2}\cmidrule(lr){3-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+HYB & QTIP & 
+2.00 & 6.84 & 9.03 &  %& 
+ 5.62 & 7.46 &  %& 
+ 3.93 & 5.74 \\%&  \\
+& QTIP + GQuant (Ours) & 
+2.00 & \textbf{6.19} & \textbf{8.06} &  %& 
+\textbf{5.36} & \textbf{7.10} &  %& 
+\textbf{3.84} & \textbf{5.64} \\%&  \\
+ \cmidrule(lr){2-2}\cmidrule(lr){3-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+ & QTIP & 
+3.00 & 5.39 & 7.03 &  %& 
+ 4.76 & 6.31 &  %& 
+3.28  & 5.10 \\%&  \\
+& QTIP + GQuant (Ours) & 
+3.00 & \textbf{5.32} & \textbf{6.89} &  %& 
+ \textbf{4.72} & \textbf{6.24} &  %& 
+ \textbf{3.27} & \textbf{5.09} \\%&  \\ 
+ \cmidrule(lr){2-2}\cmidrule(lr){3-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+ & QTIP &
+4.00 & 5.19 & 6.73 &  %& 
+ 4.63 & 6.12 &  %& 
+ 3.17 & 5.01 \\%&  \\
+& QTIP + GQuant (Ours) & 
+4.00 & \textbf{5.18} & \textbf{6.70} &  %& 
+ \textbf{4.61} & \textbf{6.10} &  %& 
+ \textbf{3.16} & \textbf{5.00} \\%&  \\ 
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\label{tab:qtip}
+\end{table*}

@@ -1,0 +1,27 @@
+\begin{figure}[t]
+    \subfigure[Original]{
+       \centering
+        \includegraphics[width=0.24\textwidth]{figs/Fig1_a.png}
+    \label{Fig1 a}
+    }\subfigure[Smooth Transform]{
+        \centering
+        \includegraphics[width=0.24\textwidth]{figs/Fig1_b.png}
+        \label{Fig1 b}
+    }\subfigure[Rotation Transform]{
+        \centering
+        \includegraphics[width=0.24\textwidth]{figs/Fig1_c.png}
+        \label{Fig1 c}
+    }\subfigure[Ours]{
+        \centering
+            \includegraphics[width=0.24\textwidth]{figs/Fig1_d.png}
+        }
+        \label{Fig1 d}
+    % \hspace{+15pt}
+       \vspace{-1mm}
+        \caption{
+        Transformation of a batch of two-dimensional data $X \sim \mathcal{N}(\bm{\mu}, \bm{\Sigma})$  using different methods. Eigenvalues  $\lambda_1$  and  $\lambda_2$  represent the spread of the distribution along principal axes after eigenvalue decomposition of  $\Sigma$ . (a) shows the original distribution, while (b), (c), and (d) illustrate the effects of the Smooth-based, Rotate-base, and ours OST-based methods, respectively, on QSUR.
+        The ellipse represents the space occupied by the data, and the square indicates the quantization space required to quantize this distribution, determined by the maximum and minimum values of it. The gray dots within the square denote the specific quantization points within the quantization space. The higher the number of quantization points within the ellipse, the greater the quantization space utilization rate of the distribution. 
+        }     
+        \label{Fig abcd}
+        \vspace{-7mm}
+\end{figure}

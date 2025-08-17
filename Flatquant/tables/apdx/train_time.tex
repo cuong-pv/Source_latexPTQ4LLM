@@ -1,0 +1,17 @@
+\begin{table}[htbp]
+\centering
+\resizebox{0.75\textwidth}{!}{
+\begin{tabular}{c|ccccc}
+\toprule
+LLaMA & 2-7B &  2-13B & 2-70B & 3-8B & 3-70B   \\
+\midrule
+weight-activation & 1.15 hours   &  1.55 hours  &   6.15 hours  &   0.90 hours   &   5.94 hours  \\
+weight-only & 0.67 hours & 1.01 hours  & 5.00 hours & 0.70 hours &  4.89 hours \\
+\bottomrule
+
+\end{tabular}
+}
+\caption{Calibration time for LLaMA models. The reported times correspond to training on 128 segments of 2048 tokens over 15 epochs with a batch size of 4, using a single GPU.}
+\label{tab:calibration_time}
+\end{table}
+

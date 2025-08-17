@@ -1,0 +1,65 @@
+\begin{table}[th]
+    % \setstretch{0.7}
+    \setlength{\tabcolsep}{7pt}
+    \small
+    \centering
+    \caption{\textbf{Multi-task results of quantized LLaMA2 models.} This table reports the accuracy of 4 zero-shot tasks. Perplexity results can be found in the Appendix.}
+    \label{tab:llama2_zeroshot}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{l|c|l|ccccccc}
+        \hline
+          \multicolumn{1}{l}{\textbf{LLaMA2 / Acc}$\uparrow$} & WBits & Method  & ARC-C & ARC-E & PIQA & Winogrande & \textbf{Avg.} \\  
+          \hline
+        \multirow{8}{*}{LLaMA2-7B} &
+        \texttt{FP16} & - & 40.0 & 69.3 & 78.5 & 67.3 & 63.8  \\
+        \cline{2-8}
+        & 4 & OmniQuant & 37.9 & 67.8 & 77.1 & \bf 67.0 & 62.5 \\
+        & 4 & MagR+OPTQ & \bf 39.3 & \bf 68.4 & \bf 78 & 66.5 & \bf 63.1\\
+        \cline{2-8}
+        & 3 & OmniQuant & \bf 35.3 & \bf 62.6 & 73.6 & \bf 63.6 & \bf 58.8\\
+        & 3 & MagR+OPTQ & 34.6 & 62 & \bf 74.7 & 63 & 58.6 \\
+        \cline{2-8}
+        & 2 & OmniQuant & 21.6 & 35.2 & 57.5 & \bf 51.5 & 41.5\\
+        & 2 & QuIP & 19.4 & 26.0 & 54.6 & 51.8 & 37.5\\
+        & 2 & MagR+OPTQ$^\dagger$ & \bf 22.0 & \bf 36.7 & \bf 59.8 & 51.1 & \bf 42.4\\
+        \hline
+        \multirow{10}{*}{LLaMA2-13B} &
+        \texttt{FP16} & - & 45.6 & 73.3 & 79.1 & 69.6 & 66.9 \\
+        \cline{2-8}
+        & 4 & OmniQuant & 43.1 & 70.2 & 78.4 & 67.8 & 64.9\\
+        & 4 & QuIP & \bf 44.9 & \bf 73.3 & \bf 79 & \bf 69.7 & \bf 66.7\\
+        & 4 & MagR+OPTQ &  44.2 &  72.0 & 78.0 & 68.6 & 65.7\\
+        \cline{2-8}
+        & 3 & OmniQuant & 42.0 & 69.0 & 77.7 & 65.9 & 63.7 \\
+        & 3 & QuIP & 41.5 & \bf 70.4 & 76.9 & \bf 69.9 & \bf 64.7\\
+        & 3 & MagR+OPTQ & \bf 42.2 & 69.0 & \bf 77.7 & 66.5 & 63.9\\
+        \cline{2-8}
+        & 2 & OmniQuant & 23.0 & 44.4 & \bf 62.6 & 52.6 & 45.7\\
+        & 2 & QuIP & \bf 23.5 & \bf 45.2 & 62.0 & \bf 52.8 & \bf 45.9\\
+        & 2 & MagR+OPTQ$^\dagger$ & 23.2 & 44.3& 62.4 & 52.1& 45.5\\
+        \hline
+        \multirow{10}{*}{LLaMA2-70B} &
+        \texttt{FP16} & - & 51.1 & 77.7 & 81.1 & 77.0 & 71.7  \\
+        \cline{2-8}
+        & 4 & OmniQuant & 49.8 & \bf 77.9 & 80.7 & 75.8 & 71.1\\
+        & 4 & QuIP & 47.0 & 74.3 & 80.3 & 76.0 & 69.4\\
+        & 4 & MagR+OPTQ & \bf 50.1 & 77.5 & \bf 80.8 & \bf 76.0 & \bf 71.1\\
+        \cline{2-8}
+        & 3 & OmniQuant & 47.6 & 75.7 & 79.7 & 73.5 & 69.1 \\
+        & 3 & QuIP & 46.3 & 73.2 & \bf 80.0 & 74.6 & 68.5\\
+        & 3 & MagR+OPTQ &\bf 47.7 & \bf 76.6 & 79.4 & \bf 75.4 & \bf 69.8 \\
+        \cline{2-8}
+        & 2 & OmniQuant & 28.7 & 55.4 & 68.8 & 53.2 & 51.5 \\
+        & 2 & QuIP &  34.0 & \bf 62.2 & \bf 74.8 & \bf 67.5 & \bf 59.6 \\
+        & 2 & MagR+OPTQ$^\dagger$ &  %33 
+        \bf 35.9 &  %59.3 
+        61.3 &  %73.1 
+        74.7 &  %60.5 
+        64.8 &  %56.5 
+        59.2\\
+        \hline
+    \end{tabular}
+    \vspace{.5em}
+    
+    %\vspace{-1em}
+\end{table}

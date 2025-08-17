@@ -1,0 +1,48 @@
+% Please add the following required packages to your document preamble:
+% \usepackage{booktabs}
+% \usepackage[table,xcdraw]{xcolor}
+% Beamer presentation requires \usepackage{colortbl} instead of \usepackage[table,xcdraw]{xcolor}
+\begin{table}[ht]
+\centering
+\caption{Wikitext2 and C4 perplexity ($\downarrow$), context length 4096.}
+\label{tab:ppl4096}
+\small\sc
+\tabcolsep=0.07cm
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}lccccccccc@{}}
+                                                    & \multicolumn{1}{l}{} & 2-7           & \multicolumn{1}{l}{}                                       & \multicolumn{1}{l}{} & 2-13          & \multicolumn{1}{l}{}                                       & \multicolumn{1}{l}{} & 2-70          & \multicolumn{1}{l}{} \\ \midrule
+\multicolumn{1}{c|}{Method}                         & Bits                 & W2            & \multicolumn{1}{c|}{C4}                                    & Bits                 & W2            & \multicolumn{1}{c|}{C4}                                    & Bits                 & W2            & C4                   \\ \midrule
+\multicolumn{1}{l|}{FP16}                           & 16                   & 5.12          & \multicolumn{1}{c|}{6.63}                                  & 16                   & 4.57          & \multicolumn{1}{c|}{6.05}                                  & 16                   & 3.12          & 4.97                 \\
+\rowcolor[HTML]{D9D9D9} 
+\multicolumn{1}{l|}{\cellcolor[HTML]{D9D9D9}QuIP\#} & 4                    & \textbf{5.19} & \multicolumn{1}{c|}{\cellcolor[HTML]{D9D9D9}6.75}          & 4                    & 4.63          & \multicolumn{1}{c|}{\cellcolor[HTML]{D9D9D9}6.13}          & 4                    & 3.18          & 5.02                 \\
+\rowcolor[HTML]{D9D9D9} 
+\multicolumn{1}{l|}{\cellcolor[HTML]{D9D9D9}$\drsh$ no FT}  & 4                    & 5.22          & \multicolumn{1}{c|}{\cellcolor[HTML]{D9D9D9}6.79}          & 4                    & 4.65          & \multicolumn{1}{c|}{\cellcolor[HTML]{D9D9D9}6.15}          & 4                    & 3.18          & 5.02                 \\
+\rowcolor[HTML]{D9D9D9} 
+\multicolumn{1}{l|}{\cellcolor[HTML]{D9D9D9}\hspace{2pt} $\drsh$ no $E_8$} & 4                    & 5.29          & \multicolumn{1}{c|}{\cellcolor[HTML]{D9D9D9}6.86}          & 4                    & 4.68          & \multicolumn{1}{c|}{\cellcolor[HTML]{D9D9D9}6.20}          & 4                    & 3.22          & 5.05                 \\
+\rowcolor[HTML]{D9D9D9} 
+\multicolumn{1}{l|}{\cellcolor[HTML]{D9D9D9}QuIP}   & 4                    & -             & \multicolumn{1}{c|}{\cellcolor[HTML]{D9D9D9}-}             & 4                    & 4.76          & \multicolumn{1}{c|}{\cellcolor[HTML]{D9D9D9}6.29}          & 4                    & 3.58          & 5.38                 \\
+\rowcolor[HTML]{D9D9D9} 
+\multicolumn{1}{l|}{\cellcolor[HTML]{D9D9D9}AQLM}   & 4.04                 & 5.21          & \multicolumn{1}{c|}{\cellcolor[HTML]{D9D9D9}6.74}          & 3.94                 & 4.64          & \multicolumn{1}{c|}{\cellcolor[HTML]{D9D9D9}6.14}          & 4.07                 & 3.17          & 5.01                 \\
+\rowcolor[HTML]{FFFFFF} 
+\multicolumn{1}{l|}{\cellcolor[HTML]{FFFFFF}QuIP\#} & 3                    & \textbf{5.41} & \multicolumn{1}{c|}{\cellcolor[HTML]{FFFFFF}\textbf{7.04}} & 3                    & \textbf{4.78} & \multicolumn{1}{c|}{\cellcolor[HTML]{FFFFFF}\textbf{6.35}} & 3                    & \textbf{3.35} & \textbf{5.15}        \\
+\rowcolor[HTML]{FFFFFF} 
+\multicolumn{1}{l|}{\cellcolor[HTML]{FFFFFF}$\drsh$ no FT}  & 3                    & 5.60          & \multicolumn{1}{c|}{\cellcolor[HTML]{FFFFFF}7.34}          & 3                    & 4.90          & \multicolumn{1}{c|}{\cellcolor[HTML]{FFFFFF}6.50}          & 3                    & 3.41          & 5.20                 \\
+\rowcolor[HTML]{FFFFFF} 
+\multicolumn{1}{l|}{\cellcolor[HTML]{FFFFFF}\hspace{2pt} $\drsh$ no $E_8$} & 3                    & 5.77          & \multicolumn{1}{c|}{\cellcolor[HTML]{FFFFFF}7.61}          & 3                    & 4.99          & \multicolumn{1}{c|}{\cellcolor[HTML]{FFFFFF}6.65}          & 3                    & 3.48          & 5.28                 \\
+\rowcolor[HTML]{FFFFFF} 
+\multicolumn{1}{l|}{\cellcolor[HTML]{FFFFFF}QuIP}   & 3                    & -             & \multicolumn{1}{c|}{\cellcolor[HTML]{FFFFFF}-}             & 3                    & 5.12          & \multicolumn{1}{c|}{\cellcolor[HTML]{FFFFFF}6.79}          & 3                    & 3.87          & 5.67                 \\
+\rowcolor[HTML]{FFFFFF} 
+\multicolumn{1}{l|}{\cellcolor[HTML]{FFFFFF}AQLM}   & 3.04                 & 5.46          & \multicolumn{1}{c|}{\cellcolor[HTML]{FFFFFF}7.10}          & 3.03                 & 4.83          & \multicolumn{1}{c|}{\cellcolor[HTML]{FFFFFF}6.37}          & 3.01                 & 3.36          & 5.17                 \\
+\rowcolor[HTML]{D9D9D9} 
+\multicolumn{1}{l|}{\cellcolor[HTML]{D9D9D9}QuIP\#} & 2                    & \textbf{6.19} & \multicolumn{1}{c|}{\cellcolor[HTML]{D9D9D9}\textbf{8.16}} & 2                    & \textbf{5.35} & \multicolumn{1}{c|}{\cellcolor[HTML]{D9D9D9}\textbf{7.20}} & 2                    & \textbf{3.91} & \textbf{5.71}        \\
+\rowcolor[HTML]{D9D9D9} 
+\multicolumn{1}{l|}{\cellcolor[HTML]{D9D9D9}$\drsh$ no FT}  & 2                    & 8.22          & \multicolumn{1}{c|}{\cellcolor[HTML]{D9D9D9}11.0}          & 2                    & 6.06          & \multicolumn{1}{c|}{\cellcolor[HTML]{D9D9D9}8.07}          & 2                    & 4.16          & 6.01                 \\
+\rowcolor[HTML]{D9D9D9} 
+\multicolumn{1}{l|}{\cellcolor[HTML]{D9D9D9}\hspace{2pt} $\drsh$ no $E_8$} & 2                    & 11.2          & \multicolumn{1}{c|}{\cellcolor[HTML]{D9D9D9}14.5}          & 2                    & 7.04          & \multicolumn{1}{c|}{\cellcolor[HTML]{D9D9D9}9.37}          & 2                    & 4.58          & 6.51                 \\
+\rowcolor[HTML]{D9D9D9} 
+\multicolumn{1}{l|}{\cellcolor[HTML]{D9D9D9}QuIP}   & 2                    & -             & \multicolumn{1}{c|}{\cellcolor[HTML]{D9D9D9}-}             & 2                    & 13.5          & \multicolumn{1}{c|}{\cellcolor[HTML]{D9D9D9}16.2}          & 2                    & 5.90          & 8.17                 \\
+\rowcolor[HTML]{D9D9D9} 
+\multicolumn{1}{l|}{\cellcolor[HTML]{D9D9D9}AQLM}   & 2.02                 & 6.93          & \multicolumn{1}{c|}{\cellcolor[HTML]{D9D9D9}8.84}          & 1.97                 & 5.70          & \multicolumn{1}{c|}{\cellcolor[HTML]{D9D9D9}7.59}          & 2.07                 & 3.94          & 5.72                 \\ \bottomrule
+\end{tabular}
+
+\end{table}

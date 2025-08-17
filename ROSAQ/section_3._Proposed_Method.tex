@@ -1,0 +1,116 @@
+\begin{figure}[t!]
+\centering
+\includegraphics[width=7cm]{figures_overview.png}
+\caption{An overview diagram of ROSAQ that quantizes the weights of a linear layer ${\mathbf{X}} {\mathbf{W}}$, using rotational invariance as described by Eq. (\ref{eq_rotational_invarience_linear_layer}), where ${\mathbf{X}}$ is the calibration data matrix. ROSAQ first applies the PCA-based projection, taking ${\mathbf{Q}}$ as ${\mathbf{R}}$, with eigenvectors obtained from Eq. (\ref{eq_PCA_calibration_set}). The salient channels denoted as ${\mathbf{W}}_S$, corresponding to the $K$ largest eigenvalues, are represented in FP16, while the remaining non-salient channels ${\mathbf{W}}_N$ are represented in low precision, such as INT3/INT4.
+}
+\label{fig:overview}
+\end{figure}
+
+\section{Method: ROSAQ}
+Figure \ref{fig:overview} presents the overall diagram of ROSAQ. Suppose that a calibration set consists of $N$ data samples, formally presented as ${\mathbf{X}}=\left[ {\mathbf{x}}_1, \cdots, {\mathbf{x}}_N \right]^T \in {\mathbb{R}}^{N \times d}$, where ${\mathbf{x}}_i \in {\mathbb{R}}^{d}$ is $i$-th data representation. ROSAQ uses the rotational invariance for all linear layers formed with ${\mathbf{X}}{\mathbf{W}}$ in transformer, where ${\mathbf{W}} \in {\mathbb{R}}^{d \times d’} $ is a weight matrix of parameters, formulated as follows:
+\begin{eqnarray}
+{\mathbf{X}}{\mathbf{W}} = \left( {\mathbf{X}}{\mathbf{R}}\right) \left( {\mathbf{R}}^T{\mathbf{W}} \right) 
+\label{eq_rotational_invarience_linear_layer}
+\end{eqnarray}
+where ${\mathbf{R}} \in {\mathbb{R}}^{d \times d}$ is a \textit{rotation} matrix, which consists of orthonormal vectors. 
+
+After applying the weight quantization, Eq. (\ref{eq_rotational_invarience_linear_layer}) is approximated by:
+\begin{eqnarray}
+{\mathbf{X}}{\mathbf{W}} \approx \left( {\mathbf{X}}{\mathbf{R}}\right) Q\left( {\mathbf{R}}^T{\mathbf{W}} \right) 
+\label{eq_weight_quantization_linear_layer}
+\end{eqnarray}
+where $Q$ is a quantization function, which adopts \textit{per-group} quantization with a group size of 128 channels.
+%thus $d$=128 often indicates the group size for abuse of notation, when applying the quantization. 
+
+
+Similar to AWQ \cite{awq}, ROSAQ also takes into account the assumption that weights are not equally salient. Different from AWQ which applies the quantization to all channels, but in a scale-sensitive manner, ROSAQ deploys the mixed-precision which keeps high-precision for salient channels while using low-precision non-salient channels, in order to minimize the quantization error particularly for salient channels. To formally present the mixed-precision, suppose the column vectors of ${\mathbf{R}}$ are sorted by their saliency degrees, and they are then divided into two groups – salient and non-salient groups of channels, ${\mathbf{R}}=\left[ {\mathbf{R}}_S, {\mathbf{R}}_N \right]$, where ${\mathbf{R}}_S \in {\mathbb{R}}^{K}$ is the orthonormal vectors for salient channels, and ${\mathbf{R}}_N \in {\mathbb{R}}^{d -K}$ is one for non-salient channels.
+Under the mixed-precision, Eq. \ref{eq_weight_quantization_linear_layer} is approximated by:
+\begin{eqnarray}
+{\mathbf{X}}{\mathbf{W}} \approx  \left( {\mathbf{X}}{\mathbf{R}}\right) \left[ \begin{array}{c}\left({\mathbf{R}}_S^T{\mathbf{W}}_S \right) \\
+Q\left( {\mathbf{R}}_N^T{\mathbf{W}}_N \right)
+\end{array}
+\right] 
+\label{eq_weight_quantization_mixed_precision_linear_layer}
+\end{eqnarray}
+where ${\mathbf{W}}_S \in {\mathbb{R}}^{K \times d'}$ is the sub-block of the weight matrix for salient channels, and  ${\mathbf{W}}_N \in {\mathbb{R}}^{(d-K) \times d'}$ is one for non-salient channels. 
+
+ROSAQ consists of three steps –- 1) PCA-based projection, 2) Salient channel identification, and 3) Saliency-aware quantization with mixed-precision, which will be presented in the next subsections with more details. 
+
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=7cm]{figures_magnitude.pdf}
+\caption{
+Magnitude of the input activation values to MHSA in LLaMA2-7B, before and after PCA-based rotation. Salient channels are more dominant in PCA-projected space than the original space. Detailed statistics are presented in Appendix \ref{Appendix:Distribution}.
+}
+\label{fig:activation_change}
+\end{figure}
+
+
+%\subsection{Salient Feature Sorting by PCA Rotation}\label{sec:PCA Rotation}
+\subsection{PCA-based projection for Computing ${\mathbf{R}}$}\label{sec:PCA-based}
+
+To obtain the rotation matrix $\mathbf{R}$ in Eq. \ref{eq_weight_quantization_mixed_precision_linear_layer}, we perform PCA on the calibration set ${\mathbf{X}}$ as follows:
+\begin{eqnarray}
+{\mathbf{X}}^T {\mathbf{X}} = {\mathbf{R}}{\mathbf{\Lambda}} {\mathbf{R}}^T
+\label{eq_PCA_calibration_set}
+\end{eqnarray}
+where ${\mathbf{R}} \in {\mathbb{R}}^{d \times d}$ is the eigenvectors of ${\mathbf{X}}^T {\mathbf{X}}$, and ${\mathbf{\Lambda}}$ is the corresponding eigenvalue matrix. Without loss of generality, we assume that the column vectors of ${\mathbf{R}}$ are sorted by their eigenvalues. 
+
+To check whether the PCA projection helps to identify salient channels, Fig \ref{fig:overview} presents the activation magnitudes across all channels in both the original and PCA-projected feature spaces. 
+It is  seen that the activation values for salient channels are more dominant, making them easier to distinguish compared to those in the original feature space.
+
+
+
+
+\begin{comment}
+    
+To address this, we propose to rotate the weights using a rotation matrices. To compute the rotation matrices $\mathbf{R}$, we run calibration set through the model and use the output of the weights to calculate the orthogonal matrices. If $\mathbf{X}_i$ is the output of the weight for the $i^{th}$ sequence in the calibration set, we compute
+\begin{equation}
+    \mathbf{C} = \sum_i \mathbf{X}_i^\top \mathbf{X}_i,
+\end{equation}
+and set $\mathbf{R}$ to be the total eigenvectors of $\mathbf{C}$, sorted by decreasing eigenvalues.
+\end{comment}
+
+\subsubsection{Head-wise PCA Projection in MHSA}\label{sec:Head-wise}
+In general, ROSAQ uses the layer-wise PCA projection, which is applied individually to the activation matrix ${\mathbf{X}}_l$ in a layer-specific manner, for each linear layer represented by ${\mathbf{X}}_l {\mathbf{W}}_l$, thereby resulting in its own rotation matrix ${\mathbf{R}}_l$ for each layer $l$. 
+
+To better capture the head-specific characteristics for quantization, ROSAQ deploys a head-wise PCA projection for MHSA, where a separate PCA is performed for each head-specific attentive representation. More specifically, suppose that ${\mathbf{H}}_h \in {\mathbb{R}}^{m \times d_h}$ is $h$-th head-specific attentive representation resulting from the activation matrix ${\mathbf{Z}}_{l-1}$ at the previous layer, as follows. 
+%%\footnote{With abuse of notation, we often use $\mathbf{X}}$ (or $\mathbf{X}}_l$  flexibly to refer to either the calibration data or sequence representation. }:
+\begin{eqnarray}
+{\mathbf{H}}_h = \mbox{Attention}\left( {\mathbf{Z}}_{l-1}{\mathbf{W}}_h^Q,  {\mathbf{Z}}_{l-1}{\mathbf{W}}_h^K, {\mathbf{Z}}_{l-1}{\mathbf{W}}_h^V    \right) 
+\label{eq_head_specific_self_attention}
+\end{eqnarray} 
+where ${\mathbf{W}}_h^Q, {\mathbf{W}}_h^K, {\mathbf{W}}_h^V \in {\mathbb{R}}^{d \times d_h}$ are the weight matrices at $h$-th head for query, key, and value parts, respectively. 
+
+Instead of applying a global PCA on the concatenated multi-head representation $\mbox{concat}\left( {\mathbf{H}}_1, \cdots, {\mathbf{H}}_H \right)$, we approximate MHSA by using the head-specific PCA projection as follows:
+\begin{eqnarray}
+\mbox{MHSA}\left({\mathbf{Z}}_{l-1} \right) \approx \sum_{h=1}^{H} \left( {\mathbf{H}}_h {\mathbf{R}}_h \right) Q\left( {\mathbf{R}}_h^T {\mathbf{W}}_{h}^O  \right)
+\label{eq_head_specific_PCA}
+\end{eqnarray} 
+where ${\mathbf{R}}_h$ is a head-specific PCA projection matrix, which consists of eigenvectors obtained by applying PCA on the head-specific calibration set ${\mathbf{X}}_{h} \in {\mathbb{R}}^{N \times d_h}$ for $h$-th head, and ${\mathbf{W}}_{h}^O \in {\mathbb{R}}^{d_h \times d}$ is the output projection matrix. In Appendix \ref{Appendix:Headwise rotation}, we present that the use of head-specific PCA leads to the decrease of perplexity, comparing to the global PCA, as in Table \ref{tab:head-wise}. 
+
+\subsection{Salient channel identification}
+\label{section_salient_channel_identification}
+To identify salient channels on the PCA-based projection space, we sort projected channels according to their eigenvalues, and select a group of channels corresponding to the larger eigenvalues as salient ones. In Appedix \ref{Appendix:Distribution}, Table \ref{tab:magnitude} shows that the top-ranked channels also tend to have the largest average magnitudes. 
+
+\subsection{Saliency-aware quantization with mixed-precision channel}
+After splitting weights into two groups -- ${\mathbf{W}}_S$ and ${\mathbf{W}}_N$ -- salient and non-salient channels, we retain FP16 precision for the salient group, while applying quantization under the INT3/INT4 to the non-salient group. Detailed settings can be found in Appendix \ref{Appendix:weightsplitting}.
+
+
+
+\begin{comment}
+In transformer-based models, particularly
+within the attention mechanism, $W_Q, W_K,$ and $W_V$ in the attention block have input features that correspond to the embedding dimension. So, it is straightforward to divide the input features into salient and non-salient parts for these matrices. However, the $W_O$ in the attention block has its input features consist of $num\_heads \times d\_head$, where $num\_heads$ and $d\_head$ denote the number of attention heads and dimension size of each head respectively. Given this structure, it is reasonable to hypothesize that \textit{salient features may be distributed across individual heads.}
+
+Based on this hypothesis, we propose a head-wise rotation strategy, where rotation matrices are applied separately to each head within the $W_V$ and $W_O$ as shown in Fig \ref{fig:overview}. This allows for the preservation of salient features on a per-head basis. We proivde an ablation study in Table \ref{tab:head-wise} if it has impact on model performance.
+\end{comment}
+
+
+
+
+\begin{comment}
+\subsection{Splitting Weights into FP16 and Low Precision}
+Following the weight rotation process outlined in Section \ref{sec:PCA-based}, we can now split weights into two distinct groups: salient features, and non-salient features. By maintaining the salient features in FP16 and quantizing the non-salient features into lower precision, we can reduce both memory footprint while preserving a high level of model accuracy. Detailed settings can be found in Appendix \ref{Appendix:weightsplitting}.
+\end{comment}
+

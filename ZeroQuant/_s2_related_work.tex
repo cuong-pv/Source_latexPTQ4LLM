@@ -1,0 +1,27 @@
+\section{Related Work}
+\label{sec:related_work}
+
+Model compression has been explored from different aspects~\cite{han2015learning, li2016pruning,mao2017exploring,lecun1990optimal,michel2019sixteen, fan2019reducing, gordon2020compressing, raganato2020fixed,dong2019hawq,yao2021mlpruning, mao2020ladabert,hinton2015distilling,sanh2019distilbert, sun2019patient,jiao2019tinybert, sun2020mobilebert, wang2020minilm, lan2019albert, dehghani2018universal,liu2021post,kim2021bert}. 
+Among those, quantization is one of the most promising directions as it directly reduces the memory footprint and compute intensity. 
+Here, we focus on quantization for NLP models and briefly discuss the related work.
+
+The majority of quantization works can be categorized into quantization-aware training (\qat).
+\cite{shen2020q,zafrir2019q8bert} are the first few works to quantize BERT models using integer numbers for both weight and activations. 
+Particularly, \cite{shen2020q} utilizes Hessian information to push the weight bit-precision to even INT2/INT4, and it also proposes group-wise quantization to quantize the weight matrix in a more fine-grained granularity compared to single matrix quantization.
+\cite{fan2020training} introduces quantization noise to alleviate the variations of \qat. 
+\cite{zhang2020ternarybert,bai2020binarybert} leverage very expensive knowledge distillation~\cite{hinton2015distilling} and data augmentation~\cite{jiao2019tinybert} to ternarize/binarize weights. 
+\cite{jin2021kdlsq} combines knowledge distillation~\cite{jiao2019tinybert} and learned step size quantization~\cite{esser2019learned} to quantize the weight to 2--8 bits. 
+Recently, \cite{tao2022compression} also uses knowledge distillation to compress GPT-2 models on task-specific problems to INT2. 
+All those works quantize models using the original training datasets.
+More importantly they need retraining or finetuning the full model to recover the accuracy, and such compute cost on extra-large models, like ~\cite{smith2022using,chowdhery2022palm}, can be hardly affordable for most research labs or practitioners. 
+
+One solution to overcome the compute cost challenge is post-training quantization (\ptq). However, \ptq often induces a significant drop in accuracy because the network can be sensitive to quantization errors.
+Along this line, one of the first works applied to Transformer-based~\cite{vaswani2017attention} models is~\cite{zadeh2020gobo}. 
+The authors introduce centroid-based quantization method, where outlier numbers use FP32 format and the rest numbers are quantized using non-uniform quantization. 
+As such, it is hard to get the real inference latency benefit on general compute accelerators, e.g., CPU and GPU, because the parallel processing units in these hardware do not support efficient computation of mixed data types. 
+More recently, \cite{bondarenko2021understanding} introduces high-precision activation quantization (FP16) for part of the model to overcome the high dynamic activation ranges. 
+However, to the best of our knowledge, 
+(1) How to apply \ptq on \gpt-style models while achieving high accuracy has not been studied in any of previous work yet; 
+(2) How to apply \ptq on billion (or even a dozen of billions) scale model is still under-explored; 
+(3) Efficient inference system backend is still missing, especially for fine-grained quantization schemes, making it hard to achieve low latency on commodity hardware. 
+\OURS resolves all those limitations by considering the system backend into the algorithm design and we verify its capability on both \bert and large-scale \gpt-style (up to 20 billion, i.e., \gptneox) models for various tasks.  

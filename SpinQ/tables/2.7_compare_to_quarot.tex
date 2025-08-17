@@ -1,0 +1,32 @@
+
+
+\begin{table}[btp]
+\renewcommand\arraystretch{0.6}
+\centering
+\caption{\small Comparison with QuaRot~\citep{ashkboos2024quarot}.} 
+\label{tab:quarot}
+\setlength{\tabcolsep}{1.5mm}
+\vspace{-2.5em}
+{\resizebox{0.75\textwidth}{!}{
+\begin{tabular}{c||cc:cc||cc:cc}
+& \multicolumn{4}{c||}{}  & \multicolumn{4}{c}{} \\
+& \multicolumn{4}{c||}{}  & \multicolumn{4}{c}{} \\
+& & & & & & \\
+\noalign{\vspace{0.2em}}\hline\noalign{\vspace{0.1em}}
+\hline\noalign{\vspace{0.2em}}
+ & \multicolumn{4}{c||}{\cellcolor{white}\textbf{LLaMA-3 8B} (FP: 69.6, 6.1)} & \multicolumn{4}{c}{\cellcolor{white}\textbf{LLaMA-3 70B} (FP: 74.5, 2.8)} \\
+\noalign{\vspace{0.2em}}
+ & \multicolumn{2}{c:}{4-4-16} & \multicolumn{2}{c||}{4-4-4} & \multicolumn{2}{c:}{4-4-16} & \multicolumn{2}{c}{4-4-4} \\
+\noalign{\vspace{0.2em}}\cline{2-9}\noalign{\vspace{0.1em}}
+ & 0-shot$^8$ & Wiki & 0-shot$^8$ & Wiki & 0-shot$^8$ & Wiki & 0-shot$^8$ & Wiki \\
+ & Avg.($\uparrow$) & ($\downarrow$) & Avg.($\uparrow$) & ($\downarrow$) & Avg.($\uparrow$) & ($\downarrow$) & Avg.($\uparrow$) & ($\downarrow$) \\
+\noalign{\vspace{0.2em}}\hline\noalign{\vspace{0.1em}}
+QuaRot+RTN     & 59.5 & 10.4 & 58.6 & 10.9 & 41.5 & 91.2 & 41.3 & 92.4 \\\noalign{\vspace{0.2em}}
+$\oursh{}$+RTN & \textbf{64.6} & \textbf{7.7} & \textbf{64.1} & \textbf{7.8} & \textbf{70.1} & \textbf{4.1} & \textbf{70.1} & \textbf{4.1} \\
+\noalign{\vspace{0.2em}}\hdashline\noalign{\vspace{0.2em}}
+QuaRot+GPTQ & 63.8 & 7.9 & 63.3 & 8.0 & 65.4 & 20.4 & 65.1 & 20.2 \\\noalign{\vspace{0.2em}}
+$\oursh{}$+GPTQ & \textbf{65.8} & \textbf{7.1} & \textbf{65.5} & \textbf{7.3} & \textbf{69.5} & \textbf{5.5} & \textbf{69.3} & \textbf{5.5} \\
+\noalign{\vspace{0.2em}}\hline\noalign{\vspace{0.1em}}
+\hline
+\end{tabular}}}
+\end{table}

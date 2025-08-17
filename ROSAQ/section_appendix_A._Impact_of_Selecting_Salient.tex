@@ -1,0 +1,29 @@
+\section{ROSAQ vs. AWQ: Rotational invariance vs. Scaling invariance for Selecting Salient Channels}\label{sec:awq_comparision}
+ROSAQ and AWQ uses different types of computational invariance of a linear layer -- the rotational and scaling invariance. In other words, while ROSAQ uses the rotational invariance based on Eq. (\ref{eq_rotational_invarience_linear_layer}), 
+AWQ \cite{awq} uses the scaling invariance, formulated as follows:
+\begin{eqnarray}
+{\mathbf{X}}{\mathbf{W}} \approx \left( {\mathbf{X}}{\mathbf{D}}^{-1}\right) Q\left( {\mathbf{D}}{\mathbf{W}} \right) 
+\label{scaling_invarience_linear_layer}
+\end{eqnarray}
+where ${\mathbf{D}} \in {\mathbb{R}}^{d \times d}$ is a positive \textit{diagonal} matrix, where AWQ uses the power of the average magnitudes of channels.
+
+
+
+\section{Impact of  Salient Channel Identification}\label{sec:appendix}
+\begin{table}[!hbt]
+\centering
+\begin{tabular}{ll}
+\hline
+\textbf{Selected}      & \textbf{PPL} $(\downarrow)$  \\ \hline\hline
+\textit{Top}         & \textbf{5.57} \\
+\textit{Bottom}          & 6.63          \\
+\textit{Random}        & 6.59          \\
+\textit{Top} \& \textit{Bottom} & 5.58          \\ \hline
+\end{tabular}
+\caption{Comparison of  variants of the salient channel identification in ROSAQ, in terms of perplexity (PPL) on WikiText-2, under Llama2-7B setting.}
+\label{tab:salient_control}
+\end{table}
+
+As in Section \ref{section_salient_channel_identification}, after performing PCA, ROSAQ selects the principal dimensions corresponding to the $K$ largest eigenvalues as salient features. To examine the effect of using the top-$K$ eigenvalues, Table \ref{tab:salient_control} compares different methods for identifying salient channels in the PCA-projected space, measured by perplexity (PPL) on WikiText2 under the LLaMA2-7B setting. \textit{Top} refers to ROSAQ’s method of selecting the largest eigenvalues, \textit{Bottom} represents a scheme that selects the least-principal dimensions corresponding to the $K$ smallest eigenvaluesl, \textit{Random} refers to a selection scheme of a random group of $K$-consecutive channels, and \textit{Top} \& \textit{Bottom} refers to a combined scheme that takes both channels selected by \textit{Top} and \textit{Bottom}.
+The results show that the \textit{Top} method yields the lowest PPL score, confirming that ROSAQ’s selection scheme, based on the largest eigenvalues, effectively identifies informative salient channels.
+

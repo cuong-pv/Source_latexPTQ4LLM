@@ -1,0 +1,35 @@
+\begin{figure}[thb]
+  \begin{minipage}[b]{0.47\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figs/3_1_DistributionBeforeAfterOSTQuant.png}
+    \caption{Activation distribution in the LLaMA-3-8B before and after applying OSTQuant shows significant differences. Prior to transformation, the distribution across different channels exhibits substantial variation and contains numerous outliers. After OSTQuant, the distributions become more uniform across channels.}
+    \label{Fig3}
+    \label{Fig act dist}
+  \end{minipage}%
+  \hspace{20pt}
+  \begin{minipage}[b]{0.47\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figs/3_2_QSUR_Score.png}
+    \caption{Zero-Shot$^9$ precision retention (under W4A4 quantization) and normalized QSUR are evaluated for LLaMA variants across different quantization methods. The normalized QSUR is derived as the $d$-th root of QSUR, where $d$ denotes the number of channels. QSUR exhibits a positive correlation with accuracy.}
+    \label{Fig4}
+    \label{Fig qsur score}
+  \end{minipage}
+  \vspace{-3mm}
+\end{figure}
+
+% \begin{figure}[h]
+%   \begin{minipage}[b]{0.48\linewidth}
+%     \centering
+%     \includegraphics[width=\linewidth]{figs/3_1_DistributionBeforeAfterOSTQuant.png}
+%         \caption{Activation distribution in the LLaMA-3 8B model before and after applying OSTQuant show significant differences. Prior to transformation, the distribution across different channels exhibit substantial variation and contain numerous outliers. After OSTQuant, the distributions become more uniform across channels.}
+%         \label{Fig3}
+%   \end{minipage}%
+%   \hspace{2pt}
+%   \begin{minipage}[b]{0.48\linewidth}\label{Fig4}
+%     \centering
+%     \includegraphics[width=\linewidth]{figs/3_2_QSUR_Score.png}
+%         \caption{Zero-shot precision retention(under W4A4 quantization) and normalized QSUR are evaluated for LLaMA variants across different quantization methods. The normalized QSUR is derived as the d-th root of QSUR, where d denotes the number of channels. QSUR exhibits a positive correlation with accuracy.}
+%         \label{Fig4}
+%   \end{minipage}
+%   \vspace{-3mm}
+% \end{figure}

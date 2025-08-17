@@ -1,0 +1,117 @@
+\begin{figure}[t]
+    \centering
+\begin{tikzpicture}
+
+\begin{groupplot}[
+        group style={columns=2, rows=1, horizontal sep=1.3cm, 
+        vertical sep=3.5cm},
+        grid style = {
+            dash pattern=on 3pt off 2pt,
+            % line cap = round,
+            % black,
+            line width = 0.4pt
+        }
+        ]
+
+\nextgroupplot[
+            width=0.47\textwidth,
+            height=5cm,
+            % Plot style
+            every axis plot/.append style={thick},
+            % Grid
+            xmajorgrids={true},
+            xminorgrids={true},
+            ymajorgrids={true},
+            yminorgrids={true},
+            % Title
+            title style={at={(0.5,1.3)},anchor=south},
+            title={},
+            % Tick
+            tick label style={font=\scriptsize},
+            tick pos=left,
+            xlabel near ticks,
+            ylabel near ticks,
+            minor y tick num=0,
+            % ytick style={draw=none},
+            % xtick style={draw=none},
+            % Tick and Range
+            xtick={2.0, 3.0, 4.0},
+            xticklabels={2.0, 3.0, 4.0},
+            % ytick={61.2, 62.5, 64, 65.5, 67, 68.5, 70, 71.5},
+            % yticklabels={52, , 64, , 67, , 70, },
+            ytick={5.0, 5.5, 6.0, 6.5, 7.0, 7.5},
+            yticklabels={5.0, 5.5, 6.0, 8, 24, 40},
+            xmin=1.9,
+            xmax=4.1,
+            ymin=4.9,
+            ymax=7.7,
+            % Label
+            xlabel={Bits $\downarrow$},
+            ylabel={WikiText2 Perplexity $\downarrow$},
+            xlabel shift=0.0cm,         
+            ylabel shift=0.0cm,
+            xlabel style={align=center},
+            label style={font=\scriptsize},
+            % Legend
+            legend to name=grouplegend1,
+            legend style={legend columns=2, font=\scriptsize},
+            legend cell align={left},
+            after end axis/.code={
+            \draw (rel axis cs:0,0.48) +(-2mm,-1mm) -- +(2mm,1mm)
+              ++(0pt,-\pgfkeysvalueof{/tikz/axis break gap})
+              +(-2mm,-1mm) -- +(2mm,1mm)
+              (rel axis cs:0,0.48) +(0mm,0mm) -- +(0mm,0mm)
+              ++(0pt,-\pgfkeysvalueof{/tikz/axis break gap})
+              +(-2mm,-1mm) -- +(2mm,1mm);
+              \draw (rel axis cs:0,0.48) +(-2mm,0mm) -- +(2mm,2mm)
+              ++(0pt,-\pgfkeysvalueof{/tikz/axis break gap})
+              +(-2mm,-1mm) -- +(2mm,1mm)
+              (rel axis cs:0,0.48) +(0mm,0mm) -- +(0mm,0mm)
+              ++(0pt,-\pgfkeysvalueof{/tikz/axis break gap})
+              +(-2mm,-1mm) -- +(2mm,1mm);
+            }
+            ]
+
+% \addplot[black!75, mark=square] table [x=Original-speedup, y=Original-acc, col sep=comma]{data/resnet34.csv};\addlegendentry{Original}
+
+\addplot[mark=none, black!75, samples=2, dashed] {5.12};\addlegendentry{Original-FP16}
+
+
+\addplot[gr, mark=otimes] table [x=bits, y=kmeans, col sep=comma]{data/ppl.csv};\addlegendentry{SqueezeLLM (weighted $k$-means)}
+
+
+\addplot[bl, mark=diamond] table [x=bits, y=layerwise, col sep=comma]{data/ppl.csv};\addlegendentry{LNQ (layer-wise)}
+
+% \addplot[bl, mark=o, mark size=1.6pt] table [x=Depth-speedup, y=Depth-acc, col sep=comma]{data/resnet34.csv};\addlegendentry{}
+
+
+\addplot[red, mark=triangle] table [x=bits, y=ours, col sep=comma]{data/ppl.csv};\addlegendentry{LNQ + GuidedQuant (our objective)}
+
+
+
+\coordinate (c11) at (rel axis cs:0,1);
+
+\coordinate (c13) at (rel axis cs:1,1);
+
+
+\end{groupplot}
+
+
+
+\coordinate (mid) at ($(c11)!.5!(c13)$);
+\node[above] at ($(mid)+(-0.00, 0.05)$) {\pgfplotslegendfromname{grouplegend1}};
+
+
+
+\end{tikzpicture}
+% \vspace{-1em}
+\caption{Non-uniform scalar quantization results on Llama-2-7B with different objectives: \textit{layer-wise} output error objective \eqref{eq:layerwiseObj} used in LNQ (\cref{alg:lnq}),
+\textit{weighted $k$-means} objective \eqref{eq:kmeans} used in SqueezeLLM,
+and our approximated \textit{GuidedQuant} objective \eqref{eq:ours2} used in LNQ combined with GuidedQuant.
+We report perplexity on WikiText2 with a context size of 4096. Results are  from \cref{tab:scalar}.
+% See \cref{sec:objComparisonSetup} for experimental setup details.
+%denotes $\left\lVert \blue{\frac{\partial \ell}{\partial \mathbf{z}} \odot} (\bX\hbw - \bX\bw) \right\rVert_2^2 \propto \sum_{k} F_{kk} (\hat{w}_k - w_k)^2 \blue{+ \sum_{k \neq l}F_{kl} (\hat{w}_k - w_k) (\hat{w}_l - w_l)}$. The terms in blue highlight the differences from existing methods. 
+%For GuidedQuant, we implement the approximated objective proposed in \cref{sec:challenge}.
+}
+\label{fig:obj}
+\end{figure}

@@ -1,0 +1,22 @@
+\begin{table}[htbp]
+\vspace{-3mm}
+    \centering
+    \caption{Impact of different loss on Wiki PPL and Arc~\citep{boratko2018systematic} accuracy for LLaMA models: While Origin loss reduces PPL, zero-shot scores better reflect the model’s performance.}
+    \vspace{-3mm}
+    \resizebox{0.75 \linewidth}{!}{
+    \begin{tabular}{lcccc}
+        \toprule
+        \textbf{Model} & \textbf{Loss Type} & \textbf{Wiki PPL} & \textbf{Arc-Easy Score} & \textbf{Arc-Challenge Score} \\
+        \midrule
+        \multirow{2}{*}{LLaMA-2-7B}   & Origin   & \textbf{5.38}   & 69.87   & 42.41  \\
+                    & KL-Top  & 5.94            & \textbf{72.69}   & \textbf{44.62}  \\ \hline
+        \multirow{2}{*}{LLaMA-2 13B}  & Origin   & \textbf{5.12}    & 75.09   & 46.08  \\
+                    & KL-Top  & 5.25            & \textbf{75.29}   & \textbf{47.10}  \\ \hline
+        \multirow{2}{*}{LLaMA-3 8B}   & Origin   & \textbf{6.80}   & 76.68   & 49.26  \\
+                    & KL-Top  & 7.29             & \textbf{76.73 }   & \textbf{49.32}  \\
+        \bottomrule
+    \end{tabular}
+    }
+    \label{tab:ablation_loss_types}
+    \vspace{-3mm}
+\end{table}

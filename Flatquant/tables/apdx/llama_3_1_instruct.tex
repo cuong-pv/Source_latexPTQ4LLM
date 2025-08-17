@@ -1,0 +1,17 @@
+
+\begin{table}[htbp]
+\centering\resizebox{0.95\textwidth}{!}{
+\begin{tabular}{c|cc|ccccccc}
+\toprule
+    & \textbf{WikiText-2} & \textbf{C4} & \textbf{ARC-C} & \textbf{ARC-E}   & \textbf{HellaSwag}   & \textbf{LAMBADA}   & \textbf{PIQA} & \textbf{Winogrande} & \textbf{Avg} \\ 
+    \midrule
+    FP16    & 7.22 & 11.38  & 55.20 & 79.67 & 79.20 & 73.14 & 81.12 & 73.80 &  73.69 \\
+    \midrule
+    QuaRot  & 9.25 & 15.13  & 45.39 & 73.15 & 73.45 & 66.41 & 76.01 & 66.61 &  66.84 \\
+    \rowcolor{tablecolor!50} \name   & 7.97 & 12.99  & 52.90 & 79.25 & 76.68 & 70.79 & 79.49 & 73.09 &  \textbf{72.03} \\
+\bottomrule
+\end{tabular}
+}
+\caption{Evaluation results of \name\ on LLaMA-3.1-8B-Instruct. }
+\label{tab:31_instruct}
+\end{table}

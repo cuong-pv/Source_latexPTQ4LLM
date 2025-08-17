@@ -1,0 +1,48 @@
+\begin{table*}[htbp]
+\centering
+\resizebox{\textwidth}{!}{
+\begin{tabular}{cc|cc|ccccccc}
+\toprule
+    K bits & V bits    & \textbf{WikiText-2} & \textbf{C4} & \textbf{ARC-C} & \textbf{ARC-E}   & \textbf{HellaSwag}   & \textbf{LAMBADA}   & \textbf{PIQA} & \textbf{Winogrande} & \textbf{Avg} \\
+    \midrule
+    16   &   16   &  6.14  & 9.45  & 53.50 & 77.57 & 79.12 & 75.51 & 80.74 & 72.93 & 73.23  \\
+    \midrule
+    4    &    4   &  6.20  &   9.56  & 52.82 & 78.20 & 79.13 & 75.32 & 80.47 & 72.77 & 73.12  \\
+    4    &    3   &  6.25  &   9.66  & 52.90 & 77.65 & 79.00 & 75.10 & 80.79 & 73.48 & 73.15  \\
+    4    &    2   &  6.60  &  10.33  & 49.32 & 74.37 & 77.88 & 72.77 & 79.22 & 72.69 & 71.04  \\
+    3    &    4   &  6.35  &   9.91  & 52.05 & 77.95 & 78.41 & 73.94 & 79.71 & 73.48 & 72.59  \\
+    3    &    3   &  6.41  &  10.03  & 52.47 & 76.85 & 78.25 & 74.02 & 79.98 & 72.61 & 72.36  \\
+    3    &    2   &  6.84  &  10.83  & 47.44 & 73.91 & 77.18 & 70.37 & 78.73 & 71.19 & 69.80  \\
+    2    &    4   &  7.70  &  13.36  & 49.15 & 74.62 & 74.74 & 63.65 & 77.58 & 68.67 & 68.07  \\
+    2    &    3   &  7.79  &  13.44  & 46.67 & 71.63 & 74.17 & 63.05 & 77.48 & 68.51 & 66.92  \\
+    2    &    2   &  8.93  &  16.13  & 42.92 & 68.60 & 71.54 & 55.58 & 75.30 & 64.40 & 63.06  \\
+\bottomrule
+\end{tabular}
+}
+\caption{Different bits for KV cache quantization on the LLaMA-3-8B model. }
+\label{tab:kv_only}
+\end{table*}
+
+
+\begin{table*}[htbp]
+\centering
+\resizebox{0.50\textwidth}{!}{
+\begin{tabular}{c|cc|cc}
+\toprule
+    \multirow{2}{*}{\textbf{Methods}} & \textbf{K bits} & \textbf{V bits} & \textbf{LLaMA-2-7B} & \textbf{LLaMA-2-13B} \\ 
+    \cmidrule{2-5}
+    &   16   &   16   &  5.47  &   4.88     \\
+    \midrule
+    \multirow{3}{*}{QuaRot} &   4   &   4   &  5.51  &  4.91  \\
+    &   3   &   3   &  5.68  &  5.02   \\
+    &   2   &   2   &  9.23  &  7.07   \\
+    \midrule
+    \multirow{3}{*}{\name} &   4   &   4   &  5.50 &  4.91   \\
+    &   3   &   3   &  5.61  &  5.00  \\
+    &   2   &   2   &  6.66  &  5.69  \\
+\bottomrule
+\end{tabular}
+}
+\caption{WikiText-2 perplexity of LLaMA-2 models with different bits of KV cache quantization. }
+\label{tab:kv_only_llama2}
+\end{table*}

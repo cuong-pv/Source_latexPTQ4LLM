@@ -1,0 +1,38 @@
+\begin{table}[!t]
+%\vskip 0.15in
+\begin{center}
+%\begin{small}
+%\begin{sc}
+\begin{tabular}{llc}
+\toprule
+Model & Method & $\corr \left(\Norm(L), \EDs \right)$ \\
+\midrule
+Qwen2.5-7B 
+& AWQ3 & -0.66 \\
+& NF3 & -0.58 \\
+& GPTQ3 & -0.74 \\
+\midrule
+Llama3-8B 
+& AWQ3 & -0.76 \\
+& NF3 & -0.76 \\
+& EQAT3 & -0.75 \\
+
+\midrule
+Mistral-12B 
+& AWQ3 & -0.80 \\
+& NF3 & -0.71 \\
+& GPTQ3 & -0.83 \\
+\midrule
+Llama3-70B 
+& AWQ3 & -0.78 \\
+& GPTQ3 & -0.81 \\
+
+\bottomrule
+\end{tabular}
+%\end{sc}
+%\end{small}
+\end{center}
+\caption{The final-layer residual magnitudes from the full-precision model have a strong negative correlation with the quantization errors of 3-bit methods.}
+\label{table:uq_err_corr}
+%\vskip -0.1in
+\end{table}

@@ -1,0 +1,25 @@
+\input{latex/Tables/corr_main}
+\section{Do Methods Fail on the Same Inputs?}
+
+\label{sec:diff_q}
+First, we investigate whether diverse quantization methods cause large errors on the same inputs. 
+Recall that we define the example-level quantization error $\Err(\Ex^{(i)}; \QLLM) \in \RR$ in Eq.~\ref{eq: error}.
+Given a dataset $\Ds = \{\Ex^{(i)}\}_{i=1}^N$ of $N$ examples, 
+we define the errors of the quantized model $\QLLM$ on the dataset $\Ds$ as:
+\begin{equation}
+    \EDs(\Ds ; \QLLM) = [\Err(\Ex^{(1)};\QLLM), \dotsc, \Err(\Ex^{(N)};\QLLM)] \; \in \RR^N, \nonumber \label{eq:ds_error}
+\end{equation}
+
+Let $\QLLM_1$ and $\QLLM_2$ be the quantized models of the same base LLM $\LLM$, produced using different methods.
+We compute their quantization errors on the dataset, $\EDs_1 \triangleq \EDs(\Ds; \QLLM_1)$ and $\EDs_2 \triangleq \EDs (\Ds; \QLLM_2)$, respectively, and report the Pearson correlation between the errors, denoted as $\corr (\EDs_1, \EDs_2)$.
+
+\subsection{Strong Correlations Between Methods}
+%\paragraph{FineWeb.}
+Table~\ref{table:fineweb_corr} shows the correlations between the quantization errors of every two methods. 
+We include the results of Qwen2.5-7B and Llama3-8B in Table~\ref{table:app_fineweb_corr} in appendix.
+%with different LLMs.
+%$\EDs_1$ and $\EDs_2$ denote the quantization errors from \textsc{Method1} and \textsc{Method2}, respecitvely.
+Across four LLMs, we observe high correlations, an average of $\corr (\EDs_1,\EDs_2) = 0.82$ over all 50 pairs of methods, although Qwen2.5-7B has lower correlations (avg. $0.66$) compared to other LLMs.
+%, possibly due to its extensive mid-training process \cite{qwen2.5}.
+The overall strong correlation indicates that diverse methods have a similar effect on LLMs' likelihoods.
+We further find that the top-$10\%$ large-error examples of different methods on the same LLMs are highly overlapped, with an average Jaccard similarity of $0.51$, far above the~$\sim 0.05$ expected values by chance.

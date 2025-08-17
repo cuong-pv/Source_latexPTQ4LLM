@@ -1,0 +1,20 @@
+\begin{table}[h]
+\centering{
+\resizebox{0.85\linewidth}{!}{
+\begin{tabular}{ccc|ccc}
+\toprule
+    LT & PS & LCT   & \textbf{WikiText-2} & \textbf{C4} & \textbf{Avg} \\ 
+    \midrule
+               &            &              & 1266.60 & 936.41 &  30.99  \\
+    \checkmark &            &              &  8.50  &  13.51  &  66.82 \\
+    \checkmark & \checkmark &              &  7.95  &  12.74  &  67.08 \\
+    \checkmark &            &  \checkmark  &  7.11  &  11.47  &  70.72 \\
+    \checkmark & \checkmark &  \checkmark  &  6.98  &  11.13  &  71.23 \\
+\bottomrule
+\end{tabular}
+}}
+\vspace{-1ex}
+\caption{Ablation study of \name's main components on LLaMA-3-8B.}
+\label{tab:ab_main}
+\end{table}
+

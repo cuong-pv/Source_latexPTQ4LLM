@@ -1,0 +1,24 @@
+\begin{table}[btp]
+\renewcommand\arraystretch{0.9}
+\centering
+\caption{\small \textbf{Dynamic quantization.} We run the dynamic quantization experiment from FlatQuant (Table 1 and Table 2) \cite{sun_flatquant_2024}, reporting their results for baselines. \NAME outperforms baselines, except FlatQuant, yet FlatQuant is up to 28\% slower.}
+\label{tab:dynamic}
+\setlength{\tabcolsep}{2mm}
+% {\resizebox{\textwidth}{!}{
+\begin{tabular}{l||cc|cc} \toprule
+ & \multicolumn{2}{c|}{\textbf{LLaMA-2 7B}} & \multicolumn{2}{c}{\textbf{LLaMA-3 8B}} \\
+\textbf{Method} & Wiki & 0-shot$^6$ & Wiki & 0-shot$^6$ \\
+& ($\downarrow$) & Avg.($\uparrow$) & ($\downarrow$) & Avg.($\uparrow$) \\ \hline
+FP16 & 5.47 & 69.79 & 5.75 & 73.33 \\ 
+\hline
+% RTN & \todo{} & \todo{} & \todo{} & \todo{}  \\
+SmoothQuant & 83.1 & - & 210.2 & - \\
+QuaRot & 8.56 & 57.73 & 10.60 & 61.34 \\
+SpinQuant & 6.14 & 63.52 & 7.96 & 66.98 \\
+FlatQuant & 5.79 & 67.96 & 6.98 & 71.23 \\
+\rowcolor{gray!20} \textbf{\NAME} & 5.97 & 66.06 & 7.17 & 68.09 \\
+\bottomrule
+\end{tabular}
+% }}
+\vspace{-4mm}
+\end{table}

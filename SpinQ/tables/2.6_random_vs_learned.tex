@@ -1,0 +1,27 @@
+\begin{table}[btp]
+\renewcommand\arraystretch{0.6}
+\centering
+\caption{\small Compared to Hadamard rotation, $\ours{}$ learned rotation consistently outperform by a significant margin. Results are averaged accuracy on eight Zero-shot CommonSense Reasoning tasks.} 
+\label{tab:random_vs_learned}
+\setlength{\tabcolsep}{1.5mm}
+\vspace{-2em}
+{\resizebox{0.82\textwidth}{!}{
+\begin{tabular}{c|cc|cc|cc}
+& & & & & & \\
+& & & & & & \\
+\noalign{\vspace{0.2em}}\hline\noalign{\vspace{0.1em}}
+\hline\noalign{\vspace{0.2em}}
+& \multicolumn{2}{c|}{\textbf{LLaMA-3.2 3B}} & \multicolumn{2}{c|}{\textbf{LLaMA-3 8B}} & \multicolumn{2}{c}{\textbf{Mistral-7B}} \\
+\noalign{\vspace{0.2em}}
+ & 4-4-16  &  4-4-4  &  4-4-16  &  4-4-4  &  4-4-16  &  4-4-4 \\
+\noalign{\vspace{0.2em}}\hline\noalign{\vspace{0.1em}}
+Random Hadamard $\rotm_{\{1,2\}}$ & 49.8  &  49.6  &  49.5  &  50.0  &  51.4  &  51.5 \\
+$\ourse{}$ $\rotm_{\{1,2\}}$ & \textbf{52.9}\textcolor{mygreen}{$_{(\uparrow \mathbf{3.1})}$}  &  \textbf{52.9}\textcolor{mygreen}{$_{(\uparrow \mathbf{3.3})}$}  &  \textbf{51.9}\textcolor{mygreen}{$_{(\uparrow \mathbf{2.4})}$}  &  \textbf{52.6}\textcolor{mygreen}{$_{(\uparrow \mathbf{2.5})}$}  &  \textbf{52.7}\textcolor{mygreen}{$_{(\uparrow \mathbf{1.3})}$}  &  \textbf{52.4}\textcolor{mygreen}{$_{(\uparrow \mathbf{0.9})}$} \\
+\noalign{\vspace{0.1em}}\hdashline\noalign{\vspace{0.1em}}
+Random Hadamard $\rotm_{\{1,2,3,4\}}$ & 59.0  &  58.4  &  64.2  &  63.9  &  52.7  &  52.4 \\
+$\oursh{}$ $\rotm_{\{1,2,3,4\}}$ & \textbf{61.0}\textcolor{mygreen}{$_{(\uparrow \mathbf{2.1})}$}  &  \textbf{60.5}\textcolor{mygreen}{$_{(\uparrow \mathbf{2.2})}$}  &  \textbf{65.8}\textcolor{mygreen}{$_{(\uparrow \mathbf{1.6})}$}  &  \textbf{65.5}\textcolor{mygreen}{$_{(\uparrow \mathbf{1.6})}$}  &  \textbf{68.4}\textcolor{mygreen}{$_{(\uparrow \mathbf{15.7})}$}  &  \textbf{68.6}\textcolor{mygreen}{$_{(\uparrow \mathbf{16.2})}$} \\
+\noalign{\vspace{0.2em}}\hline\noalign{\vspace{0.1em}}
+\hline
+\end{tabular}}}
+\vspace{-0.5em}
+\end{table}

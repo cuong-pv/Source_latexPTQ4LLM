@@ -1,0 +1,384 @@
+\vspace{-2mm}
+\section{Evaluations}
+\label{sec:results}
+
+\vspace{-1mm}
+\subsection{Experiment Setup}
+\vspace{-1mm}
+\label{subsec:setup}
+Below is our experiment setup, with more details in Appendix~\ref{appendix:experiment_setup}.
+
+\textbf{Models and Datasets.} 
+We have conducted comprehensive evaluations of \OURS using various models including  LLaMA, LLaMA2~\cite{touvron2023llama, touvron2023llama2}, OPT~\cite{zhang2022opt} and Vicuna~\cite{vicuna2023} (v1.1 and v1.3).
+We conduct language modeling evaluation using the  C4~\cite{raffel2020exploring} and WikiText2~\cite{merity2016pointer} datasets.
+We further evaluate the domain-specific knowledge and problem-solving ability using MMLU~\cite{hendryckstest2021}, and the instruction-following ability using the methodology in~\cite{vicuna2023}.
+
+
+
+
+
+
+
+\vspace{-1mm}
+\noindent
+\textbf{Baseline Methods.} 
+We compare \OURS against various PTQ methods for LLMs including RTN, GPTQ~\cite{frantar2022gptq}, AWQ~\cite{lin2023awq} and SpQR~\cite{dettmers2023spqr}.
+To ensure a fair comparison, we use GPTQ \textit{with} activation ordering throughout all experiments unless specified, which addresses the significant performance drop that would otherwise occur.
+
+\vspace{-1mm}
+\noindent
+\textbf{Quantization Details.}
+For \OURS, we adopt channel-wise quantization where each output channel is assigned a separate lookup table. 
+We use 2 different sparsity levels: 0\% (dense-only) and 0.45\% (0.05\% sensitive values and 0.4\% outlier values, as discussed in Sec.~\ref{subsec:dense_and_sparse}). 
+For measuring sensitivity, we use 100 random samples from the Vicuna training set for Vicuna models and C4 training set for the others. 
+While grouping can also be incorporated with our method, we found it sub-optimal as compared
+to extracting sensitive/outlier values with sparsity (Appendix~\ref{subsec:ablation-grouping}).
+
+\vspace{-1mm}
+\noindent
+\textbf{Latency Profiling. }
+We measure the latency and peak memory usage for generating 128 and 1024 tokens on an A6000 machine using the Torch CUDA profiler.
+As an official implementation of GPTQ (in particular, the grouped version) 
+is not available, we implement an optimized kernel for single-batch inference based on the most active open-source codebase~\cite{gptq-for-llama}.
+
+\vspace{-1mm}
+\subsection{Main Results}
+\label{subsec:main}
+\vspace{-1mm}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{table*}[t!]
+\caption{\footnotesize Perplexity comparison of LLaMA models quantized into 3 and 4 bits using different methods including RTN, GPTQ, AWQ and SpQR on C4 and WikiText-2.
+We compare the performance of different methodologies by grouping them based on their model sizes. 
+In the first group, we compare dense-only \OURS with non-grouped GPTQ. 
+In the second group, we compare \OURS with a sparsity level of 0.45\% to GPTQ and AWQ with a group size of 128. 
+ For comparison, we add speedup and peak memory usage numbers, which we provide more details in Tab.~\ref{tab:llama-7b-main-full}.
+Further results for \textbf{LLaMA-30/65B} can be found
+in Tab.~\ref{tab:llama-7b-main-full}, and results on other models including \textbf{LLaMA-2 7/13/70B} are provided in Appendix~\ref{appendix:additional-results}.
+}
+\label{tab:llama-7b-main}
+\vspace{-6mm}
+\centering{
+\footnotesize{
+\setlength{\tabcolsep}{7pt}{
+    \vspace{2mm}
+    
+    \begin{subtable}
+        \centering
+        \scriptsize{
+
+        \vspace{-1mm}
+        \begin{tabular}{c|c|cc|cc|c|cc|cc}
+         \toprule
+            {\textbf{LLaMA-7B}} & \multicolumn{5}{c|}{\textbf{3-bit}}  & \multicolumn{5}{c}{\textbf{4-bit}} \\
+            \midrule
+           \multirow{2}{*}{\textbf{Method}} & \textbf{Avg. Bits} & \multicolumn{2}{c|}{\textbf{PPL} (↓)} & {\textbf{Speedup}} & {\textbf{Mem.} }  & \textbf{Avg. Bits} & \multicolumn{2}{c|}{\textbf{PPL} (↓)} & {\textbf{Speedup}} & {\textbf{Mem.} } \\
+           &  (comp. rate) & C4 & Wiki  &  (↑) & (GB, ↓)&  (comp. rate) & C4 & Wiki &  (↑) & (GB, ↓) \\
+           \midrule
+           \midrule
+           Baseline & 16 & 7.08 & 5.68    & 1$\times$ & 12.7 & 16 & 7.08 & 5.68  & 1$\times$ & 12.7 \\
+           \midrule
+           RTN 
+               & 3 (5.33) & 28.26 & 25.61  &2.3$\times$ & 2.9
+               & 4 (4.00) & 7.73	& 6.29  & 2.0$\times$& 3.7 \\
+           GPTQ
+                & 3 (5.33)  & 9.55 & 7.55  & 2.3$\times$ & 2.9
+                 & 4 (4.00)  & 7.43	& 5.94   & 2.0$\times$ & 3.7 \\
+            SpQR  & - & - & -  & - & -  & 3.94 (4.06) & 7.28 & 5.87  & 1.2$\times^\dagger$ & N/A \\
+           \hc \OURS  
+                     & 3.02 (5.29) & \textbf{7.75} &\textbf{6.32}  & 2.1$\times$& 2.9 
+                     &  4.05 (3.95) & \textbf{7.21} &\textbf{5.79}   & 1.8$\times$& 3.8\\
+           \midrule
+           GPTQ (g128, no reorder)$^\ddagger$ 
+                       & 3.24 (4.93)  & 10.09 & 8.85  & 2.0$\times$ & 3.0 
+                       & 4.24 (3.77)  & 7.80 & 6.07  & 1.6$\times$& 3.8 \\
+           GPTQ (g128)$^\ddagger$  
+                       & 3.24 (4.93)  & 7.89 & 6.27  & 0.2$\times$ & 3.0 
+                       & 4.24 (3.77)  & 7.21 & 5.78   & 0.4$\times$& 3.8 \\
+           AWQ (g128) 
+                      & 3.24 (4.93)  & 7.90 & 6.44  & 2.0$\times$ & 3.0 
+                      & 4.24 (3.77)  &7.22 & 5.82  & 1.6$\times$& 3.8 \\
+           \hc \OURS (0.45\%)
+                             & 3.24 (4.93) & \textbf{7.56} & \textbf{6.13}  & 1.9$\times$ & 3.1 
+                             &  4.27 (3.75) & \textbf{7.18} & \textbf{5.77}   & 1.7$\times$ & 4.0 \\
+
+        \bottomrule
+        
+        \end{tabular}
+        }
+
+     \end{subtable}
+         \begin{subtable}
+        \centering
+        \scriptsize{
+        \vspace{-1mm}
+        \begin{tabular}{c|c|cc|cc|c|cc|cc}
+        \toprule
+            {\textbf{LLaMA-13B}} & \multicolumn{5}{c|}{\textbf{3-bit}}  & \multicolumn{5}{c}{\textbf{4-bit}} \\
+            \midrule
+           \multirow{2}{*}{\textbf{Method}} & \textbf{Avg. Bits} & \multicolumn{2}{c|}{\textbf{PPL} (↓)} & {\textbf{Speedup}} & {\textbf{Mem.} }  & \textbf{Avg. Bits} & \multicolumn{2}{c|}{\textbf{PPL} (↓)} & {\textbf{Speedup}} & {\textbf{Mem.} } \\
+           &  (comp. rate) & C4 & Wiki  &  (↑) & (GB, ↓)&  (comp. rate) & C4 & Wiki &  (↑) & (GB, ↓) \\
+           \midrule
+           \midrule
+           Baseline & 16 & 6.61 & 5.09   & 1$\times$& 24.6& 16 & 6.61 & 5.09 & 1$\times$ & 24.6\\
+           \midrule
+           RTN 
+               & 3 (5.33) & 13.24 & 11.78 & 2.7$\times$ &5.3
+               & 4 (4.00) & 6.99 & 5.53 & 2.3$\times$ & 6.8\\
+           GPTQ
+                & 3 (5.33)  & 8.22 & 6.22  & 2.7$\times$ & 5.3 
+                 & 4 (4.00)  & 6.84 & 5.29  & 2.3$\times$& 6.8\\
+            SpQR & - & - & -  & - & - & 3.96 (4.04) & 6.72 & 5.22  & 1.2$\times^\dagger$ & N/A \\
+           \hc \OURS
+                     & 3.02 (5.30) & \textbf{7.08} &\textbf{5.60}  & 2.4$\times$ & 5.4
+                      &  4.04 (3.96) & \textbf{6.71} &\textbf{5.18}  & 2.0$\times$ & 6.9 \\
+           \midrule
+           GPTQ (g128, no reorder)$^\ddagger$ 
+                       & 3.25 (4.92)  & 7.16  &  5.53 & 2.2$\times$ & 5.7 
+                        & 4.25 (3.77)  &  6.71  &  5.18  & 1.9$\times$ & 7.2\\
+           GPTQ (g128)$^\ddagger$ 
+                       & 3.25 (4.92)  & 7.12 & 5.47 & 0.2$\times$ & 5.6 
+                        & 4.25 (3.77)  & 6.70 & 5.17  & 0.4$\times$ & 7.0\\
+           AWQ (g128)
+                      & 3.25 (4.92)  & 7.08 & 5.52 & 2.2$\times$ & 5.7 
+                       & 4.25 (3.77)  & 6.70 & 5.21 & 1.9$\times$ & 7.2 \\
+           \hc \OURS (0.45\%)
+                             & 3.24 (4.94) & \textbf{6.92} & \textbf{5.45}  & 2.2$\times$ & 5.8
+                             &  4.26 (3.76) & \textbf{6.68} & \textbf{5.17}  & 1.9$\times$ & 7.3\\
+
+        \bottomrule
+        \end{tabular}
+        
+     \vspace{-1mm}
+        }
+    
+     \end{subtable}
+
+     
+     }
+     }
+     }
+\end{table*}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+
+
+Tab.~\ref{tab:llama-7b-main} shows quantization results for LLaMA along with the baseline methods. 
+The models are grouped based on their size to better compare size-perplexity trade-offs.
+See Fig.~\ref{fig:main_results} for a visual illustration.
+Below we use LLaMA-7B as the main example to discuss the impact of dense-only and Dense-and-Sparse quantization, and we then discuss how these trends extend to larger models.
+We provide the full evaluation result on all LLaMA models in Tab.~\ref{tab:llama-7b-main-full}.
+
+
+\noindent
+\textbf{Dense-only Quantization.}
+In Tab.~\ref{tab:llama-7b-main} (Top), we compare dense-only \OURS with 0\% sparsity level and GPTQ without grouping.
+With 4-bit quantization, our method exhibits minimal degradation compared to the FP16 baseline, with only $\sim$0.1 perplexity degradation on C4 and WikiText2, while reducing the model size by 3.95$\times$.
+Moreover, when compared to non-grouped GPTQ  
+our method shows significant perplexity improvement of up to 0.22.
+
+The performance gap between the two methods becomes more pronounced with 3-bit quantization. 
+\OURS  outperforms GPTQ by a substantial margin of 1.80/1.22 points on C4/WikiText2 with a 5.29$\times$ compression rate. 
+This is only 0.67/0.55 points off from the FP16 baseline.
+This demonstrates the effectiveness of the sensitivity-based non-uniform method for ultra-low-bit quantization.
+
+
+\blfootnote{{{$^\dagger$Since SpQR does not release their kernel implementation, we conduct our best-effort comparison using their reported speedup numbers. See Appendix~\ref{appendix:experiment_setup} for details.} }}
+\blfootnote{{{$^\ddagger$}GPTQ with activation ordering  incurs a significant latency penalty as elements in the same channel are associated with different scaling factors, resulting in distributed memory accesses (Sec.~\ref{subsec:deployment}). GPTQ \textit{without} activation ordering alleviates the latency issue at the cost of a substantial perplexity degradation.}}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{figure*}[t!]
+\centering{
+\centerline{
+  \includegraphics[width=\textwidth]{figs/main.pdf}
+  }
+  \vspace*{-4mm}
+  \caption{
+Perplexity comparison PTQ methods for 3-bit LLaMA quantization, evaluated on C4.
+The x-axes are the relative model sizes with respect to the model size in FP16. 
+Different size-perplexity trade-offs are achieved by adjusting the group size for GPTQ and AWQ and the sparsity level for ours.
+Our quantization method consistently and significantly outperforms GPTQ and AWQ across all model size regimes, with a more pronounced gap in lower-bit and smaller model sizes.
+\label{fig:main_results}
+}
+}
+\vspace{-2mm}
+\end{figure*}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\vspace{-0.5mm}
+\noindent
+\textbf{Dense-and-Sparse Quantization.}
+By leveraging the Dense-and-Sparse quantization, we achieve a further reduction in the perplexity gap from the FP16 baseline, as shown in Tab.~\ref{tab:llama-7b-main}.
+This improvement is particularly significant with 3-bit quantization, where extracting just 0.45\% of the values yields around 0.2 perplexity improvement.
+This enables nearly lossless compression with less than 0.1/0.5 perplexity deviation from the FP16 baseline for 4/3-bit, respectively.
+
+
+
+Both GPTQ and AWQ use a grouping strategy to enhance performance with a slight overhead in model size.
+However, we demonstrate that \OURS with a sparsity level of 0.45\% consistently outperforms both GPTQ/AWQ with a group size of 128 in all scenarios with comparable model sizes.
+This is more pronounced for 3-bit quantization, where \OURS with a 0.45\% sparsity level outperforms both GPTQ/AWQ with a group size of 128 by up $\sim$0.3 perplexity.
+
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{table*}%{r}%{0.55\textwidth}
+\caption{Comparison of PTQ methods on zero-shot MMLU accuracy applied to Vicuna v1.1 and v1.3.
+We add peak memory usage in GB for comparison.
+Additional results on 5-shot MMLU evaluation can be found in Appendix~\ref{appendix:additional-mmlu-5shot}.
+}\label{tab:mmlu}
+\vspace{1mm}
+\centering
+\scriptsize{
+\setlength{\tabcolsep}{4.5pt}{
+\begin{tabular}{c|c|cc|cc|cc|cc|cc}
+        \toprule
+        \multirow{2}{*}{\textbf{Method}} &  \textbf{Avg.}& \multicolumn{2}{c|}{\textbf{Vicuna-7B (v1.1)}}  & \multicolumn{2}{c|}{\textbf{Vicuna-13B (v1.1)}}  & \multicolumn{2}{c|}{\textbf{Vicuna-7B (v1.3)}}  & \multicolumn{2}{c|}{\textbf{Vicuna-13B (v1.3)}}  & \multicolumn{2}{c}{\textbf{Vicuna-33B (v1.3)}}\\
+         & \textbf{bit} & Acc (↑)& Mem (GB, ↓)  & Acc (↑) & Mem (GB, ↓)  & Acc (↑) & Mem (GB, ↓)  & Acc (↑) & Mem (GB, ↓)  & Acc (↑) & Mem (GB, ↓) \\
+        \midrule
+        \midrule        
+        Baseline & 16 & 39.1\% & 12.7 & 41.2\%  & 24.6 &  40.2\% & 12.7 & 43.3\%  & 24.6 & 49.5\% & OOM\\
+        \midrule
+        AWQ (g128) & 4.25 & 38.0\% & 3.8 & 40.4\%  & 7.2 & \textbf{39.6}\% & 3.8 & 42.2\%  & 7.2 & 49.5\% & 17.2 \\
+        \hb \OURS  & 4.05 & 38.8\% & 3.8 & 39.2\%  & 6.9 & 39.3\% & 3.8 & \textbf{44.1}\%  & 6.9 & 48.0\% & 17.5\\
+        \hc \OURS (0.45\%) & 4.26 & \textbf{39.4\%} & 4.0 & \textbf{41.0\%}  & 7.3 & 39.5\% & 4.0 & 43.8\%  & 7.3 & \textbf{49.9\%} & 18.7\\
+        \midrule
+        AWQ (g128) & 3.25 & 36.5\% & 3.0 & 37.6\%  & 5.7 & 37.4\% & 3.0 & 40.7\%  & 5.7  & 46.4\% & 13.2\\
+        \hb \OURS  & 3.02 & 36.0\% & 2.9 &37.2\%  & 5.4 & 35.1\% & 2.9 & 40.5\%  & 5.4 & 46.2\% & 12.5\\
+        \hc \OURS (0.45\%) & 3.24 & \textbf{37.7\%} & 3.1 & \textbf{39.4\%}  & 5.8  & \textbf{37.6\%} & 3.1 & \textbf{40.8\%}  & 5.8 & \textbf{47.7\%} & 14.7\\
+        \bottomrule
+\end{tabular}
+}
+}
+\end{table*}
+
+
+\vspace{-0.5mm}
+\noindent
+\textbf{Results on Larger Models.} 
+In Tab.~\ref{tab:llama-7b-main} (13B) and Tab.~\ref{tab:llama-7b-main-full} (30/65B), we observe that the trend in 7B extends to larger models, where \OURS consistently outperforms other PTQ methods across all models and bit widths. 
+Such a trend is also illustrated in Fig.~\ref{fig:main_results} for 3-bit quantization where even \textit{dense-only} \OURS achieves comparable perplexity to \textit{grouped} GPTQ/AWQ. 
+With sparsity, we can further improve perplexity, reducing the gap from the FP16 baseline to less than 0.1/0.4 perplexity points for 4/3-bit quantization.
+Notably, with 3-bit quantization, our approach achieves up to a 2.1$\times$ reduction in perplexity gap from the FP16 baseline compared to existing methods.
+Further ablation studies on our design choices are provided in Appendix~\ref{subsec:ablation}, and additional results on the LLaMA2 and OPT models can be found in Appendix~\ref{appendix:additional-results}.
+
+
+
+
+
+\vspace{-1mm}
+\subsection{Quantization of Instruction Following Models}
+\label{subsec:instruction-following}
+\vspace{-1mm}
+
+
+
+
+Instruction tuning has emerged as a method for improving the model's ability to respond to user commands. 
+We explore the quantization of instruction-following models
+to demonstrate the benefits of \OURS  in terms of accuracy preservation by applying it to the Vicuna models, and evaluating the performance with the following approaches.
+
+
+
+
+\noindent
+\textbf{MMLU Evaluation.}
+We first evaluate the baseline and quantized models on the MMLU benchmark where the weighted accuracy in the zero-shot setting is provided in Tab.~\ref{tab:mmlu} for Vicuna models.
+As we can see, 3-bit \OURS achieves higher accuracy for all models compared to AWQ and also preserves the FP16 baseline accuracy with 4-bit quantization. 
+5-shot results are provided in Appendix~\ref{appendix:additional-mmlu-5shot}.
+
+
+\noindent
+\textbf{Instruction-Following Ability.}
+Another approach for evaluating instruction-following ability is to ask GPT-4 to rank the generated responses
+as presented in~\cite{vicuna2023}.
+As shown in Fig.~\ref{fig:instruction-following},
+\OURS without sparsity achieves near-perfect performance (i.e., 50/50 split) with 4-bit quantization for both Vicuna-7B and 13B, outperforming GPTQ with the same model size.
+In the case of 3-bit quantization, \OURS outperforms both GPTQ and AWQ with comparable model sizes. In the case of the Vicuna-13B model, achieving a near-perfect 50/50 split for 3-bit quantization.
+
+
+
+
+\subsection{Hardware Deployment and Profiling}
+\label{subsec:deployment}
+
+
+\begin{table*}[t!]
+\caption{
+Latency (s) and peak memory usage (GB) of 3-bit LLaMA when generating 128 tokens on an A6000 GPU.
+The table compares the FP16 baseline, non-grouped and grouped GPTQ with activation ordering, and \OURS with different sparsity levels.
+For comparison, we include bitwidth and perplexity on the C4 benchmark. See Tab.~\ref{tab:hardware-deployment-seqlen1024} for additional results on generating 1024 tokens, and see Tab.~\ref{tab:hardware-a100} for additional benchmarking results on an A100 GPU.
+}
+\vspace{-2mm}
+
+\label{tab:hardware-deployment-seqlen128}
+\centering{
+\footnotesize{
+\setlength{\tabcolsep}{4pt}{
+    \hspace{-8mm}
+    
+    \begin{subtable}
+        \centering
+        \scriptsize{
+        \vspace{-1mm}
+        \begin{tabular}{c|c|ccc|ccc|ccc|ccc}
+        \toprule
+           \multirow{2}{*}{\textbf{Method}} & {\textbf{Bit}} & \multicolumn{3}{c|}{\textbf{7B}} &  \multicolumn{3}{c|}{\textbf{13B}} & \multicolumn{3}{c|}{\textbf{30B}} & \multicolumn{3}{c}{\textbf{65B}} \\
+           & \textbf{width} & PPL (C4) & Lat (s) & Mem (G)& PPL (C4) & Lat (s) & Mem (G)& PPL (C4) & Lat (s) & Mem (G) & PPL (C4) & Lat (s) & Mem (G)\\
+           \midrule
+           \midrule
+           Baseline & 16 & 7.08 & 3.2 & 12.7 & 6.61 & 5.6 & 24.6 & 5.98  & OOM & OOM & 5.62 & OOM & OOM  \\
+           \midrule
+           GPTQ & 3 & 9.55 & 1.4 & 2.9 & 8.22 & 2.1 & 5.3 & 7.31 & 4.0 & 12.3 & 6.70 & 6.7 & 24.0 \\
+            \hc \OURS & 3.02 & 7.75 & 1.5 & 2.9 & 7.08 & 2.4 & 5.4 & 6.37 & 4.0 & 12.5 & 5.99 & 7.6 & 24.5 \\
+            \midrule
+           GPTQ (g128) & 3.25 & 7.89 & 13.7 & 3.0 & 7.12 & 24.2 & 5.6 & 6.47 & 61.9 & 12.9 & 6.01 & 117.8 & 25.1\\
+           
+           \hc \OURS (0.45\%) & 3.24 & 7.56 & 1.7 & 3.1 & 6.92 & 2.5 & 5.8 & 6.23 & 4.4 & 14.7 & 5.84 & 8.8 & 28.0\\
+        \bottomrule
+\end{tabular}
+}
+       
+    \end{subtable}
+
+     }
+     }
+     }
+\end{table*}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{figure*}[t!]
+\centering{
+\centerline{
+  \includegraphics[width=0.85\linewidth]{figs/vicuna-eval-small.pdf}
+  }
+  \vspace*{-4mm}
+  \caption{
+ Comparison of PTQ methods applied to Vicuna v1.1. Blue / yellow / red represent the number of times that the quantized model won / tied / lost against the baseline FP16  model.
+  This evaluation was performed using the methodology from Vicuna.
+ \label{fig:instruction-following}
+}
+\vspace{-2mm}
+}
+\end{figure*}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+We show the latency and peak GPU memory usage of \OURS in Tab.~\ref{tab:hardware-deployment-seqlen128} 
+on an A6000 GPU for different configurations when generating 128 tokens.
+We observe that the LUT-based non-uniform approach in \OURS (3rd row) shows up to 2.4$\times$ speedup compared to the FP16 baseline, and exhibits comparable latency and peak memory usage to the uniform quantization of non-grouped GPTQ (2nd row). 
+This indicates that the overhead associated with LUT-based dequantization is small,
+especially considering the significant perplexity gains it enables.
+
+
+Additionally, when incorporating sparsity, we still observed latency gains relative to the FP16 baseline.
+As shown in Tab.~\ref{tab:hardware-deployment-seqlen128}, keeping 0.45\% of parameters in FP16 (4th row)
+only adds around 10\% latency overhead relative to the dense-only implementation, while still resulting in up to $2.2\times$ speed up compared to the FP16 baseline.
+In contrast, when accounting for permutation, the GPTQ runtime is degraded heavily (5th row). 
+This latency penalty is due to permutation, which means that elements in the same channel need to be scaled using different scaling factors (which are accessed using group indices); it is challenging for these distributed memory accesses to be performed efficiently, as GPUs rely heavily on coalesced memory accesses in order to optimally use memory bandwidth. 
+This shows how our Dense-and-Sparse quantization methodology allows for both higher accuracy as well as better performance relative to GPTQ.
+Additional evaluation results on generating 1024 tokens are provided in Tab.~\ref{tab:hardware-deployment-seqlen1024}, where we observe a similar trend.

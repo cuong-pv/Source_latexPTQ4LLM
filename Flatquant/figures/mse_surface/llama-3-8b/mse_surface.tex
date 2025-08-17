@@ -1,0 +1,33 @@
+\begin{figure*}[t]
+\centering
+
+% \vspace{-2ex}
+% legend
+\begin{minipage}[b]{\textwidth}
+    \centering
+    \includegraphics[width=0.65\linewidth]{figures/legends/legends.pdf}
+\end{minipage}
+% \vspace{-3ex}
+% \vspace{0.25em}
+
+\subfloat[Per-channel Scaling.]{
+        \includegraphics[width=0.24\linewidth, height=0.22\linewidth]{figures/mse_surface/llama-3-8b/SmoothQuant.pdf}
+        \label{fig:mse_surface-a}
+    }
+\subfloat[Hadamard Transfrom.]{
+        \includegraphics[width=0.24\linewidth, height=0.22\linewidth]{figures/mse_surface/llama-3-8b/Hadamard.pdf}
+        \label{fig:mse_surface-b}
+    }
+\subfloat[\name.]{
+        \includegraphics[width=0.24\linewidth, height=0.22\linewidth]{figures/mse_surface/llama-3-8b/FlatQuant.pdf}
+        \label{fig:mse_surface-c}
+    }
+\subfloat[Stacked View.]{
+        \includegraphics[width=0.24\linewidth, height=0.22\linewidth]{figures/mse_surface/llama-3-8b/All.pdf}
+        \label{fig:mse_surface-d}
+    }
+\vspace{-1ex}
+\caption{The mean squared error~(MSE) of quantization across Transformer layers and input sequence in LLaMA-3-8B. Figure~\ref{fig:mse_surface-a}-\ref{fig:mse_surface-c} plot the MSE surface of each method, while Figure~\ref{fig:mse_surface-d} overlays these surfaces by dividing each MSE with that of \name. More details and visualizations can be found in Appendix~\ref{apdx:add_vis}. }
+% allowing for a clearer visualization of the relative magnitudes of different MSE surfaces.}
+\label{fig:mse_surface}
+\end{figure*}

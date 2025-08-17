@@ -1,0 +1,25 @@
+\begin{table}[t!]
+\renewcommand\arraystretch{0.6}
+\centering
+\caption{\small Ablation of symmetric and asymmetric quantization and range clipping options on LLaMA-2 7B. }
+\vspace{-1em}
+\label{tab:Q_choice}
+\setlength{\tabcolsep}{1.5mm}
+{\resizebox{0.9\textwidth}{!}{
+\begin{tabular}{c|cc|cc|cc|cccccc}
+\noalign{\vspace{0.2em}}\hline\noalign{\vspace{0.1em}}
+\hline\noalign{\vspace{0.2em}}
+\textbf{\#Bits} & & & & & \multicolumn{2}{c}{\textbf{RTN}} &\multicolumn{2}{c}{\textbf{GPTQ}} \\
+(W-A-KV) & K asym  & K clip & A asym & A clip & Zero-shot Avg. ($\uparrow$)  & Wiki ($\downarrow$) & Zero-shot Avg. ($\uparrow$)  & Wiki ($\downarrow$) \\
+\noalign{\vspace{0.2em}}\hline\noalign{\vspace{0.2em}}
+4-4-16 & -- & -- & \xmark & \xmark &         61.2 $_{\pm 0.6}$ & 6.3 & 63.3 $_{\pm 0.4}$ & 6.0 \\
+4-4-16 & -- & -- & \cmark & \xmark &         61.8 $_{\pm 0.4}$ & 6.1 & 64.0 $_{\pm 0.5}$ & 5.9 \\
+4-4-16 & -- & -- & \cmark & \cmark &         62.1 $_{\pm 0.6}$ & 6.0 & 64.0 $_{\pm 0.4}$ & 5.9 \\
+\noalign{\vspace{0.2em}}\hline\noalign{\vspace{0.2em}}
+4-4-4 & \xmark & \xmark & \cmark & \xmark &  61.4 $_{\pm 0.5}$ & 6.2 & 63.7 $_{\pm 0.4}$ & 6.0 \\
+4-4-4 & \cmark & \xmark & \cmark & \xmark &  61.5 $_{\pm 0.6}$ & 6.2 & 63.7 $_{\pm 0.3}$ & 5.9 \\
+4-4-4 & \cmark & \cmark & \cmark & \xmark &  61.5 $_{\pm 0.3}$ & 6.2 & 63.7 $_{\pm 0.2}$ & 5.9 \\
+\noalign{\vspace{0.2em}}\hline\noalign{\vspace{0.1em}}
+\hline
+\end{tabular}}}
+\end{table}

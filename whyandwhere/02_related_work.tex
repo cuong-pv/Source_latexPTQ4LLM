@@ -1,0 +1,39 @@
+\section{Background}
+\label{sec:background}
+
+%\subsection{Bit Precision in LLM Quantization}
+
+
+%\subsection{Weight-Only Quantization Methods}
+\label{sec:q_methods}
+This section introduces the quantization methods in our study, covering diverse, widely-used approaches for low-bit weight-only quantization.
+%Our goal is to analyze the errors after quantization; thus, 
+%To study quantization errors, we focus on methods that initialize from the full-precision pretrained weights.
+%, as opposed to those train LLMs in low bits from scratch \cite{wang2023bitnet}.
+%\footnote{This type of quantization is called post-training quantization in some literature, but may still involve lightweight training.}
+
+\paragraph{GPTQ.} \citet{frantar2023optq} propose GPTQ, an approximate second-order method that quantizes one
+weight at a time while updating not-yet-quantized weights to compensate for the quantization loss.
+GPTQ minimizes the loss on a small calibration set of C4 \cite{raffel2020exploring} samples.
+
+\paragraph{AWQ.} \citet{awq2024} observe that the activation outliers magnify the quantization errors in the corresponding weight dimensions. They propose AWQ, which smoothes the activations by introducing a scaling factor corresponding to each input dimension of weights.
+AWQ grid-searches the scaling factors based on the activation magnitudes.
+
+\paragraph{NormalFloat.} \citet{dettmers2023qlora} propose NormalFloat (NF), a 4-bit data type that is optimal for normally distributed weights based on information theory.
+%Unlike GPTQ and AWQ, which round weights with uniform intervals, 
+NF employs non-uniform quantization with Gaussian quantiles and requires a lookup table.
+\citet{guo-etal-2024-fast} accelerate the lookup table operation and extend NF to lower bit precision.
+
+\paragraph{EfficientQAT.} \citet{efficientqat} propose EfficientQAT (EQAT), a lightweight quantization-aware fine-tuning \cite{liu-etal-2024-llm} method.
+EQAT applies straight-through estimator \cite{bengio2013estimating} for backpropagation.
+
+
+\paragraph{LayerNorm in Quantization.} \citet{kovaleva-etal-2021-bert,wei2022outlier} find that outliers in the LayerNorm parameters of BERT \cite{bert} cause difficulties in model compression.
+Given the importance of LayerNorm, all the quantization methods we discuss above leave LayerNorm unquantized.
+Specifically, LLMs in Llama 
+\cite{touvron2023llama}, Mistral \cite{jiang2023mistral}, and Qwen \cite{qwen} families use RMSNorm \cite{zhang2019root}:
+\begin{align}
+    \text{RMSNorm}(z) &= \frac{z}{\text{RMS}(z)}\odot \gamma, \\
+    \text{RMS}(z) &= \sqrt{\frac{1}{d}\sum_{i=1}^{d} z_i^2}, \label{eq:rms}
+\end{align}
+where $z$ is the $d$-dimensional input, $\odot$ denotes element-wise multiplication, and $\gamma \in \RR^d$ is the unqauntized weights for affine transformation.

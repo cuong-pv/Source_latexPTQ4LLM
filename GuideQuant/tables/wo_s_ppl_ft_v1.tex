@@ -1,0 +1,66 @@
+
+\begin{table}[t]
+\caption{Weight-only quantization results on Llama-2-7B model \textit{after fine-tuning} with end-to-end loss. For scalar quantization methods, we report the performance after fine-tuning with PV-Tuning \citep{malinovskii2024pvtuning}. %For vector quantization methods, we use use QuIP\#-style fine-tuning for QTIP \citep{tseng2024quip,tseng2024qtip}.
+}
+\vspace{0.5em}
+\centering
+\begin{adjustbox}{max width=1.0\columnwidth}
+\begin{tabular}{c l cc cc}
+\toprule
+% & \multicolumn{2}{c}{Llama-2-7B} & \multicolumn{2}{c}{Llama-2-13B} & \multicolumn{2}{c}{Llama-2-70B} \\
+% \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+& Method &  
+Bits$\downarrow$ &  
+Wiki2$\downarrow$ & 
+C4$\downarrow$ 
+\\
+% \cmidrule(lr){1-1}\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+% \cmidrule(lr){1-2}\cmidrule{3-4}\cmidrule(lr){5-6}\cmidrule{7-8}
+\cmidrule(lr){2-2}\cmidrule(lr){3-3}\cmidrule(lr){4-5}
+Type  & Original & 16 & 5.12 & 6.63 \\
+\cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule(lr){3-3}\cmidrule(lr){4-5}
+\multirow{5}{*}{\shortstack[c]{Weight-only\\ Scalar}}
+&GPTQ 
+&2.14 & 8.43 & 10.82
+\\
+&SqueezeLLM 
+& 2.01 & 6.78 & 8.82
+\\
+&LNQ + GQuant (Ours)
+& 2.01 & \textbf{6.53} & \textbf{8.53}
+\\
+\cmidrule(lr){2-2}\cmidrule(lr){3-3}\cmidrule(lr){4-5}
+&SqueezeLLM 
+& 3.03 & 5.53 & 7.23
+\\
+&LNQ + GQuant (Ours)
+& 3.03 & \textbf{5.50} & \textbf{7.14}
+\\
+% \cmidrule(lr){2-2}\cmidrule(lr){3-3}\cmidrule(lr){4-5}
+% &SqueezeLLM 
+% & 4.05 & 5.21 & 6.77
+% \\
+% &LNQ + GQuant (Ours)
+% & 4.05 & \textbf{5.20} & \textbf{6.75}
+% \\
+% \cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule(lr){3-3}\cmidrule(lr){4-5}
+% \multirow{4}{*}{\shortstack[c]{Weight-only\\ Vector}}
+% &QTIP
+% & 2.00 & 5.83 & 7.67
+% \\
+% &QTIP + GQuant (Ours)
+% & 2.00 & \textbf{5.80} & \textbf{7.66}
+% \\
+% \cmidrule(lr){2-2}\cmidrule(lr){3-3}\cmidrule(lr){4-5}
+% &QTIP 
+% & 3.00 & 5.28 & 6.87
+% \\
+% &QTIP + GQuant (Ours)
+% & 3.00 & \textbf{5.27} & \textbf{6.86}
+% \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\label{tab:scalar_ft}
+\vspace{-1em}
+\end{table}

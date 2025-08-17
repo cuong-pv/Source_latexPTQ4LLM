@@ -1,0 +1,81 @@
+\begin{table}[htbp]
+  \centering
+  \caption{Prefill time and Memory usage of LLaMA models with different parameter sizes and sequence lengths, compared between our 4-bit implementation and FP16. All tests were conducted
+on a Transformer block with batch size 4 on a 3090 GPU.}
+  \resizebox{\linewidth}{!}{
+
+    \begin{tabular}{cccccccc}
+    \toprule
+    \multirow{2}[4]{*}{\textbf{Model}} & \multirow{2}[4]{*}{\textbf{Seqlen}} & \multicolumn{2}{c}{\textbf{Prefill Time}} & \multirow{2}[4]{*}{\textbf{Prefill Speedup}} & \multicolumn{2}{c}{\textbf{Memory}} & \multirow{2}[4]{*}{\textbf{Memory Saving}} \\
+\cmidrule{3-4}\cmidrule{6-7}          &       & \textbf{FP16} & \textbf{INT4} &       & \textbf{FP16} & \textbf{INT4} &  \\
+    \midrule
+    \multirow{6}[2]{*}{LLaMA2-7B} & 256   & 8.050ms & 3.597ms & 2.238x & 0.411GB & 0.118GB & 3.479x \\
+          & 512   & 14.904ms & 6.579ms & 2.265x & 0.435GB & 0.130GB & 3.341x \\
+          & 1024  & 27.989ms & 12.582ms & 2.225x & 0.483GB & 0.155GB & 3.116x \\
+          & 2048  & 54.276ms & 25.312ms & 2.144x & 0.577GB & 0.202GB & 2.857x \\
+          & 4096  & 112.230ms & 53.145ms & 2.112x & 0.766GB & 0.299GB & 2.566x \\
+          & 8192  & 244.675ms & 121.339ms & 2.016x & 1.147GB & 0.491GB & 2.336x \\
+    \midrule
+    \multirow{6}[2]{*}{LLaMA3-8B} & 256   & 8.035ms & 3.314ms & 2.424x & 0.430GB & 0.124GB & 3.478x \\
+          & 512   & 15.545ms & 6.176ms & 2.517x & 0.442GB & 0.132GB & 3.356x \\
+          & 1024  & 29.169ms & 11.599ms & 2.515x & 0.466GB & 0.149GB & 3.116x \\
+          & 2048  & 57.470ms & 23.631ms & 2.432x & 0.513GB & 0.185GB & 2.774x \\
+          & 4096  & 117.523ms & 49.835ms & 2.358x & 0.608GB & 0.256GB & 2.378x \\
+          & 8192  & 256.394ms & 114.815ms & 2.233x & 0.795GB & 0.397GB & 2.003x \\
+    \midrule
+    \multirow{6}[2]{*}{LLaMA2-13B} & 256   & 11.449ms & 4.370ms & 2.620x & 0.634GB & 0.174GB & 3.643x \\
+          & 512   & 21.195ms & 7.924ms & 2.675x & 0.663GB & 0.189GB & 3.512x \\
+          & 1024  & 41.752ms & 15.867 ms & 2.631x & 0.723GB & 0.219GB & 3.301x \\
+          & 2048  & 81.965ms & 32.553ms & 2.518x & 0.841GB & 0.279GB & 3.018x \\
+          & 4096  & 199.046ms & 70.442ms & 2.826x & 1.079GB & 0.399GB & 2.702x \\
+          & 8192  & 359.409ms & 154.640ms & 2.324x & 1.551GB & 0.639GB & 2.426x \\
+    \midrule
+    \multirow{6}[2]{*}{LLaMA-30B} & 256   & 18.682ms & 5.883ms & 3.175x & 1.047GB & 0.283GB & 3.703x \\
+          & 512   & 34.393ms & 11.445ms & 3.005x & 1.085GB & 0.302GB & 3.589x \\
+          & 1024  & 66.880ms & 22.464ms & 2.977x & 1.162GB & 0.340GB & 3.416x \\
+          & 2048  & 157.500ms & 46.317ms & 3.400x & 1.315GB & 0.418GB & 3.148x \\
+          & 4096  & 272.355ms & 96.052ms & 2.835x & 1.625GB & 0.575GB & 2.828x \\
+          & 8192  & 576.555ms & 215.27ms & 2.678x & 2.242GB & 0.887GB & 2.527x \\
+    \bottomrule
+    \end{tabular}%
+    }
+  \label{table: speed}%
+\end{table}%
+
+
+\begin{table}[ht]
+\centering
+\caption{{Comparison of generation speed and memory usage before and after quantization in the decoding stage.}}
+\resizebox{\linewidth}{!}{
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Model}    & \textbf{Decoder Speed (tokens/sec)} &           &          & \textbf{Memory Use (GB)} &           & \textbf{Memory Saving} \\ 
+                  & FP                                  & Quantized & Speed up & FP                       & Quantized &                         \\ 
+\midrule
+LLaMA-2-7B       & 47.32                               & 89.4      & 1.89x    & 13.94                    & 4.32      & 3.23x                   \\ 
+LLaMA-3-8B       & 38.33                               & 77.71     & 2.03x    & 15.83                    & 5.88      & 2.69x                   \\ 
+LLaMA-2-13B      & 23.7                                & 55.35     & 2.34x    & 23.7                     & 8.5       & 2.79x                   \\ 
+LLaMA-30B        & OOM                                 & 30.49     & -        & OOM                      & 18.19     & -                       \\ 
+LLaMA-3-70B      & OOM                                 & 14.68     & -        & OOM                      & 38.41     & -                       \\ 
+\bottomrule
+\end{tabular}
+}
+\label{tab:decoder speed}
+\end{table}
+
+
+\begin{table}[ht]
+    \centering
+    \caption{Comparison of the training time between our approach and block reconstruction-based methods across models with varying parameter sizes.}
+    \label{Tab train speed}
+    \begin{tabular}{lccccc}
+    \hline
+    \textbf{Method} & \textbf{7B} & \textbf{8B} & \textbf{13B} & \textbf{30B} & \textbf{70B} \\
+    \hline
+    Omniquant & 1.6h & 1.8h & 3.3h & 7.3h & 9.5h \\
+    OSTQuant  & 0.3h & 0.4h & 0.8h & 2.2h & 5.5h \\
+    Speedup & 5.3x & 4.5x & 4.1x & 3.3x & 1.7x \\
+    \hline
+    \end{tabular}
+    \label{tab:time_comparison}
+\end{table}

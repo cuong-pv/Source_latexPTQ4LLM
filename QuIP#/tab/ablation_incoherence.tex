@@ -1,0 +1,14 @@
+\begin{table}[ht]
+\centering
+\caption{
+RHT vs. RFFT incoherence processing using 2 Bit \qss (no FT).
+WikiText2 perplexity ($\downarrow$), context length 4096.}
+\label{tab:ablate_incoherence}
+\small\sc
+\begin{tabular}{@{}cccc@{}}
+\toprule
+Incoherence & 2-7B & 2-13B & 2-70B \\ \midrule
+Hadamard & 8.22 & 6.06 & 4.16 \\
+Fourier & 8.30 & 6.08 & 4.17 \\ \bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,948 @@
+%%%%%%%% ICML 2025 EXAMPLE LATEX SUBMISSION FILE %%%%%%%%%%%%%%%%%
+
+\documentclass{article}
+
+% Recommended, but optional, packages for figures and better typesetting:
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{subfigure}
+\usepackage{booktabs} % for professional tables
+
+% hyperref makes hyperlinks in the resulting PDF.
+% If your build breaks (sometimes temporarily if a hyperlink spans a page)
+% please comment out the following usepackage line and replace
+% \usepackage{icml2025} with \usepackage[nohyperref]{icml2025} above.
+\PassOptionsToPackage{hyphens}{url}\usepackage{hyperref}
+
+
+% Attempt to make hyperref and algorithmic work together better:
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+
+% Use the following line for the initial blind version submitted for review:
+% \usepackage{icml2025}
+
+% If accepted, instead use the following line for the camera-ready submission:
+\usepackage[accepted]{icml2025}
+
+% For theorems and such
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{amsthm}
+
+% if you use cleveref..
+\usepackage[capitalize,noabbrev]{cleveref}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% THEOREMS
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% Todonotes is useful during development; simply uncomment the next line
+%    and comment out the line below the next line to turn off comments
+\usepackage[disable,textsize=tiny]{todonotes}
+% \usepackage[textsize=tiny]{todonotes}
+
+\usepackage{paralist}
+\input{common}
+\usepackage{makecell}
+\usepackage{bbding}
+\usepackage{svg}
+
+% The \icmltitle you define below is probably too long as a header.
+% Therefore, a short form for the running title is supplied here:
+\icmltitlerunning{Identifying Sensitive Weights via Post-quantization Integral}
+
+\begin{document}
+
+\twocolumn[
+\icmltitle{Identifying Sensitive Weights via Post-quantization Integral}
+
+% It is OKAY to include author information, even for blind
+% submissions: the style file will automatically remove it for you
+% unless you've provided the [accepted] option to the icml2025
+% package.
+
+% List of affiliations: The first argument should be a (short)
+% identifier you will use later to specify author affiliations
+% Academic affiliations should list Department, University, City, Region, Country
+% Industry affiliations should list Company, City, Region, Country
+
+% You can specify symbols, otherwise they are numbered in order.
+% Ideally, you should not use this facility. Affiliations will be numbered
+% in order of appearance and this is the preferred way.
+\icmlsetsymbol{equal}{*}
+
+\begin{icmlauthorlist}
+\icmlauthor{Yuezhou Hu}{thu}
+\icmlauthor{Weiyu Huang}{thu}
+\icmlauthor{Zichen Liang}{thu}
+\icmlauthor{Chang Chen}{thu}
+\icmlauthor{Jintao Zhang}{thu}
+\icmlauthor{Jun Zhu}{thu}
+\icmlauthor{Jianfei Chen}{thu}
+\end{icmlauthorlist}
+
+\icmlaffiliation{thu}{Dept. of Comp. Sci. \& Tech., Institute for AI, BNRist Center, Tsinghua-Bosch Joint ML Center, THBI Lab, Tsinghua University}
+
+\icmlcorrespondingauthor{Jianfei Chen}{jianfeic@tsinghua.edu.cn}
+
+% You may provide any keywords that you
+% find helpful for describing your paper; these are used to populate
+% the "keywords" metadata in the PDF but will not be shown in the document
+\icmlkeywords{Efficient Machine Learning, Large Language Model, Quantization, Post-training Quantization}
+
+\vskip 0.3in
+]
+
+% this must go after the closing bracket ] following \twocolumn[ ...
+
+% This command actually creates the footnote in the first column
+% listing the affiliations and the copyright notice.
+% The command takes one argument, which is text to display at the start of the footnote.
+% The \icmlEqualContribution command is standard text for equal contribution.
+% Remove it (just {}) if you do not need this facility.
+
+%\printAffiliationsAndNotice{}  % leave blank if no need to mention equal contribution
+\printAffiliationsAndNotice{\icmlEqualContribution} % otherwise use the standard text.
+
+\begin{abstract}
+% \jianfei{You can write one. Outline}
+% 1. post-training weight quantization methods are essential for accelerate LLM decoding.
+% 2. As not all weight dimensions are equally important, PTQ methods relies on a sensivity metric [what is a sensivitity metric], and [what they use the metric for]
+% 3. In this work, we conduct an empirial study on the accuracy of the sensitivity metric, and find that existing gradient and Hessian based metrics are very inaccurate -- they underestimate quantization's impact on the loss function by orders of magnitude.
+% 4. We identify the problem is due to the small convergence radius of [local 2nd order approximation, what is that], and propose PQI, an accurate metric to estimate sensitivity in a fine-grained manner. 
+% 5. We further propose an algorithm
+% 6. Empirical results show that...
+
+Serving Large Language Models (LLMs) is costly. However, post-training weight quantization can address this problem by both compressing their sizes for limited memory and saving bandwidth for acceleration. As not all weight dimensions are equally important, those methods typically rely on a sensitivity metric, which indicates the element-wise influence of weights on loss function and is used to preprocess original weights for better quantization. In this work, we conduct an empirical study on the accuracy of the sensitivity metric, and find that existing gradient and Hessian based metrics are very inaccurate: they underestimate quantization's impact on the loss function by orders of magnitude, mainly due to the small convergence radius of local 2nd order approximation, \ie, gradient and Hessian term in Taylor's formula. To tackle this problem, we propose Post-quantization Integral (PQI), an accurate metric to estimate posterior sensitivity in a fine-grained manner. To leverage this accurate metric, we further propose ReQuant, a simple yet powerful framework that mainly consists of two Dense-and-Sparse detach components: self-adaptive outlier selection and step-wise significant weights detach. Results show that ReQuant boosts state-of-the-art post-training quantization methods, with a pronounced improvement of 2.66 perplexity gain on Llama 3.2 1B with QTIP.
+
+
+% \todo{running title}
+% \todo{reference only once}
+\end{abstract}
+
+\section{Introduction}
+The past decade has witnessed the thriving of Large Language Models, which have exhibited their great potential in various domains, such as reasoning \cite{NEURIPS2022_9d560961}, code generation \cite{hui2024qwen25codertechnicalreport} and instruction following \cite{ouyang2022traininglanguagemodelsfollow}. However, as LLMs are becoming larger, efficiently serving or even simply launching them becomes a challenge, especially for those edge devices with limited memory. 
+One possible solution to this is weight quantization, which converts a high-precision LLM into a low-precision counterpart. 
+% For example, the size of a 13B model reduces to a quarter when weights are converted from 16-bit to 4-bit, and can be easily served on a single 24G consumer GPU.
+As the main bottleneck of LLM decoding is loading weights from memory to chip, weight quantization also proportionally accelerate decoding. 
+
+Many previous methods have demonstrated the possibility to compress LLM into lower precision. Specifically, post-training quantization (PTQ) methods~\cite{frantar2023gptqaccurateposttrainingquantization,MLSYS2024_42a452cb,pmlr-v202-xiao23c,NEURIPS2023_0df38cd1,pmlr-v235-kim24f,lin2024duquant,tseng2024qtip,zhang2025sageattention,zhang2024sageattention2} are popular since they do not require the expensive training procedure.
+Although most PTQ methods are feasible with models such as OPT \cite{zhang2022optopenpretrainedtransformer} and Llama 2 \cite{touvron2023llama2openfoundation}, the effectiveness of these methods on state-of-the-art models in preserving accuracy remains an open question. Empirical study~\cite{kumar2024scalinglawsprecision} reveals that the quantization difficulty depends on the ratio of dataset size  and model size. As recent LLMs, such as Phi-4~\cite{abdin2024phi4technicalreport}, are typically trained with more than ten trillion tokens, it is even challenging to compress them to 4-bit without accuracy degradation.
+
+
+
+% Our investigation reveals two key phenomena:
+% 1) \textbf{Smaller models are harder to quantize.} Accuracy decrease after quantization becomes more prominent as LLMs decrease in size. In general, the output logits of a quantized model converge to its full-precision counterpart, as dictated by Law of Large Numbers. With fewer parameters, maintaining its output becomes more challenging as variance becomes larger. For example, state-of-the-art models with $1\sim3$ billion parameters, such as Phi-3.5 mini \cite{abdin2024phi3technicalreporthighly}, Llama 3.2 \cite{grattafiori2024llama3herdmodels}, TinyLlama \cite{zhang2024tinyllamaopensourcesmalllanguage}, suffers from larger accuracy degradation compared with frontier 300B models. Given their primary deployment on edge devices, compressing these smaller models is even more meaningful.
+% 2) \textbf{Stronger models are harder to quantize.} Latest models are pre-trained with higher data quality and more tokens, yielding a denser knowledge representation \cite{xiao2024densinglawllms}. Intuitively, stronger models can capture more complex structures in data, requiring more fine-grained weight distribution. Reducing the model's precision then damages model capacity more severely. Relevant research has also demonstrated that this rapid improvement in LLM capacity makes quantization harder than ever before \cite{kumar2024scalinglawsprecision}.
+
+% Low-bit quantization of LLMs leverages the unequal importance of weight dimensions, requiring algorithms to incorporate a sensitivity metric to capture their impact. There are some dimensions that are more important than others, that a slight modification of the weight will yield a large distortion to model's output~\cite{MLSYS2024_42a452cb}. Therefore, the quantization algorithm should be aware of a \emph{sensitivity metric}, which reflects the model's sensitivity to each weight dimension.
+Existing low-bit quantization methods for LLMs exploit the unequal importance of weight dimensions, necessitating the use of a sensitivity metric to quantify their impact. Extensive experiments have demonstrated that certain dimensions are more critical than others, where even slight modifications to these weights can cause significant distortions in the model’s output~\cite{MLSYS2024_42a452cb}. Therefore, an accurate \emph{sensitivity metric} for weight dimensions is essential for the effectiveness of a quantization algorithm.
+Consider quantizing a model $\mathcal{M}$ with weights $\wv\in \mathbb{R}^D$ using a calibration set $\Dc$. 
+A PTQ method typically consists of two stages. In the first stage, a sensitivity metric $S$ is calculated on the calibration set, which is typically a vector indicating the element-wise\footnote{For channel-wise sensitivity metrics such as AWQ \cite{MLSYS2024_42a452cb}, the definition of sensitivity can also be extended to be element-wise by simple broadcasting along the other dimension.} importance: $\vv=S(\mathcal{M},\Dc)\in \mathbb{R}^D$. 
+In the second stage, the sensitivity vector is used to quantize $\wv$: $\Tilde{\wv} = Q(\wv,\vv)$, where $Q$ is the quantization process, and $\Tilde{\wv}\in \mathbb{R}^D$ is the low-precision weight vector. For example, the simplest technique is to store the most sensitive elements in full precision to preserve accuracy. For another, a scale can be applied to salient weights to diminish the relative quantization error.
+% The success of a PTQ method highly relates to whether the sensitivity metric can accurately reflect the impact of quantizing each dimension. Typical sensitivity metric includes gradient~\cite{shao2024gwqgradientawareweightquantization}, activation~\cite{MLSYS2024_42a452cb}, and Hessian~\cite{frantar2023gptqaccurateposttrainingquantization,pmlr-v235-kim24f}\todo{need more?}\jianfei{not here. Elaborate in the related work part}. 
+
+
+In this work, we empirically evaluate the accuracy of sensitivity metrics in predicting the change in the loss function caused by weight quantization. Unfortunately, \emph{none of the existing sensitivity metrics is sufficiently accurate}, in the sense that they cannot predict the change of loss function caused by weight quantization.  We identify two key reasons why previous methods fail to accurately estimate sensitivity:
+1) \textbf{Small convergence radius:} The complicated loss landscape of LLM makes the local gradient and Hessian based approximation only valid in a very small region near $\wv$. Specifically, the quantized weight $\Tilde{\wv}$ falls outside the convergence radius. 
+2) \textbf{Misalignment of Sensitivity between $\wv$ and $\Tilde{\wv}$:} While previous methods only calculate the sensitivity based on $\wv$, sensitivity results might change: previously sensitive weights may lose importance after quantization, and other non-sensitive weights may emerge as sensitive.
+%3) \textbf{Suboptimal Calibration Dataset:} Previous methods utilize pre-training dataset to calibrate instruction following models, potentially hindering the model's ability to maintain its instruction-following capabilities.
+% \jianfei{I edited paragraphs above}
+
+
+To overcome these difficulties, we introduce PQI, a novel sensitivity metric to estimate the influence of each quantized weight. First, PQI only leverages the local continuity of the model, which can be easily achieved. Additionally, both $\wv$ and $\Tilde{\wv}$ are considered to calculate $\vv$, making it more accurate.
+%Besides, we propose to use instruction tuning dataset for calibration, so dataset distributions should are closer to the real instruction following scenarios.
+Our contributions are summarized as follows:
+\begin{compactitem}[$\bullet$]
+\item We propose Post-quantization Integral (PQI), an accurate sensitivity metric designed to compute the element-wise importance of a quantized model.
+\item We introduce ReQuant, a pipeline that utilizes PQI to enhance the quality of a quantized model by a Dense-and-Sparse  \cite{li2023losparsestructuredcompressionlarge,pmlr-v235-kim24f} decomposition.
+\item When applied to Llama 3.2 1B model, ReQuant can reduce the perplexity up to 2.6 and enhance MATH \cite{NEURIPS_DATASETS_AND_BENCHMARKS2021_be83ab3e} few-shot by nearly 3\%, compared to SqueezeLLM \cite{pmlr-v235-kim24f} and QTIP \cite{tseng2024qtip} baselines.
+\end{compactitem}
+
+% To summarize, we introduce SqueezeLLM\#, the state-of-the-art weight-only quantization method specially designed for $1\sim3$ billion small LLMs with the following properties.
+% \begin{compactitem}[$\bullet$]
+% \item We propose post-quantization integral (PQI), a posterior and accurate sensitivity metric to analysis and locate important weights. Utilizing this method, we dismantle dense-and-sparse decomposition in SqueezeLLM \cite{pmlr-v235-kim24f} into two parts: self-adaptive outlier selection, and stepwise significant weights detach. Results show that SqueezeLLM\# surpass previous methods on both pre-training perplexity and downstream reasoning tasks.
+% \item We propose to use a \todo{complete the sentence} To the best of our knowledge, this is the first report to calibrate instruction following models with an instruction dataset.
+% \item Specially, the PQI pipeline used in SqueezeLLM\# is orthogonal to most of the quantization methods before, thus can be extended to other weight-only quantization methods. Results demonstrates the benefit of PQI on grouping-based methods like AWQ \cite{MLSYS2024_42a452cb} and codebook-based methods like QTIP \cite{tseng2024qtip}.
+% \end{compactitem}
+
+\section{Related Work}
+\paragraph{Post-training Quantization}
+Early attempts to quantize transformers \cite{NEURIPS2022_1caf09c9,frantar2023gptqaccurateposttrainingquantization} utilize Hessian to calibrate quantized weights. Other studies focus on activation outliers \cite{NEURIPS2022_c3ba4962,pmlr-v202-xiao23c,MLSYS2024_42a452cb}. However, all of these studies either suffer from suboptimal accuracy or low compression ratio problems.
+% (8-bit integer quantization nearly keeps model's accuracy, but doubles memory usage compared with 4-bit or 3-bit integers).
+Another method is to resolve outliers via rotation \cite{ma2024affinequant,shao2024omniquant,lin2024duquant,ashkboos2024quarotoutlierfree4bitinference,liu2024spinquantllmquantizationlearned}. However, those methods require a thorough search of the rotation matrices, which brings extra costs. Codebook-based algorithms \cite{tseng2024quip,pmlr-v235-kim24f,tseng2024qtip} compress the model into a pre-computed lookup table and its indices. Other lookup-free methods \cite{NEURIPS2023_1feb8787} can also be categorized as a pre-established codebook. Constructing the codebook is non-trivial, since the distribution of the codebook needs to be aligned with weight distributions. Thus, most of the intuitive codebooks can only reach suboptimal performance.
+
+\paragraph{Other Quantization Methods} Quantizaion Aware Training (QAT) methods dynamically quantize weights during training rather than after training \cite{liu-etal-2024-llm,wang20241bitaiinfra11}. However, this technique is still immature and requires considerable training cost. 
+In contrast to accuracy-centric studies, others focus on activation and KV cache quantization \cite{liu2023llmqatdatafreequantizationaware,hooper2024kvquant,lin2024qserve}, which strikes a balance between accuracy and fast inference. Since outliers in activations are equally or even more important than in weights, those methods typically adopt naive grouping-based quantization, which can maximize inference speed with higher accuracy loss than post-training quantization methods. Some other studies investigate data parallelism \cite{jia2024sdpbit},  adapters for quantized models \cite{NEURIPS2023_1feb8787,li2024loftq,xia2024efficient}, and low-bit optimizers \cite{dettmers2022bit,NEURIPS2023_3122aaa2}, etc. These studies involve model pre-training and are orthogonal to our study.
+
+
+
+\section{Background}
+In this section, we first present an overview of PTQ methods. Afterward, we revisit common sensitivity metrics in them.
+
+\subsection{Post-training Quantization}
+We classify PTQ methods into two primary categories based on their quantization strategy.
+\paragraph{Grouping-based Quantization}
+Let $\{\wv_i\}_{1\leq i \leq d}$ be $d$ group splits of $\wv$, and corresponding sensitivity $\{\vv_i\}_{1\leq i \leq d}$. Each group is quantized with its own quantization step $s_i$:
+\begin{align*}
+    \hat{\wv}_{i}&=\operatorname{preprocess}(\wv_i,\vv_i),\\
+    \Tilde{\wv}_i&=s_i\cdot\operatorname{round2int}(\frac{\hat{\wv}_{i}}{s_i}),s_i=\frac{\max\abs{\wv_i}}{2^N-1},
+\end{align*}
+where $\operatorname{preprocess}$ is basically a transformation that makes sensitive elements more accurate to quantize, and $\operatorname{round2int}$ performs element-wise rounding. For example, in GPTQ \cite{frantar2023gptqaccurateposttrainingquantization}, the preprocessing step is performed by dynamically adjusting Hessian and quantized weights, and in AWQ, by multiplying channel-wise activations.
+
+\paragraph{Codebook-based Quantization} Methods based on codebooks relie on a pre-computed lookup table $\Tv\in\mathbb{R}^K$, which is generally a vector of $K$ possible high-precision values built from $\wv$ and $\vv$, and $\Tilde{\wv}$ is obtained by rounding $\wv$ to the nearest possible entry in $\Tv$:
+\begin{align*}
+    \Tv&=\operatorname{build}(\wv,\vv)\\
+    \Tilde{\wv}&=\operatorname{round2nearest}(\wv,\Tv).
+\end{align*}
+For example, in SqueezeLLM, $\Tv$ is with K-means: $\min_{\tv}(\tv-\wv)^\top\Hv(\tv-\wv)$, with the clustering center vector $\tv$ serving as entries in $\Tv$. $\Hv\in\mathbb{R}^{D\times D}$ is the diagonal Hessian matrix and $\vv$ is the non-zero elements in it:
+$\vv=\operatorname{diag}(\Hv)$.
+% \jianfei{L and H do not align}
+In QTIP, the table is constructed based on Gaussian distribution. Note that some methods such as QLoRA \cite{NEURIPS2023_1feb8787} do not require a sensitivity metric, and build the lookup table merely on weight distributions.
+
+\subsection{Sensitivity Metrics}
+% \todo{do we need to elaborate calibration set?}
+% \jianfei{maybe just mention that calibration set}
+% \jianfei{besides the sensitivity metric, elaborate how quantization methods utilize the sensitivity}
+The sensitivity $\vv$ is the metric used to signify the importance of each weight.  Of note, we use $f$ to denote the loss function, $F$ to denote the optimization target: $F(\wv)=\frac{1}{n} \sum \limits_{i=1}^n f (\wv;\xv_{[i]})
+$, with $\Dc = \{\xv_{[i]}\}_{i=1}^n$ denoting a calibration set of $n$ samples. An ideal sensitivity metric should accurately predict the change of loss function $F(\Tilde{\wv})-F(\wv)$, which we denote as $\Delta F$.
+Theoretically, under ideal conditions with $K$th-order continuously differentiable partial derivatives around $\mathbf{w}$, $\Delta F$ can be expressed with Taylor series:
+\begin{align*}
+% \label{eqn:talor}
+    \Delta F=\sum_{k=1}^{K}\frac{1}{k!}\left(\sum_{i=1}^{n}(\Tilde{w}_i-w_i)\frac{\partial}{\partial w_i}\right)^kF(\wv)+o(\abs{\Tilde{\wv}-\wv}^K).
+\end{align*}
+By keeping the first two terms, $\Delta F$ can be reduced as:
+\begin{small}
+\begin{align}
+\label{eqn:first-and-second}
+    \Delta F\approx\nabla_{\wv} F(\wv)^\top(\Tilde{\wv}-\wv)+\frac{1}{2}(\Tilde{\wv}-\wv)^\top\Hv(\Tilde{\wv}-\wv).
+\end{align}
+\end{small}
+Taking the special cases of Eq. (\ref{eqn:first-and-second}) derives three metrics that are widely used: gradient, activation, and Hessian. It is worth noticing that the three metrics are calculated from the dense model  before quantization. This means that we can only make use of the original weights $\wv$ to predict loss function change.
+\begin{compactitem}[$\bullet$]
+    \item \textbf{Gradient:} \citet{shao2024gwqgradientawareweightquantization} propose to use gradient as sensitivity: $\vv=\nabla_{\wv}F(\wv)$, where they choose to keep weights with the largest gradients in 16 bits. This approach retains the first-order term in Taylor's formula:
+    \begin{align}
+    \label{eqn:gradiet}
+        \Delta F\approx\nabla_{\wv}F(\wv)^\top(\Tilde{\wv}-\wv).
+    \end{align}
+    \item \textbf{Activation:} \citet{MLSYS2024_42a452cb} propose to use input activation of each linear layer as its sensitivity. Note that activation equals gradient only in simple cases (one linear layer with L1 norm loss). Since a LLM consists of multiple layers and involves non-linearity, activation only represents a special case. To take advantage of this, they propose to apply different channel-wise scales to weights, thus recovering accuracy.
+    \item \textbf{Hessian:} \citet{NIPS1989_6c9882bb} first propose to use Hessian to calculate the change in loss:
+    \begin{align}
+    \label{eqn:Hessian}
+        \Delta F\approx\frac{1}{2}(\Tilde{\wv}-\wv)^\top\Hv(\Tilde{\wv}-\wv),
+    \end{align}
+    since the gradient is close to zero when the model is well pre-trained. Following this line of research, later methods \cite{frantar2023gptqaccurateposttrainingquantization,pmlr-v235-kim24f,ding2024cbqcrossblockquantizationlarge} reduce the Hessian matrix to diagonal or block diagonal. Typically, to leverage Hessian requires to minimize Eq. (\ref{eqn:Hessian}), for example, by gradient descending \cite{tseng2024qtip} or K-means \cite{pmlr-v235-kim24f}.
+\end{compactitem}
+
+\section{Analysis of Existing Sensitivity Metrics}
+The core of sensitivity is to convert element-wise quantization errors into estimation of $\Delta F$, thus analyzing the importance of each dimension. The sensitivity should accurately predict $\Delta F$, so we can specially choose the quantized weight $\Tilde \wv$ to minimize $\Delta F$. Unfortunately, our empirical study shows that Eq.(\ref{eqn:first-and-second}) is very inaccurate for LLMs.
+
+% We start this section by examining the drawbacks of prevalent sensitivity metrics. %, followed by proposing PQI as a correction of them.
+
+% \subsection{Second order approximation}
+% \label{sec:drawback}
+
+% Theoretically, under ideal conditions with $K$th-order continuously differentiable partial derivatives around $\mathbf{w}$, the change in loss can be expressed with Taylor series:
+% \begin{align*}
+% % \label{eqn:talor}
+%     \Delta F\approx\sum_{k=1}^{K}\frac{1}{k!}\left(\sum_{i=1}^{n}(\Tilde{w}_i-w_i)\frac{\partial}{\partial w_i}\right)^kF(\wv)+o(\abs{\Tilde{\wv}-\wv}^K).
+% \end{align*}
+% Particularly, by keeping the first two terms, the change of loss can be expressed as the following equation:
+% \begin{align}
+% \label{eqn:first-and-second}
+%     \Delta F\approx\nabla_{\wv}F(\wv)^\top(\Tilde{\wv}-\wv)+\frac{1}{2}(\Tilde{\wv}-\wv)^\top\Hv(\Tilde{\wv}-\wv).
+% \end{align}
+
+
+\subsection{Precision of the approximation}
+We run a simple experiment to quantize the 16-layer Llama 3.2 1B \cite{grattafiori2024llama3herdmodels} model with the simple codebook-based quantization method SqueezeLLM. We quantize the model to 4-bit with no detached outliers. We investigate two settings: (1) only quantize one layer, while leaving all other layers in full precision; (2) quantize all layers. For each setting, we compute the actual $\Delta F$ as well as the first order and second order term on the right hand side of Eq.~(\ref{eqn:first-and-second}).
+Here, the Hessian matrix is computed by Fisher information approximation: $\Hv\approx -\frac{1}{n}\sum_i^{n} \nabla f_{\wv}(\wv,\xv_{[i]}) (\nabla f_{\wv}(\wv,\xv_{[i]}))^\top$.
+% Here, the second order term is computed by differentiating the Jacobian-vector product: $\Hv(\Tilde{\wv}-\wv) = \nabla_{\wv}\left(blah blah \right)$\jianfei{complete the equation: how to compute Hessian vector product with autodiff?}. 
+The result is listed in \cref{table:first-order-and-second-order}. 
+We have several observations, which may be surprisingly different from the common belief: 
+
+\begin{table}[htb!]
+\caption{First-order, second-order term and actual $\Delta F$ in \cref{eqn:first-and-second}.
+% \jianfei{Add a sum column?}
+}
+\label{table:first-order-and-second-order}
+\begin{center}
+\begin{small}
+% \begin{sc}
+\begin{tabular}{lccc}
+\toprule
+\makecell{\textbf{Quan-}\\\textbf{tized}\\\textbf{Layer}} & \textbf{First-order} & \textbf{Second-order} & \textbf{Actual} $\Delta F$ \\
+\midrule
+1                 & 7.10E-04        & -5.98E-06       & 6.88E-03  \\
+2                 & -6.58E-05       & -4.54E-06       & 4.45E-03  \\
+3                 & -3.21E-04       & -3.66E-06       & 3.67E-03  \\
+4                 & -5.04E-04       & -3.68E-06       & 3.82E-03  \\
+5                 & -7.00E-04       & -3.75E-06       & 3.72E-03  \\
+6                 & -6.29E-04       & -3.61E-06       & 4.27E-03  \\
+7                 & -2.04E-04       & -3.63E-06       & 5.06E-03  \\
+8                 & 6.82E-05        & -3.60E-06       & 5.59E-03  \\
+9                 & 5.75E-05        & -3.97E-06       & 6.85E-03  \\
+10                & 2.86E-04        & -4.10E-06       & 7.78E-03  \\
+11                & -6.43E-04       & -3.66E-06       & 6.57E-03  \\
+12                & 8.29E-04        & -2.95E-06       & 6.81E-03  \\
+13                & 6.14E-04        & -2.80E-06       & 5.83E-03  \\
+14                & 1.30E-03        & -2.65E-06       & 6.57E-03  \\
+15                & -2.52E-04       & -2.84E-06       & 5.30E-03  \\
+16                & 3.47E-04        & -5.05E-06       & 9.79E-03  \\
+All               & 8.92E-04        & -6.05E-05       & 1.00E-01  \\
+\bottomrule
+\end{tabular}
+% \end{sc}
+\end{small}
+\end{center}
+\end{table}
+
+\paragraph{Observation 1: Second-order approximation is not accurate}
+The most important observation is that the second-order approximation Eq.~(\ref{eqn:first-and-second}) deviates significantly from the actual change of loss $\Delta F$. Note that $\Delta F$ is always positive, which aligns with the intuition that the loss should increase after quantization. However, the sum of first- and second- order terms is much smaller than $\Delta F$, by more than an order of magnitude, implying that \emph{the second-order approximation significantly underestimates the change of loss}. The sum is even negative for sum layers, meaning that second-order approximation incorrectly predicts the decrease in loss after quantization. 
+
+A direct consequence is that, neither the gradient-based approximation Eq.~(\ref{eqn:gradiet}) nor the Hessian-based approximation Eq.~(\ref{eqn:Hessian}) is accurate. Moreover, as the first- and second- order terms are both nonzero, both of them cannot be omitted. 
+
+% sign difference
+\paragraph{Observation 2: Layers are interdependent}
+Another observation is that, the $\Delta F$ for quantizing each layer separately does not sum to the $\Delta F$ for quantizing all layers at once. While the first-order terms should be summable, all the higher-order terms can reflect correlations between layers. For example, the non-diagonal elements in the Hessian. This implies that separately computing each layer's sensitivity may not work. 
+
+
+\subsection{Convergence Radius}
+The reason behind these counterintuitive observations is the convergence radius of Taylor's expansion. Eq.~(\ref{eqn:first-and-second}) requires the LLM to exhibit ideal mathematical properties: the existence of Hessian, and closeness between $\Tilde{\wv}$ and $\wv$. The definition of Hessian can be extended to non-differentiable activation functions such as ReLU~\cite{li2017convergence}. However, the closeness between $\Tilde{\wv}$ and $\wv$ is not guaranteed. Specifically, the Taylor series is meaningful only when $\tilde{\mathbf{w}}$ falls within the convergence radius of $\mathbf{w}$. However, LLMs have billions of parameters, leading to substantial total quantization errors and large $\norm{\Tilde{\wv}-\wv}$ distance.
+
+To verify this, we gradually move $\Tilde{\wv}$ towards $\wv$ by an interpolation $\wv'=(1-\lambda)\wv+\lambda\Tilde{\wv}$. When $\lambda\rightarrow 0$, we can narrow the distance $\norm{\wv'-\wv}\rightarrow 0$. We list $\Delta F=F(\wv')-F(\wv)$ with different $\lambda$ in \cref{table:lambda}. Results show as $\lambda$ decreases, the second-order approximation becomes more accurate, and the Hessian term diminishes. 
+When $\lambda\le 10^{-2}$, the gradient term alone is quite accurate. 
+
+\begin{table}[htb!]
+\caption{Actual $\Delta F$ with different $\lambda$.}
+\label{table:lambda}
+\begin{center}
+\begin{small}
+% \begin{sc}
+\begin{tabular}{lccc}
+\toprule
+$\lambda$ & \textbf{First-order} & \textbf{Second-order} & \textbf{Actual} $\Delta F$ \\
+\midrule
+1E-1                 & 8.92E-5 & -6.05E-7 & 1.00E-3 \\
+5E-2                 & 4.46E-5 & -1.51E-7 & 2.73E-4 \\
+1E-2                 & 8.92E-6 & -6.05E-9 & 1.81E-5 \\
+5E-3                 & 4.46E-6 & -1.51E-9 & 6.68E-6 \\
+1E-3                 & 8.92E-7 & -6.05E-11 & 9.54E-7 \\
+\bottomrule
+\end{tabular}
+% \end{sc}
+\end{small}
+\end{center}
+\end{table}
+
+%the values of first-order term and $\Delta F$ nearly match
+%, and when $\lambda<10^{-2}$, their order of magnitude almost meet with each other.
+
+% We highlight several contradictions which reveals the latent mismatch between predicted and actual change of loss in \cref{eqn:first-and-second}. Those predictions are all made according to post-quantization sensitivity.
+% \todo{``-wise''}
+
+% \jianfei{simply gradient cannot predict}
+% \paragraph{Contradiction 1: Unpredictable Fluctuation of Layer-wise $\Delta F$}
+% The first question we should consider in sensitivity analysis is whether the sign of first-order term and second-order term aligns with actual $\Delta F$. We get started by focusing on first-order term, \ie, the gradient term. Intuitively, for a quantized model, $\Delta F$ should be positive, however, this is not necessarily the case.
+
+% We run a simple experiment to quantize the 16-layer Llama 3.2 1B \cite{grattafiori2024llama3herdmodels} model with the simple codebook-based quantization method SqueezeLLM \cite{pmlr-v235-kim24f}. We quantize the model into 4 bits with no detached outliers, one linear layer at a time. As shown in \cref{table:first-order-and-second-order}, the first-order term is paradoxically negative in layer 2, 3, 4, 5, 6, 7, 8, 9, 11, 15, denoting that gradient fails to predict $\Delta F$ in those layers.
+
+% \jianfei{which is dominating}
+% \paragraph{Contradiction 2: Confusing Priorities between Gradient and Hessian}
+% The second question to consider is which term takes the priority. Intuitively, gradient should converge to zero for a pre-trained model, thus the Hessian term would be larger. However, since Hessian is a second-order term, and typically quantization error $\abs{\Tilde{w_i}-w_i}\ll1$, the multiplier would be much smaller. To verify this, we take a step further and expand \cref{table:first-order-and-second-order} in Contradiction 1 with each layer's Hessian term. Compared with gradient term, hessian term is with the same order of magnitude. Thus, neither of those terms should be discarded.
+
+
+
+% \jianfei{}
+% \paragraph{Contradiction 3: Inability to Predict Total $\Delta F$}
+% One of the most important problems is that \cref{eqn:first-and-second} fails to accurately quantify $\Delta F$, as also shown in \cref{table:first-order-and-second-order}. 
+% To further look into the phenomenon, we tackle this problem in two steps: 1) to determine the precise $\Delta F$ for each layer; 2) to compute total $\Delta F$ via layer-wise $\Delta F$.
+
+% To resolve the first step requires the LLM to exhibit ideal mathematical properties: existence of Hessian, and closeness between $\Tilde{\wv}$ and $\wv$. The definition of Hessian can be extended to non-differentiable activation functions such as ReLU. However, the closeness between $\Tilde{\wv}$ and $\wv$ is not guaranteed. Specifically, Taylor series is meaningful only when $\tilde{\mathbf{w}}$ falls within the convergence radius of $\mathbf{w}$. However, LLMs have billions of parameters, leading to substantial total quantization errors and large $\norm{\Tilde{\wv}-\wv}$ distance.
+% To verify this, we manage to shrink the gap by an interpolation $\wv'=(1-\lambda)\wv+\lambda\Tilde{\wv}$. When $\lambda\rightarrow 0$, we have $\norm{\wv'-\wv}\rightarrow 0$. We list $\Delta F=F(\wv')-F(\wv)$ with different $\lambda$ in \cref{table:lambda}. Result show that when $\lambda<10^{-3}$, the values of first-order term and $\Delta F$ nearly match, and when $\lambda<10^{-2}$, their order of magnitude almost meet with each other.
+
+% The challenge for the second step is the potential inter-layer correlations among different layers, which are identified by the non-diagonal elements in $\Hv$. To prove this phenomenon, we consider listing $\Delta F$ when quantizing a single layer and the total $\Delta F$ when quantizing the whole model (as detailed in \cref{table:first-order-and-second-order}). Apparently, summing up layer-wise $\Delta F$ does not accurately match the total $\Delta F$.
+
+% From this, we propose the following insights:
+
+% \textit{Incompleteness: Simply adding gradient term and hessian term would not yield the correct layer $\Delta F$.}
+
+% \textit{Non-linearity: Even if layer-wise $\Delta F$ is precisely calculated, the sum of $\Delta F$ of all layers is not equivalent to total $\Delta F$.}
+
+
+
+
+
+
+\section{Post-quantization Integral: An Accurate Sensitivity Metric}
+\label{sec:pqi}
+
+In this section, we propose a novel sensitivity metric, Post-quantization Integral (PQI), which can \emph{accurately} predict the change in loss in a \emph{fine-grained} way of quantizing each dimension. Most importantly, PQI works by decomposing the distant path from $\wv$ to $\Tilde{\wv}$ into many small fragments, so each one can be approximated accurately by Taylor formula. Besides, both $\wv$ and $\Tilde{\wv}$ are considered, so sensitivity is more precise.
+% \paragraph{Motivation for the Design}
+% From the analysis in \cref{sec:drawback}, our sensitivity metric should involve the following principles: 1) the metric itself should be accurate enough to calculate $\Delta F$; 2) the metric should be linear, meaning that layer-wise $\Delta F$ could be accumulated to calculate total $\Delta F$.
+% Recall that experiments in \cref{table:lambda} has proved that with a tiny change of $\wv$, is feasible to estimate $\Delta F$. Thus, if we take multiple tiny steps until finally reaching $\Tilde{\wv}$, the problem should be well resolved. Based on this insight, we propose an accurate sensitivity metric, which we call as Post-quantization Integral (PQI). 
+Formally, given that $\Delta F$ can be rewritten as the integral
+\begin{align}
+\label{eqn:integral}
+    \Delta F&=F(\Tilde{\wv})-F(\wv)=\int_{C}(\nabla_{\tv} F(\tv))^\top d\tv\nonumber
+    \\
+    &=\left[\int_{0}^{1}\nabla F((1-t)\wv+t\Tilde{\wv}) dt \right]^\top(\Tilde{\wv}-\wv),
+\end{align}
+where $C$ be any trajectory\footnote{Since $\nabla F$ is a potential function, the result is actually not related to $C$.} from $\wv$ to $\Tilde{\wv}$. we define PQI as
+\begin{align}
+\label{eqn:pqi}
+    \vv_{PQI}=\abs{\int_{0}^{1}\nabla F((1-t)\wv+t\Tilde{\wv}) dt},
+\end{align}
+and we define:
+\begin{align}
+\label{eqn:pqi-loss}
+    \Delta F_{PQI}=\vv_{PQI}^\top\abs{\Tilde{\wv}-\wv}.
+\end{align}
+Here, $\abs{\cdot}$ means element-wise absolute value.
+Note that in $\vv_{PQI}$ and $\Delta F_{PQI}$, we omit the sign of each dimension, only focusing on its magnitude. Thus, $\Delta F_{PQI}$ stands for an approximate upper bound of $\Delta F$. This is because when counting total $\Delta F$, positive and negative entries in Eq. (\ref{eqn:integral}) will offset each other. However, this may lead to overfitting problems. To solve this, we need to take both positive and negative elements as an equal impact on the quantization results, and maximize generalization performance. Since we do not differentiate the sign when evaluating sensitivity, $\Delta F_{PQI}$ is slightly different from the original definition.
+
+% \jianfei{discuss the sign, and point out that $\Delta F_{PQI}$ is an approximate upper bound of $\Delta F$: Note that in practice, we do not differentiate the sign of PQI when evaluating sensitivity, in order to maximize generalization performance. Thus, calculated $\Delta F_{PQI}$ is slightly different from its original definition.}
+
+In practice, We complete the numerical integration with the following rectangle approximation:
+\begin{align}
+\label{eqn:pqi}
+    \vv_{PQI}=\frac{1}{N}\sum_{i=1}^{N} \abs{\nabla F\left(\wv+\frac{i}{N}(\Tilde{\wv}-\wv)\right)},
+\end{align}
+where $N$ is the number of intervals. \cref{table:pqi} shows the taking $N\ge32$ can control the error within $\sim$0.1\%.
+
+PQI can be used as a fine-grained metric for predicting the effect of quantizing \emph{each dimension} to the loss. Quantizing an element $w_i$ to $\tilde w_i$ yields $F$ to increase by $v_{PQI, i} \abs{\tilde w_i - \tilde w_i}$. Moreover, notice that the change in loss Eq.~(\ref{eqn:pqi-loss}) is \emph{linear} with $\tilde \wv$. Therefore, the effect of quantizing multiple dimensions is directly summable. Hence we can leverage PQI to estimate the effect of quantizing a group, a channel, a layer, or a block of weights by summing up $v_{PQI, i} \abs{\tilde w_i - \tilde w_i}$ for each element $w_i$ in the corresponding group.
+
+\paragraph{Numerical Experiments}
+We repeat the experiment of Llama 3.2 1B model but use our proposed PQI and counting average $\Delta F_{PQI}$ for each layer. We choose $N=32$ and sample a batch of 1000 sentences from WikiText-2 \cite{merity2017pointer}, while we keep the rest settings the same as \cref{table:first-order-and-second-order}. Results in \cref{table:layer-pqi} show that taking 32 intervals for integral yields perfect accuracy. Furthermore, we observe: 1) shallow layers have larger average $\Delta F_{PQI}$, while deeper layers typically have smaller $\Delta F_{PQI}$; 2) in a single layer, different sublayers exhibit different sensitivity. Specifically, \texttt{v\_proj} has the largest average $\Delta F_{PQI}$, denoting greatest impact on final results, followed by \texttt{k\_proj} and \texttt{o\_proj}.
+
+
+% Compared with the previous methods, Eq.~\ref{eqn:integral} can successfully calculate the precise fine-grained influence of each dimension on final loss.  , and  Ablations in \cref{table:pqi} shows that 
+%In spite of the accuracy, it is a completely linear metric, since layer-wise $\Delta F$ directly adds up for the final results. 
+
+%\paragraph{Analysis to PQI Results}
+
+\begin{table}[htb!]
+\caption{Predicted $\Delta F$ with intervals we split. For reference, the actual $\Delta F(\wv)$ on this dataset should be 0.1024.}
+\label{table:pqi}
+\begin{center}
+\begin{small}
+% \begin{sc}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Intervals} & \textbf{Predicted} $\Delta F$ & \textbf{Error} \\
+\midrule
+4                 & 1.042E-1 & 1.72E-2 \\
+8                 & 1.032E-1 &  8.39E-4\\
+16                 & 1.028E-1 & 3.90E-4 \\
+32                 & 1.026E-1 & 1.62E-4 \\
+
+\bottomrule
+\end{tabular}
+% \end{sc}
+\end{small}
+\end{center}
+\end{table}
+
+
+The only consideration about PQI now is that it cannot be used to make predictions ahead of quantization, since $\tilde \wv$ is required in advance to construct the path from $\wv$ to $\tilde \wv$. Therefore, we cannot leverage PQI directly to determine the optimal $\tilde \wv$ that minimizes the loss increment. Our solution is to first obtain a ``draft'' version of the quantized model with a traditional sensitivity metric, and then refine the quantization with PQI, which we shall discuss next. 
+%Thus, we still need traditional sensitivity to obtain a . In Sec. \ref{sec:method}, we will comprehensively explore the application of PQI in combination with traditional sensitivities.
+
+
+
+\begin{table*}[htb!]
+\caption{Element-wise average $\Delta F_{PQI}$ of different layers and sublayers.}
+\label{table:layer-pqi}
+\begin{center}
+\begin{small}
+% \begin{sc}
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Layer} & \textbf{Q}      & \textbf{K}      & \textbf{V}      & \textbf{O}      & \textbf{Gate}   & \textbf{Up}     & \textbf{Down}   \\
+\midrule
+1     & 4.53E-08 & 9.93E-08 & 1.59E-07 & 9.13E-08 & 4.22E-08 & 4.99E-08 & 5.31E-08 \\
+5     & 4.16E-08 & 6.66E-08 & 1.07E-07 & 7.37E-08 & 2.57E-08 & 4.14E-08 & 4.37E-08 \\
+8     & 3.83E-08 & 6.11E-08 & 9.94E-08 & 8.83E-08 & 2.46E-08 & 4.01E-08 & 4.72E-08 \\
+11    & 2.63E-08 & 4.53E-08 & 7.88E-08 & 4.67E-08 & 2.90E-08 & 3.78E-08 & 4.61E-08 \\
+\bottomrule
+\end{tabular}
+% \end{sc}
+\end{small}
+\end{center}
+\end{table*}
+
+
+\section{ReQuant: A Sensitivity-aware Quantization Pipeline}
+\label{sec:method}
+In this section, we take advantage of PQI by proposing ReQuant, a quantization pipeline orthogonal to most of previous LLM quantization methods, and can be easily combined with the original quantization process. The core of this pipeline is a Dense-and-Sparse detach:
+\begin{align}
+    \Tilde{\wv} = Q(\wv-\wv_o,\vv)+\wv_o+\wv_s,
+\end{align}
+where $Q(\wv-\wv_o,\vv)$ is a low-precision dense weight vector, while $\wv_o$ and $\wv_s$ are high-precision sparse outliers and significant weights, respectively. We start by explaining the two sparse components in our pipeline. Then, we present an overview of the whole workflow.
+
+
+\subsection{Self-adaptive Outlier Selection}
+\label{sec:outlier-selection}
+One of the biggest challenges in LLM quantization is outliers, and previous studies have proved that removing outliers helps to promote the model's performance \cite{MLSYS2024_42a452cb,pmlr-v235-kim24f,shao2024omniquant}. 
+% For example, \citet{pmlr-v235-kim24f} propose to filter out and decompose a small proportion of weight outliers, which greatly improves the quantization resolution. 
+However, the biggest problem we identify from previous studies is that they use the same ratio or clamping threshold for all layers in the model. Recall that in \cref{sec:pqi}, we have shown that some specific layers have larger average $\Delta F_{PQI}$, indicating a larger impact on the final accuracy loss. This leads to the assumption that layers with larger $\Delta F_{PQI}$ should be allocated with more bits to quantize, correspondingly higher outlier ratio in our Dense-and-Sparse decomposition. Thus, utilizing the same ratio or threshold results in suboptimal final results. To strike a balance among different layers, we devise a ratio searching process based on PQI.
+% \jianfei{but $\Delta F$ is generally uniform?}
+The key to this method is to dynamically adjust each layer's outlier ratio according to layer-wise $\Delta F_{PQI}$.
+% Intuitively, layers with larger $\Delta F_{PQI}$ should be allocated with larger outlier ratio. 
+To tune the optimal proportion, we add a temperature factor $t$ to the fractions, and run a grid search on it:
+\begin{align}
+\label{eqn:outlier-search}
+    outlier\_num^{(i)}=\operatorname{dim}(\wv)\times r_o\% \times \frac{(\Delta F_{PQI}^{(i)})^{t}}{\sum_{i} (\Delta F_{PQI}^{(i)})^{t}},
+\end{align}
+where $r_o\%=\dim(\wv_o)/\dim(\wv)$ is the global outlier ratio. Superscripts ${(i)}$ indicate parameters of the $i$-th layers. The relevant process is formulated in Algorithm \ref{alg:o-search}.
+
+
+\begin{algorithm}[htb!]
+   \caption{Outlier Ratio Search}
+   \label{alg:o-search}
+\begin{algorithmic}
+   \STATE {\bfseries Input:} layers $l$, global outlier ratio $r_o\%$, weight vector $\wv$, original sensitivity $\vv$, search step $\alpha$, pre-quantized $\Tilde{\wv}$
+   \STATE $t_{best}=0,loss_{min}=\infty$
+   \STATE Calculate $\{\Delta F_{PQI}^{(i)}\}_{1\leq i \leq l}$ via \cref{eqn:pqi,eqn:pqi-loss}
+   % \STATE 3. Run grid search
+   \FOR{$t=0;t<1;t=t+\alpha$}
+   
+   \FOR{$i=1$ {\bfseries to} $l$}
+   \STATE Calculate $outlier\_num^{(i)}$ via \cref{eqn:outlier-search}
+   \STATE Select the largest $outlier\_num^{(i)}$ elements from $\wv^{(i)}$ as $\wv_o^{(i)}$
+   \STATE $\Tilde{\wv}=Q(\wv-\wv_o,\vv)+\wv_o$
+   \IF{$F(\Tilde{\wv})<loss_{min}$}
+   \STATE $t_{best}=t,loss_{min}=F(\Tilde{\wv})$
+   \ENDIF
+   \ENDFOR   
+   \ENDFOR
+   \STATE Calculate $\{outlier\_num^{(i)}\}_{1\leq i \leq l}$ via \cref{eqn:outlier-search}
+   \STATE \textbf{return} $\{outlier\_num^{(i)}\}_{1\leq i \leq l}$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Step-wise Significant Weights Detach}
+\label{sec:significant-detach}
+Though outlier selection improves performance, it may not be enough only to clip outliers from weights. Intuitively, the element-wise importance of weights is implied by an element-wise product: $\vv_{PQI}\odot\abs{\Tilde{\wv}-\wv}$.
+% With our PQI analysis, we can easily draw a histogram to visualize the influence of each dimension. 
+As shown in \cref{table:distribution}, some ``significant'' weights are crucial to the final output, with top 5.25\% significant weights covering over 30\% of total $\Delta F_{PQI}$. To further improve performance, we devise a \emph{greedy search} algorithm (\cref{alg:s-search}) to gradually detach $r_s\%$ important weights via PQI. $\beta \% \leq r_s\%$ is a small fraction we detach in a single pass. Here, $r_s\%$ should be an integer multiple of $\beta\%$. The reason why we choose to ``gradually'' detach is to pick out the most important weights for current $\Tilde{\wv}$, as well as minimize the estimation error. In practice, we notice that in most circumstances, even if we pick them out all at once (\ie, $\beta=r_s$), the final performance would not degrade much.
+
+\begin{table}[h]
+\caption{The proportion of significant weights we choose and how much they can cover in total $\Delta F_{PQI}$.}
+\label{table:distribution}
+\begin{center}
+% \begin{small}
+% \begin{sc}
+\begin{tabular}{cc}
+\toprule
+\makecell{\textbf{Proportion of} \\ \textbf{Significant Weights}} & \makecell{$\Delta F_{PQI}$ \textbf{percentage} } \\
+\midrule
+0.15\% & 4.53\% \\
+0.71\% & 11.29\% \\
+5.25\% & 34.06\% \\
+\bottomrule
+\end{tabular}
+% \end{sc}
+% \end{small}
+\end{center}
+\end{table}
+
+
+\begin{algorithm}[htb!]
+   \caption{Significant Weight Search}
+   \label{alg:s-search}
+\begin{algorithmic}
+   \STATE {\bfseries Input:} global significant weight ratio $r_s\%$, weight vector $\wv$, Re-quantized weights $\Tilde{\wv}$, search step $\beta\%$
+   \STATE $\wv_s=\mathbf{0}$
+   \FOR{$i=0;i<r_s/\beta;i=i+1$}
+   \STATE Calculate $\vv_{PQI}$ via \cref{eqn:pqi}
+   \STATE Calculate element-wise $\Delta F_{PQI}$ by $\vv_{PQI}\odot\abs{\Tilde{\wv}-\wv}$
+   \STATE Select the top $\beta\%$ elements with the largest $\Delta F_{PQI}$ from $(\wv-\Tilde{\wv})$ as $\wv'_s$
+   \STATE $\Tilde{\wv}=\Tilde{\wv}+\wv'_s,\wv_s=\wv_s+\wv'_s$
+   \ENDFOR
+   \STATE \textbf{return} $\wv_s$
+\end{algorithmic}
+\end{algorithm}
+
+
+\subsection{Quantization Pipeline}
+As a combination and conclusion of \cref{sec:outlier-selection,sec:significant-detach}, we now present an overview of our proposed workflow:
+
+\begin{compactitem}[$\bullet$]
+    \item[1)] Pre-quantize $\Tilde{\wv} = Q(\wv,\vv)$;
+    \item[2)] Run \cref{alg:o-search} to get $\{outlier\_num^{(i)}\}_{1\leq i \leq l}$;
+    \item[3)] Select outliers $\{\wv_o^{(i)}\}_{1\leq i \leq l}$ from $\{\wv^{(i)}\}_{1\leq i \leq l}$;
+    \item[4)] Re-quantize $\Tilde{\wv} = Q(\wv-\wv_o,\vv)+\wv_o$;
+    \item[5)] Recover significant weights $\wv_s$ with \cref{alg:s-search};
+    \item[6)] Complete quantization: $\Tilde{\wv} = Q(\wv-\wv_o,\vv)+\wv_o+\wv_s$.
+\end{compactitem}
+
+It is worth noticing that while $\wv_o$ detach the outliers of $\wv$, $\wv_s$ actually detaches the outliers of $\vv_{PQI}\odot\abs{\Tilde{\wv}-\wv}$. Besides, the actual quantization happens in step 4. Step 1 is merely a pre-quantization step to determine the outlier ratio $r_o$. $\wv_s$ is acquired after quantization, aiming to ``recover'' the accuracy of important weights. The scheme of our proposed workflow is illustrated in \cref{fig:workflow}.
+
+
+
+\begin{figure}[htb!]
+    \centering
+    \includegraphics[width=\linewidth]{workflow.pdf}
+    \caption{ReQuant pipeline.}
+    \label{fig:workflow}
+\end{figure}
+
+% The full quantization pipeline is illustrated in \cref{???}\todo{picture}.
+
+
+
+% \begin{figure}
+%     \centering
+%     \includegraphics[width=1\linewidth]{histogram.png}
+%     \caption{Distributions of element-wise $\Delta F_{PQI}$.}
+%     \label{fig:distribution}
+% \end{figure}
+
+% \subsection{Quantization of Instruction Following Models}
+
+
+
+
+\begin{table*}[htb!]
+\caption{QTIP results for Llama 3.2 1B Base/Instruct models. The entries share the same meaning as \cref{table:math}.}
+\label{table:qtip}
+\vspace{-6mm}
+\centering{
+\footnotesize{
+% \setlength{\tabcolsep}{7pt}{
+    \vspace{2mm}
+    
+    \begin{subtable}
+        \centering
+        % \scriptsize{
+
+        \vspace{-1mm}
+        \begin{tabular}{c|c|c|cc|c|c|c|c}
+         \toprule
+            \multirow{2}{*}{\textbf{Precision}} & \multirow{2}{*}{\textbf{Method}} & \multirow{2}{*}{\textbf{Calib Set}} & \multicolumn{2}{c|}{\textbf{Sparsity}} & \multirow{2}{*}{\textbf{Bits}}  & {\textbf{Mem}} & {\textbf{Base}} & {\textbf{Instruct}} \\
+            & & & $r_o$ & $r_s$ & & (GB) & Wiki2$\downarrow$ & MATH$\uparrow$\\
+            \midrule
+            \midrule
+            full & Baseline & - & - & - & 16 & 2.30 & 9.75 & 29.30\\
+            \midrule
+            \multirow{2}{*}{2-bit}& QTIP & RedPajama & - & - & 2.02 & 1.40 & 18.67 & 0.78 \\
+            & QTIP+ReQuant & RedPajama/WikiText-2/Tulu 3 & 0 & 0.5 & 2.26 & 1.47 & \textbf{16.01} & \textbf{2.68} \\
+            \midrule
+            \multirow{2}{*}{3-bit}& QTIP & RedPajama- & - & - & 3.02 & 1.72 & 11.17 & 18.78 \\
+            & QTIP+ReQuant & RedPajama/WikiText-2/Tulu 3 & 0 & 0.5 & 3.26 & 1.80 & \textbf{10.83} & \textbf{20.06}\\
+            \midrule
+            \multirow{2}{*}{4-bit} & QTIP & RedPajama & - & - & 4.02 & 2.05 & 10.12 & 26.38 \\
+            & QTIP+ReQuant & RedPajama/WikiText-2/Tulu 3 & 0 & 0.5 & 4.26 & 2.13 & \textbf{10.06} & \textbf{27.36} \\
+        \bottomrule
+        
+        \end{tabular}
+        % }
+
+    \end{subtable}
+         
+     % }
+     }
+     }
+\end{table*}
+
+
+
+\section{Experiment}
+In this section, we apply ReQuant on Llama 3.2 1B and 3B small models. We pick out three representative grouping-based and codebook-based quantization methods: AWQ, SqueezeLLM, and QTIP, and evaluate ReQuant on them.
+
+\subsection{Accuracy Results}
+For AWQ, following its original settings, we sample 100 sequences of 2048 length from Pile \cite{gao2020pile800gbdatasetdiverse} dataset as its calibration set and for the ReQuant process. To reach comparable total bits, we choose 0.25\% sparse ratio with group size of 256, while the baseline adopts 128 group size. Note that both increasing the group size and increasing sparsity improves the results, and primary results show that 256 grouping with 0.25\% sparsity gives optimal results. For SqueezeLLM, we use sampled 100 sentences from WikiText-2 with 2048 sequence length as calibration set to calculate Hessian matrix and PQI. Since SqueezeLLM adopts the same Dense-and-Sparse decomposition format as ReQuant, we simply replace the counterpart with our detached weights. For QTIP, we use RedPajama \cite{weber2024redpajama} for its original calibration. We use Tulu 3 \cite{lambert2024tulu3} dataset for supervised fine-tuning models to calculate PQI, and use WikiText-2 dataset for base models.
+
+
+\paragraph{Perplexity Results for Pre-trained Models} For Llama 3.2 1B and 3B models, we evaluate the model on WikiText-2 test set with sequence length 2048. Results are presented in \cref{table:ppl,table:qtip}. Results show significant improvement of ReQuant, highlighting a 1.38 decrease on the 3-bit 1B model with AWQ and a 0.56 decrease with SqueezeLLM. For 3B model, the improvement is minor since larger model are easier to quantize for the baselines.
+
+\paragraph{Few-shot Results for Instruction Following Models}
+
+For instruction following models, we evaluate on the 4-shot MATH generation task. 
+% Note that 1) among different generation tasks like GPQA and MMLU, MATH exhibits the least variance, and can represent the model's capacity the best; 2) we choose to use the official open-source evaluation dataset\footnote{\url{https://github.com/meta-llama/llama-cookbook}}, whose baseline should be 29.3 and 44.9 respectively, and turns out to be lower than the official report\footnote{\url{https://huggingface.co/meta-llama}}.
+Notably, AWQ+ReQuant and SqueezeLLM+ReQuant show significant improvements: AWQ+ReQuant in 4-bit quantization achieves a MATH score of 24.32, while SqueezeLLM+ReQuant achieves a higher score of 24.74, demonstrating superior performance. Besides, ReQuant helps to restore severe loss in the model's accuracy: SqueezeLLM baseline, which fails to present the desired answer format, can yield feasible outputs after applying ReQuant. Results are shown in \cref{table:math,table:qtip}.
+\begin{table*}[htb!]
+\caption{WikiText-2 perplexity for base models and 4-shot MATH evaluation for instruction following models. ``Fail'' means failure to parse model's output due to garbled characters.}
+\label{table:ppl}
+\label{table:math}
+\vspace{-6mm}
+\centering{
+\footnotesize{
+\setlength{\tabcolsep}{7pt}{
+    \vspace{2mm}
+    
+    \begin{subtable}
+        \centering
+        \scriptsize{
+
+        \vspace{-1mm}
+        \begin{tabular}{c|c|cc|c|c|c|c|c|c|c|c}
+         \toprule
+            {\textbf{Llama 3.2 1B Base/Instruct}} & \multicolumn{3}{c|}{\textbf{Hyperparameters}} &\multicolumn{4}{c|}{\textbf{3-bit}} & \multicolumn{4}{c}{\textbf{4-bit}} \\
+            \midrule
+            \multirow{2}{*}{\textbf{Method}} & \multirow{2}{*}{\textbf{Calib Set}} & \multicolumn{2}{c|}{\textbf{Sparsity}} & \multirow{2}{*}{\textbf{Bits}}  & {\textbf{Mem}} & {\textbf{Base}} & {\textbf{Instruct}} & \multirow{2}{*}{\textbf{Bits}} & {\textbf{Mem}} & {\textbf{Base}} & {\textbf{Instruct}} \\
+            & & $r_o$ & $r_s$ & & (GB) & Wiki2$\downarrow$ & MATH$\uparrow$ & & (GB) & Wiki2$\downarrow$ & MATH$\uparrow$ \\
+            \midrule
+            \midrule
+            Baseline & - & - & - & 16 & 2.30 & 9.75 & 29.30 & 16 & 2.30 & 9.75 & 29.30 \\
+            \midrule
+            AWQ (g128) & Pile & - & - & 3.25 & 0.86 & 16.74 & fail & 4.25 & 0.97 & 10.84 & 22.82\\
+            AWQ (g256)+ReQuant & Pile & 0.25 & 0 & 3.25 & 0.86 & \textbf{15.36} & fail & 4.25 & 0.97 & \textbf{10.65} & \textbf{24.32}\\
+           \midrule
+            SqueezeLLM & WikiText-2 & 0.45 & 0.05 & 3.25 & 0.86 & 13.86 & 11.28 & 4.25 & 0.97 & 10.51 & fail\\
+            SqueezeLLM+ReQuant & WikiText-2 & 0.45 & 0.05 & 3.25 & 0.86 & \textbf{13.30} & \textbf{14.18} & 4.25 & 0.97 & \textbf{10.43} & \textbf{24.74}\\
+           % \midrule
+           %  QTIP & - & - & - & 3.02 & 0.83 & & & 4.02 & 0.95 &  \\
+           %  QTIP+ReQuant & WikiText-2/Tulu 3 & 0 & 0.5 & 3.26 & 0.86 & & & 4.26 & 0.97 & \\
+
+        \bottomrule
+        
+        \end{tabular}
+        }
+
+    \end{subtable}
+    \begin{subtable}
+        \centering
+        \scriptsize{
+        \vspace{-1mm}
+        \begin{tabular}{c|c|cc|c|c|c|c|c|c|c|c}
+         \toprule
+            {\textbf{Llama 3.2 3B Base/Instruct}} & \multicolumn{3}{c|}{\textbf{Hyperparameters}} &\multicolumn{4}{c|}{\textbf{3-bit}} & \multicolumn{4}{c}{\textbf{4-bit}} \\
+            \midrule
+            \multirow{2}{*}{\textbf{Method}} & \multirow{2}{*}{\textbf{Calib Set}} & \multicolumn{2}{c|}{\textbf{Sparsity}} & \multirow{2}{*}{\textbf{Bits}}  & {\textbf{Mem}} & {\textbf{Base}} & {\textbf{Instruct}} & \multirow{2}{*}{\textbf{Bits}} & {\textbf{Mem}} & {\textbf{Base}} & {\textbf{Instruct}} \\
+            & & $r_o$ & $r_s$ & & (GB) & Wiki2$\downarrow$ & MATH$\uparrow$ & & (GB) & Wiki2$\downarrow$ & MATH$\uparrow$ \\
+           \midrule
+           \midrule
+           Baseline & - & - & - & 16 & 5.98 & 7.81 & 44.92 & 16 & 5.98 & 7.81 & 44.92\\
+           \midrule
+            AWQ (g128) & Pile & - & - & 3.25 & 1.80 & 10.30 & 29.64 & 4.25 & 2.13 & 8.22 & \textbf{42.88}\\
+            AWQ (g256)+ReQuant & Pile & 0.25 & 0 & 3.24 & 1.80 & \textbf{9.98} & \textbf{35.08} & 4.24 & 2.13 & \textbf{8.20} & 42.20\\
+           \midrule
+            SqueezeLLM & WikiText-2 & 0.45 & 0.05 & 3.24 & 1.80 & \textbf{9.39} & 33.80 & 4.24 & 2.13 & \textbf{8.12} & \textbf{43.06}\\
+            SqueezeLLM+ReQuant & WikiText-2 & 0.45 & 0.05 & 3.24 & 1.80 & 9.47 & \textbf{35.34} & 4.24 & 2.13 & 8.14 & 42.24 \\
+           % \midrule
+           %  QTIP & - & - & - & 3.02 & 1.72 &  && 4.02 & 2.05 &  \\
+           %  QTIP+ReQuant & WikiText-2/Tulu 3 & 0 & 0.5 & 3.26 & 1.80 & & & 4.26 & 2.13 & \\
+
+
+        \bottomrule
+        
+        \end{tabular}
+        
+     \vspace{-1mm}
+        }
+    
+     \end{subtable}
+
+     
+     }
+     }
+     }
+\end{table*}
+
+
+\subsection{Ablation Study}
+In this part, we explore the effectiveness of $\wv_o$ and $\wv_s$ separately. We evaluate our method with Llama 3.2 1B base model on WikiText-2 train and test set. Results are shown in \cref{table:ablation}.
+\paragraph{Outlier Selection}
+To validate the effect of outlier selection, we compare 0.45\% outlier results with the counterpart in SqueezeLLM. Results show that the uneven outlier ratio among different layers improves test perplexity from 10.62 to 10.52, while train perplexity from 11.15 to 11.02. Considering the model size and precision, we believe this improvement is significant. We also add a ``rand'' baseline which randomly picks $\wv_o$ and $\wv_s$. Comparison shows that ReQuant has the best performance to identify outliers.
+% To further investigate this, we draw 
+
+\paragraph{Significant Weight Detach}
+The success of significant weight detach rely on accurately identifying important weights. To examine the influence of searching steps $\frac{r_s}{\beta}$ on final results, we list results when $r_s/\beta=1,2,4$ and compare train and test perplexity. Results show that increasing greedy searching steps helps to improve performance, with $r_s/\beta=2$ improves test perplexity by 0.03. However, doubling 
+searching steps also doubles the integral computation cost. Since more steps only provides minimum improvement, we choose $r_s/\beta=2$.
+% To validate the effect of outlier selection, we compare 0.45\% outlier results with the counterpart in SqueezeLLM. Results show that the uneven outlier ratio among different layers improves test perplexity from 10.62 to 10.52, while train perplexity from 11.15 to 11.02. Considering the model size and precision, we believe this improvement is significant. We also add a ``rand'' baseline which randomly picks $\wv_o$ and $\wv_s$. Comparison shows that ReQuant has the best performance to identify outliers.
+ % The basic quantization method is SqueezeLLM. Results in \cref{table:ablation} show that: 1) both $\wv_o$ and $\wv_s$ help to improve test perplexity, by up to 0.48 and 0.15; 2) a balanced configuration of $r_o$ and $r_s$ is beneficial to maximum performance.
+
+
+\begin{table}[htb!]
+\caption{Ablation results on WikiText-2 perplexity. The ``rand'' line indicates that $\wv_o$ and $\wv_s$ are picked out randomly from the weights.}
+\label{table:ablation}
+\begin{center}
+\begin{tabular}{cclcc}
+\toprule
+$r_o$ & $r_s$ & \textbf{Comment} & \textbf{Train PPL} & \textbf{Test PPL} \\
+\midrule
+- & - & bfloat16 & 10.20 & 9.75 \\
+0.45 & 0.05 & & 10.95 & 10.45 \\
+\midrule
+0.45 & 0 & & 11.02 & 10.52 \\
+0.45 & 0 & SqueezeLLM & 11.15 & 10.62 \\
+0 & 0.05 & & 11.15 & 10.65 \\
+0 & 0 & & 11.30 & 10.80 \\
+\midrule
+0.45 & 0.05 & rand & 11.28 & 10.77 \\
+\midrule
+0.45 & 0.05 & $\beta=0.0125$ & 10.94 & 10.42 \\
+0.45 & 0.05 & $\beta=0.025$ & 10.94 & 10.42 \\
+0.45 & 0.05 & $\beta=0.05$ & 10.95 & 10.45 \\
+% 0.15 & 0.35 & rand & 11.27 & 10.77 \\
+% \midrule
+% 0.05 & 0.45 & & 10.97 & 10.48 \\
+% 0.15 & 0.35 & & 10.91 & 10.41 \\
+% 0.25 & 0.25 & & 10.92 & 10.43 \\
+% 0.35 & 0.15 & & 10.94 & 10.45\\
+% 0.45 & 0.05 & & 10.95 & 10.45 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+
+
+
+\subsection{Inference Speed}
+The inference speed of Dense-and-Sparse decomposition is tested with Llama 3.2 1B and 3B instruction following models. For sparse matrix multiplication, we use cuSPARSE\footnote{\url{https://docs.nvidia.com/cuda/cusparse}}, while for the dense quantized weight multiplication, we keep the methods' original inference kernels. We report the latency of a single linear layer and for the the whole model. We use the same settings for all experiments: an input sentence of 128 length, and 2048 generated tokens. For all experiments, we use RTX 3090 GPUs. Our Dense-and-Sparse decomposition meets the baseline inference speed of its equivalents \cite{pmlr-v235-kim24f} and is slightly (1.2$\sim$1.4x) slower than other inference frameworks, which is reasonable compared with similar studies \cite{li2023losparsestructuredcompressionlarge,pmlr-v235-kim24f}; see \cref{table:inference}.
+
+\begin{table}[htb!]
+\caption{Inference speed of Dense-and-Sparse decomposition.}
+\label{table:inference}
+\begin{center}
+\resizebox{0.5\textwidth}{!}{
+\begin{tabular}{lllccc}
+\toprule
+
+% \multirow{2}{*}{\textbf{Precision}} & \multirow{2}{*}{\textbf{Method}} & \multirow{2}{*}{\textbf{Calib Set}} & \multicolumn{2}{c|}{\textbf{Sparsity}} & \multirow{2}{*}{\textbf{Bits}}  & {\textbf{Mem}} & {\textbf{Base}} \\
+            % & & & $r_o$ & $r_s$ & & (GB) & Wiki2$\downarrow$ \\
+
+\multirow{2}{*}{\textbf{Model}} & \multirow{2}{*}{\textbf{Precision}} & \multirow{2}{*}{\textbf{Method}} & \textbf{Prefilling} & \textbf{Decoding} & \textbf{Total} \\
+& & & (ms) & (ms) & (ms) \\
+\midrule
+1B & 4-bit & AWQ & \textbf{13} & \textbf{23768} & \textbf{23781} \\
+1B & 4-bit & AWQ+PQI & 18 & 35204 &  35222 \\
+\midrule
+1B & 4-bit & SqueezeLLM & 86 & 47151 & 47237 \\
+1B & 4-bit & SqueezeLLM+ReQuant & \textbf{29} & \textbf{45266} & \textbf{45295}\\
+\midrule
+1B & 3-bit & SqueezeLLM & \textbf{85} & 33657 & 33742\\
+1B & 3-bit & SqueezeLLM+ReQuant & 86 & \textbf{32568} & \textbf{32654} \\
+\midrule
+3B & 4-bit & AWQ & 31 & 59631 & 59662 \\
+3B & 4-bit & AWQ+ReQuant & 31 & \textbf{59174} & \textbf{59205} \\
+\midrule
+3B & 4-bit & SqueezeLLM & 230 & 56882 & 57112 \\
+3B & 4-bit & SqueezeLLM+ReQuant & \textbf{68} & \textbf{56372} & \textbf{56440} \\
+\midrule
+3B & 3-bit & SqueezeLLM & 229 & 56343 & 56572\\
+3B & 3-bit & SqueezeLLM+ReQuant & 229 & \textbf{54640} & \textbf{54869}\\
+
+\bottomrule
+\end{tabular}
+}
+\end{center}
+\end{table}
+\section{Discussion and Conclusion}
+In this study, we discuss the accuracy of sensitivity metrics in PTQ. We reveal the inaccuracy of the classic second order approximation of $\Delta F$ and point out the reason to be small convergence radius. To tackle this problem, we propose PQI as a resolution, which calculates the posterior element-wise quantization impact. To leverage PQI, we propose ReQuant, a workflow based on Dense-and-Sparse decomposition to boost the performance of a low-precision model. Our method is validated on popular AWQ, SqueezeLLM, and QTIP, with frontier Llama 3.2 small language models.
+
+\paragraph{Future Work} Our proposed workflow mainly targets on recovering the important weights after quantization. While one can do this process iteratively to detach the desired significant elements, it still requires to store a sparse matrix, which consists of undesired bits, like the row and column indices. Meanwhile, the sparse matrix multiplication is a bottleneck in inference. Thus, combining the PQI analysis into the quantization process is left as future work. For example, one can iteratively compute PQI and tune the weight distribution according to it, thus getting rid of the sparse weights.
+
+% Acknowledgements should only appear in the accepted version.
+% \section*{Acknowledgements}
+
+
+\section*{Impact Statement}
+This paper presents work whose goal is to advance the field of Machine Learning. There are many potential societal consequences of our work, none which we feel must be specifically highlighted here.
+
+\bibliography{example_paper}
+\bibliographystyle{icml2025}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% APPENDIX
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newpage
+\appendix
+\onecolumn
+
+\section{Limitations}
+\label{limitations}
+In practice, we identify two limitations. First, the Dense-and-Sparse decomposition requires the sparse matrix to store its weights and index. While the weights require at least 16 bits per element, the row and column indices require at least 16 bits for each, which is non-negligible. Due to this reason, we only adopt minimum sparsity (0.5\%). Besides, sparse matrix multiplication is slow, and may harm decoding speed during inference.
+
+\section{Hyperparameters}
+
+\begin{table}[htb!]
+\caption{Experimental hyperparameters.}
+\label{table:distribution}
+\begin{center}
+\begin{tabular}{llc}
+\toprule
+\textbf{Setting} & \textbf{Hyperparameter} & \textbf{Value} \\
+\midrule
+\multirow{5}{*}{AWQ}              & calib set (all) & Pile \\
+              & calib sequence length & 2048 \\
+              & $N$ & 32 \\
+              & $n$ & 100 \\
+              & $r_s/\beta$ & 2 \\
+\midrule
+\multirow{5}{*}{SqueezeLLM}       & calib set (all) & WikiText-2 \\
+              & calib sequence length & 2048 \\
+              & $N$ & 32 \\
+              & $n$ & 100 \\
+              & $r_s/\beta$ & 2 \\
+\midrule
+\multirow{5}{*}{QTIP}             & calib set (Hessian) & RedPajama \\
+             & calib set (ReQuant, base models) & WikiText-2 \\
+             & calib set (ReQuant, instruction following models) & Tulu 3 \\
+              & $N$ & 32 \\
+              & $r_s/\beta$ & 2 \\
+
+
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\section{Experiments compute resources}
+For reference, the estimated GPU hours of computing integral are listed Table \ref{table:resource}.
+\begin{table}[htb!]
+\caption{GPU Hours of doing integral on A100.}
+\label{table:resource}
+\begin{center}
+\begin{tabular}{lllc}
+\toprule
+            & \textbf{Calib Set} & $n$   & \textbf{GPU Hours} \\
+\midrule
+Llama 3.2 1B  & WikiText & 100     & 0.5       \\
+Llama 3.2 3B  & WikiText & 100     & 1.5       \\
+Llama 3.2 1B  & Tulu 3 & 2048     & 1.5       \\
+Llama 3.2 3B  & Tulu 3 & 2048     & 3       \\
+\bottomrule
+\end{tabular}
+\end{center}
+\vskip -0.1in
+\end{table}
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\end{document}
+
+
+% This document was modified from the file originally made available by
+% Pat Langley and Andrea Danyluk for ICML-2K. This version was created
+% by Iain Murray in 2018, and modified by Alexandre Bouchard in
+% 2019 and 2021 and by Csaba Szepesvari, Gang Niu and Sivan Sabato in 2022.
+% Modified again in 2023 and 2024 by Sivan Sabato and Jonathan Scarlett.
+% Previous contributors include Dan Roy, Lise Getoor and Tobias
+% Scheffer, which was slightly modified from the 2010 version by
+% Thorsten Joachims & Johannes Fuernkranz, slightly modified from the
+% 2009 version by Kiri Wagstaff and Sam Roweis's 2008 version, which is
+% slightly modified from Prasad Tadepalli's 2007 version which is a
+% lightly changed version of the previous year's version by Andrew
+% Moore, which was in turn edited from those of Kristian Kersting and
+% Codrina Lauth. Alex Smola contributed to the algorithmic style files.

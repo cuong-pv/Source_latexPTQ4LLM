@@ -1,0 +1,114 @@
+\documentclass{article} % For LaTeX2e
+\usepackage{iclr2025_conference,times}
+% Optional math commands from https://github.com/goodfeli/dlbook_notation.
+\input{math_commands.tex}
+\usepackage{hyperref}
+\usepackage{amsmath}
+\usepackage{url}
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{amsfonts}       % blackboard math symbols
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+\usepackage{xcolor}         % colors
+\usepackage{adjustbox}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{comment}
+\usepackage{amsmath,amssymb} %
+\usepackage{color, soul}
+\usepackage{colortbl}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\usepackage{subfigure}
+\usepackage{graphicx}  
+\usepackage{subcaption}  
+\usepackage{xspace}
+\usepackage{amsthm}
+\usepackage{multirow}
+\usepackage{arydshln} 
+\usepackage{textcomp}
+\usepackage{mathtools}
+\usepackage{bbm}
+\usepackage{wrapfig}
+% \usepackage[pagebackref,breaklinks,colorlinks,hidelinks]{hyperref}
+\usepackage{makecell, verbatim, sidecap}
+\usepackage{multirow}
+\usepackage{nicefrac}
+\usepackage{gensymb}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage[misc]{ifsym}
+%\usepackage{epsfig}
+%\usepackage{multicol}
+\def\eg{{\it e.g.}\xspace}
+\def\ie{{\it i.e.}\xspace}
+\definecolor{mygray}{gray}{.6}
+\definecolor{myblue}{RGB}{89,158,254}
+\definecolor{mygreen1}{RGB}{81,150,111}
+\definecolor{mygreen2}{RGB}{93,174,86}
+\definecolor{myred}{RGB}{160,0,0}
+\usepackage{bm}
+\usepackage{inconsolata}
+\usepackage{pifont}% http://ctan.org/pkg/pifont
+\newcommand{\cmark}{\ding{52}}%
+\newcommand{\xmark}{\ding{55}}%
+\usepackage{enumitem}
+\let\oldding\ding% Store old \ding in \oldding
+\renewcommand{\ding}[2][1]{\scalebox{#1}{\oldding{#2}}}
+\def\XC#1{%
+        % #1%
+        % \textcircled{#1}%
+        \raisebox{-0.8pt}{\ding[1.1]{\numexpr181+#1\relax}}%
+        % \ding{\numexpr171+#1\relax}%
+}
+
+\title{
+    OSTQuant: Refining Large Language Model Quantization with Orthogonal and Scaling Transformations
+for Better Distribution Fitting
+}
+\author{%
+      Xing Hu$^{1 \ast}$ \And
+      Yuan Cheng$^{1,2 \ast \dagger}$ \And
+      Dawei Yang$^{1 \ast\ \textrm{\Letter}}$ \And
+      Zukang Xu$^1$\ \And
+      Zhihang Yuan$^1$ \And
+      Jiangyong Yu$^1$ \And
+      Chen Xu$^1$ \And
+      Zhixuan Chen$^1$ \And
+      Zhe Jiang$^3$ \And
+      Sifan Zhou$^{1,3 \dagger }$ \And
+      \normalfont \ \ \qquad \qquad  $^1$Houmo AI \qquad  $^2$Nanjing University \qquad  $^3$Southeast University\\
+}
+
+
+\newcommand{\fix}{\marginpar{FIX}}
+\newcommand{\new}{\marginpar{NEW}}
+\newtheorem{lemma}{Lemma}
+\iclrfinalcopy % Uncomment for camera-ready version, but NOT for submission.
+\begin{document}
+
+\maketitle
+\def\thefootnote{$\textrm{\Letter}$}\footnotetext{Corresponding author}
+\def\thefootnote{$\ast$}\footnotetext{Equal contribution}
+\def\thefootnote{$\dagger$}\footnotetext{This work was conducted during his internship at Houmo}
+
+
+\input{texs/0_Abstract}
+
+\input{texs/1_Introduction}
+
+\input{texs/2_RelatedWork}
+
+\input{texs/3_Motivation}
+
+\input{texs/4_Methodology}
+
+\input{texs/5_Experiments}
+
+\input{texs/6_Conclusion}
+
+\bibliography{iclr2025_conference}
+\bibliographystyle{iclr2025_conference}
+\input{texs/7_Appendix}
+
+\end{document}

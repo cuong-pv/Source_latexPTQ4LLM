@@ -1,0 +1,99 @@
+\section{Methodology}
+\label{sec:methodology}
+\subsection{Fine-grained Hardware-friendly Quantization Scheme}
+
+As shown in~\sref{sec:ptq_challenge}, even applying INT8 \ptq to \bert/\gpt-style models leads to significant accuracy degradation. 
+The key challenge is the representation of INT8 cannot fully capture the different numerical ranges of different rows in weight matrices and different activation tokens. 
+One way to address this is to use group-wise (token-wise) quantization for the weight matrix (activations).
+
+\noindent
+\textbf{Group-wise Quantization for Weights} Group-wise weight matrix quantization has first been proposed in~\cite{shen2020q}, 
+where a weight matrix $\rmW \in \sR^{n\times m}$ is partitioned in to $g$ groups, and each group is quantized separately. 
+However, in~\cite{shen2020q}, the authors only apply this for quantization aware training.
+More importantly, they do not consider the hardware efficiency constraint and they do not have a system backend support.
+As such, they lack the real latency reduction benefit.
+
+
+In our design, we consider the hardware constraint from Ampere Architecture of GPUs (e.g, A100), where the compute unit is based on Warp Matrix Multiply and Accumulate (WMMA) tiling size~\cite{nvidia_wmma} to achieve the best speedup.
+Later, we will show that our group-wise quantization leads to much better accuracy as compared to single-matrix quantization due to its finer-granularity quantization while still achieving great latency reduction.
+
+\noindent
+\textbf{Token-wise Quantization for Activations}
+As mentioned in~\sref{sec:ptq_challenge} and \appref{sec:quantization_background}, a common practice for existing \ptq work is to use static quantization for activation, where the min/max range is calculated at an offline calibration phase. 
+Such a method might be sufficient for small scale models where the variance in the activation range is small.
+However, as analyzed in~\sref{sec:ptq_challenge}, there is a huge variance in the activation range for large-scale transformer models such as \gpttf and \bertbase. 
+As such, a static quantization scheme (often applied to all tokens/samples) would lead to significant accuracy drop. 
+One natural idea to overcome this issue is to adopt finer-grained token-wise quantization and dynamically calculate the min/max range for each token to reduce the quantization error from activations. 
+Our evaluation in ~\sref{sec:results} also shows that token-wise quantization for activation significantly improves the accuracy of \gpt-style and \bert models. 
+
+However, directly applying token-wise quantization using existing DL frameworks, such as the PyTorch quantization suite, would lead to significant quantization and dequantization cost because token-wise quantization introduces additional operations that lead to expensive data movement overhead between the GPU compute units and the main memory. 
+To address this issue, we build a highly optimized inference backend for token-wise quantization of transformer models. For example, the inference backend of \OURS employs so called \emph{kernel fusion} technique to fuse quantization operator with its previous operator, like layer normalization, to alleviate the data movement cost from token-wise quantization. Similarly, the dequantization cost of the different GeMMs' output is alleviated by scaling the INT32 accumulation using both 
+the weight and activation quantization scales, before writing the final FP16 result back to the main memory for the next FP16 operator (like GeLU). 
+Those optimization will be discussed in more details in~\sref{sec:system_optimization}.
+
+Token-wise quantization can significantly reduce the representation error for quantized activations.
+Also, as it does not need to calibrate the activation range, later we will show that there is no quantization-related cost (e.g., activation range calibration) for a moderate quantization scheme (INT8 weight with INT8 activation) for \OURS.
+
+\subsection{Layer-by-layer Knowledge Distillation with Affordable Cost}
+
+Knowledge distillation (\kd) is one of the most powerful methods to alleviate the accuracy degradation after model compression. 
+However, there are several limitations of \kd, especially for hidden-states \kd on large-scale language models: 
+(1) \kd needs to hold a teacher and a student model together during the training, which dramatically increases the memory and compute cost;
+(2) \kd usually requires full training of the student model. 
+Therefore, several copies (gradient, first/second order momentum) of the weight parameters need to be stored in memory to update the model;
+(3) \kd generally requires original training data, which sometimes are not accessible due to  privacy/confidential issues.
+
+To address those limitations, we present our layer-by-layer distillation (\lwd) algorithm. 
+Assume the target model for quantization has $N$ transformer blocks, $L_1$, ..., $L_N$, the accessible dataset has input $(\mX,~\mY)$, which can be the original training data or datasets from other resources. 
+Our \lwd quantizes the network layer-by-layer and uses its original (i.e., unquantized) version as the teacher model. 
+More specifically, assume layer $L_k$ is going to be quantized, and its quantized version is $\widehat L_k$. 
+Then we use the output of the $L_{k-1}$ (i.e., by running inference on $X$ over the first $k-1$ layers) 
+as the input of $L_k$ and $\widehat L_k$, measure the difference, and do the model update to $L_k$, i.e.,
+\begin{equation}
+\label{eq:lwd_loss}
+\small
+    \loss_{\lwd, k} = MSE\left(L_k \cdot L_{k-1} \cdot L_{k-2} \cdot ... \cdot L_{1} (\mX) - \widehat L_k \cdot L_{k-1} \cdot L_{k-2} \cdot ... \cdot L_{1} (\mX)\right),
+\end{equation}
+where $MSE$ is the mean square loss, and it can be also replaced by other losses (e.g., KL divergence) as well. 
+As can be seen, 
+(1) our \lwd does not need to hold a separate teacher as we use the same $L_1$ to $L_{k-1}$ for both teacher/student model. As such, the only extra model cost we have is $L_{k}$; 
+(2) the memory overhead of optimizer states are significantly reduced as the only optimizing layer is $L_k$; 
+(3) as we never optimize the end-to-end model, the training does not depend on the label anymore. 
+Later, we will show that \lwd does not rely on the original training data in~\sref{sec:no_original_training_data}.
+ 
+
+\subsection{Quantization-Optimized Transformer Kernels}
+\label{sec:system_optimization}
+
+% -----------------------------------------------------------------0
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.99\linewidth]{figures/operator_fusion.pdf}
+\caption{
+The illustration of normal (left) and our fused (right) INT8 GeMM.
+}
+\label{fig:operator_fusion}
+\end{figure}
+% -----------------------------------------------------------------
+
+Both optimizing the inference latency and model size is crucial for serving large-scale transformer models in practice. 
+During inference, the batch size is often relatively small, so the inference latency of the model primarily depends on the time of loading inference needed data from the main memory.
+By quantizing the weights and activations to lower precision, we reduce the data volume needed to load those data, which allows more effective use of memory bandwidth and higher loading throughput.
+However, simply converting weights/activations to INT8 does not guarantee improved latency because there are additional data movement overhead associated with quantization/dequantization operations as shown in~\fref{fig:operator_fusion} (red box). 
+Such an overhead becomes expensive and in some cases surpasses the performance benefits of using low precision.
+To reap the accuracy improvement from token-wise quantization while obtaining improved latency, we now present our optimizations that maximize the memory bandwidth utilization to speed up inference latency for \OURS.  
+
+
+\noindent
+\textbf{CUTLASS INT8 GeMM} To support INT8 computation, we use CUTLASS~\cite{cutlass} INT8 GeMM implementation tuned for different batch sizes. 
+Unlike standard GPU backend library, such as cuDNN, using CUTLASS allows us to more flexibly fuse quantization operation before and after GeMM to reduce kernel launching and data-movement overhead.
+
+\noindent
+\textbf{Fusing Token-wise Activation Quantization} Token-wise quantization/dequantization introduce many additional operations that lead to extra data movement cost. 
+To eliminate these cost, we use \emph{kernel fusion}~\cite{kernel-fusion} to fuse quantization operation for activation with its previous element-wise and/or reduction operations such as bias-add, GeLU, and LayerNorm into a single operator, as illustrated by the green box in~\fref{fig:operator_fusion}. 
+For the dequantization operation (e.g., dequantizing the integer output from the GeMM operator), we similarly fuse it with our custom GeMM schedule to avoid additional read/write accesses to the main memory as illustrated by the blue box in~\fref{fig:operator_fusion}. 
+
+
+By doing the above optimizations,
+we are able to show significant latency reduction for \bert and \gpt-style models in~\sref{sec:results}.
+Please see~\appref{sec:details_about_system_optimization} for more details about our system optimization. 

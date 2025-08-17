@@ -1,0 +1,13 @@
+\section{Discussion}
+We thoroughly study why certain examples are disproportionately affected by 3--4 bit, weight-only quantization methods.
+%We leverage kurtosis statistics, early exiting, activation patching, and weight recovering to track the LLM internals when processing large-error examples.
+%We identify key model components that affect or correlate with quantization errors across methods: the residual magnitudes, RMSNorm parameters, and MLP gates.
+We reveal the distinct nature of large-error examples before quantization, showing that these examples have smaller residual magnitudes and rely on upper layers to refine output probabilities.
+Our patching and weight recovery experiments further highlight the importance of having precise activations at MLP gates, and reject naive mixed-precision approaches.
+%While prior studies center on how outliers contribute to quantization errors, 
+Our kurtosis value analysis finds that large-error examples actually have fewer outliers in residual states across upper layers.
+We further discover the reversal effects of RMSNorm, showing that large quantization errors may stem from overall larger activations across dimensions, rather than from a few outlier dimensions.
+Finally, we explore the relationship between quantization errors and long-tail data, showing that long-tail examples tend to have less degradation after quantization than other examples.
+
+Overall, our work sheds light on why and where large quantization errors occur.
+Our findings may inspire quantization error prediction frameworks and encourage future post-training methods or quantization-friendly architectures that specifically address MLP gates and RMSNorm; for instance, by avoiding the Gated Linear Units or redesigning the LayerNorm \cite{Zhu2025DyT}.

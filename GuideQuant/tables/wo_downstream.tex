@@ -1,0 +1,69 @@
+
+\begin{table*}[t]
+\caption{Weight-only scalar post-training quantization results, evaluated on zero-shot and few-shot downstream tasks. Zero-shot Avg denotes the average accuracy across eight zero-shot tasks: BoolQ, PIQA, SIQA, HellaSwag, WinoGrande, ARC-easy, ARC-challenge, and OBQA. For the few-shot benchmark, MMLU (5-shot) denotes accuracy on the MMLU benchmark in a 5-shot setting.
+We report the standard error in parentheses and bold the best results, as well as those whose accuracy score falls within the top score $\pm$ standard error.
+}
+\vspace{0.5em}
+\centering
+\begin{adjustbox}{max width=1.0\columnwidth}
+\begin{tabular}{l ccc ccc}
+\toprule
+& \multicolumn{3}{c}{Llama-2-7B} & \multicolumn{3}{c}{Llama-2-13B} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Method & 
+Bits$\downarrow$ & 
+Zero-shot Avg$\uparrow$ & 
+MMLU (5-shot)$\uparrow$ & 
+Bits$\downarrow$ & 
+Zero-shot Avg$\uparrow$ & 
+MMLU (5-shot)$\uparrow$ 
+\\
+\cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule{3-4}\cmidrule(lr){5-5}\cmidrule{6-7}
+Original & 
+16 & 59.88 (0.43) & 45.97 (0.41) &  %& 
+16 & 62.80 (0.43) & 54.93 (0.40) \\
+\cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule{3-4}\cmidrule(lr){5-5}\cmidrule{6-7}
+SqueezeLLM &  
+2.01 & 41.80 (0.41) & 24.75 (0.36) & %&
+2.01 & 42.44 (0.41) & 24.47 (0.36) \\
+GPTVQ 1D  & 
+2.03 & 37.35 (0.40) & 26.56 (0.37) & %-- & 
+2.03 & 46.34 (0.41) & 29.63 (0.38) \\
+LNQ  (Ours) & 
+2.01 & 40.30 (0.40) & 26.76 (0.37) &  %& 
+2.01 & 49.51 (0.42) & 32.51 (0.39) \\
+LNQ + GuidedQuant (Ours) & 
+2.01 & \textbf{50.39 (0.43)} & \textbf{31.53 (0.39)}  &  %& 
+2.01 & \textbf{53.98 (0.43)} & \textbf{40.15 (0.41)} \\
+\cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule{3-4}\cmidrule(lr){5-5}\cmidrule{6-7}
+SqueezeLLM  &  
+3.03 & 57.55 (0.43) & 40.59 (0.41) &  %& 
+3.02 & \textbf{61.16 (0.43)} & 49.94 (0.40) \\
+GPTVQ 1D  &  
+3.03 & 54.92 (0.43) & 41.08 (0.41) &  %& 
+3.03 & 60.38 (0.43) & 52.06 (0.40) \\
+LNQ  (Ours) & 
+3.03 & 56.85 (0.43) & 42.18 (0.41) &  %& 
+3.02 & 60.61 (0.43) & 51.62 (0.40) \\
+LNQ + GuidedQuant (Ours) & 
+3.03 & \textbf{58.16 (0.43)} & \textbf{43.38 (0.41)} &  %& 
+3.02 & \textbf{61.00 (0.43)} & \textbf{52.67 (0.40)} \\
+\cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule{3-4}\cmidrule(lr){5-5}\cmidrule{6-7}
+SqueezeLLM & 
+4.05 & \textbf{59.41 (0.43)} & \textbf{44.79 (0.41)} &  %& 
+4.04 & \textbf{62.32 (0.43)} & 54.52 (0.40) \\
+GPTVQ 1D &  
+4.06 &  \textbf{59.23 (0.43)} & \textbf{45.06 (0.41)} &  %& 
+4.06 &  \textbf{62.37 (0.43)} & \textbf{54.95 (0.40)} \\
+LNQ  (Ours) & 
+4.05 & \textbf{59.14 (0.43)} & 44.51 (0.41) &  %& 
+4.04 & \textbf{62.40 (0.43)} & \textbf{54.79 (0.40)} \\
+LNQ + GuidedQuant (Ours) & 
+4.05 & \textbf{59.41 (0.43)} & \textbf{45.16 (0.41)} &  %& 
+4.04 & \textbf{62.17 (0.43)} & 54.39 (0.40) \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\label{tab:wo_downstream}
+\vspace{-1em}
+\end{table*}

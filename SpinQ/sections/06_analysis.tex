@@ -1,0 +1,58 @@
+\section{Analysis}
+\subsection{Gradient Analysis}
+On the one hand, we have shown that the class of LLMs we are interested in are rotation invariant, \textit{i.e.} the full-precision model output does not change regardless of what $\rotm$ is. On the other hand, we are claiming that some $\rotm$ are better than others for quantized LLM and that better $\rotm$ can be learned with backpropagation on equation \eqref{eq:optimization_problem}. To reconcile these seemingly conflicting claims, we inspect the gradient of the output of a single linear, $W$, and activations, $X$, which are both rotated and quantized:
+\begin{align}\label{eq:rotation_derivative}
+     \frac{\partial \sum_{ij} \left(Q(W \rotm^{-1}) Q(\rotm X)) \right)_{ij}}{\partial \rotm_{mn}} &= \sum_{ij} -(W \rotm^{-1})_{im} (\rotm^{-1} Q(\rotm X))_{nj} + Q(W \rotm^{-1})_{im}X_{nj}
+\end{align}
+We see that equation \eqref{eq:rotation_derivative}:
+\begin{itemize}
+    \item is non-zero in general, which validates our approach of using backpropagation to learn \rotm
+    \item reduces to $0$ when quantization is not present, which validates the claim that it only makes sense to learn $\rotm$ for quantized models
+    \item demonstrates that two components move the gradient with respect to \rotm{} away from 0: 1) differences in quantized and unquantized rotated weights; 2) differences in quantized and unquantized rotated activations
+\end{itemize}
+
+
+\subsection{Loss Analysis}
+\label{sec:analysis}
+
+\begin{table}[htb!]
+\centering
+\caption{\small Average end-to-end signal to quantization noise ratio (dB) for LLaMA-2 7B with weights and activations quantized to 4 bits on wiki2 test set}
+\vspace{-1em}
+\label{tab:quantization_error}
+\resizebox{0.4\textwidth}{!}{
+\begin{tabular}{c|c|c}
+\noalign{\vspace{0.2em}}\hline\noalign{\vspace{0.1em}}
+\hline\noalign{\vspace{0.2em}}
+\textbf{$\rotm = I$} & Randomly initialized $\rotm$ & Learned $\rotm$ \\ \hline
+-2.9 & 0.9 & 6.8 \\ \hline
+\end{tabular}}
+\vspace{-1em}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\begin{subfigure}{.3\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{appendix_figures/21_end_to_end_SNR.png}
+  \caption{}
+  \label{fig:end_to_end_snr_training}
+\end{subfigure}
+\begin{subfigure}{.3\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{appendix_figures/22_SNR_in_single_layer.png}
+  \caption{}
+  \label{fig:layer_level_snr}
+\end{subfigure}
+\begin{subfigure}{.3\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{appendix_figures/23_improvement.png}
+  \caption{}
+  \label{fig:layer_level_improvement}
+\end{subfigure}
+\caption{\small Training curves for LLaMA-2 7B with 4-bit weights and 4-bit activations in wiki2 train set. (a) End-to-end quantization SNR. $\rotm{}_0$ and $\rotm{}_T$ denote randomly initialized rotation and learned rotation after $T=200$ iterations; (b) Activation quantization. SNR for layer 27 attention out projection; (c) Improvement in activation quantization SNR after optimization of \rotm{} for each layer.}
+\label{fig:test}
+\end{figure}
+
+While Sec. \ref{sec:experiments} shows that learning $\rotm$ yields significant benefits on zero-shot reasoning tasks, in this section we shed some light on why our method is able to achieve accuracy gains. Intuitively, we expect the end-to-end signal to (quantization) noise ratio (SNR) to improve as a result of learning \rotm{}. In other words, learning \rotm{} should bring the quantized model output closer to the floating point model output. As Table~\ref{tab:quantization_error} shows, we observe an SNR improvement of 3.8 dB when introducing a random \rotm{} into LLaMA-2 7B with weights/activations quantized to 4 bits, and then an additional $5.9$dB improvement after learning \rotm{}, all measured on the WikiText2~\citep{merity2016wiki2} test set. Figure~\ref{fig:end_to_end_snr_training} shows that the batch-level training set SNR during $\rotm$ training progressively improves as expected, as well as the layer-level SNR for a particular layer in Figure~\ref{fig:layer_level_snr}. Digging a bit deeper, Figure~\ref{fig:layer_level_improvement} shows the layer-level SNR improvement for each layer as a result of training \rotm{}. We see that, perhaps counter-intuitively, layer-level SNR improves significantly for a few layers, but does not change much for most layers, and even gets worse for one of the layers. We hypothesize that: 1) certain layers have a disproportionate impact on model output or have a disproportionately low quantization SNR without rotation; 2) The process of optimizing \rotm{} rotates the residual stream basis such as to prioritize improving the SNR of such layers, possibly at the cost of hurting less important layers.
+

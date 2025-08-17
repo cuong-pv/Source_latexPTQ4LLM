@@ -1,0 +1,121 @@
+\section{Incoherence Processing with the Randomized Hadamard Transform}
+\label{sec:RHT}
+
+\begin{algorithm}[t]
+\caption{Incoherence Processing with RHT (IP-RHT)}
+\begin{algorithmic}
+\INPUT $W \in \mathbb{R}^{m \times n}, H \in \mathbb{R}^{n \times n}$
+% \STATE Sample random sign vectors $S_U \in \mathcal{U}\{\pm1\}^m, S_V \in \mathcal{U}\{\pm1\}^n$
+\STATE Sample sign vectors $S_V \sim \mathcal{U}\{\pm1\}^n, S_U \sim \mathcal{U}\{\pm1\}^m$
+%\STATE \albert{fix to match other notation}
+%\STATE $p_n, p_m \gets \texttt{find_had}(n)$, $\texttt{find_had}(m)$
+%\STATE $H_n \gets H_{2^{p_n}} \otimes H_{n/2^{p_n}}$
+%\STATE $H_m \gets H_{2^{p_m}} \otimes H_{n/2^{p_m}}$
+\STATE $\hat W \gets \texttt{Had}(diag(S_U)\texttt{Had}(diag(S_V) W^T)^T)$ where 
+\\ \hspace{2.5em} $\texttt{Had}$ is the Hadamard transform (sec. \ref{sec:RHT})
+%\STATE $\hat W \gets H_m @ S_V W S_U @ H_n^T$ where $@$ performs \\ \hspace{2.5em} Kronecker-FastRHT multiplication (section \ref{sec:RHT})
+\STATE $\hat H \gets \texttt{Had}(diag(S_V) \texttt{Had}(diag(S_V) H)^T)$
+%\STATE $\hat H \gets H_n @ S_U H S_U @ H_n^T$
+\OUTPUT $\hat W, \hat H, S_U, S_V$%, p_n, p_m$
+\end{algorithmic}
+\label{alg:RHT}
+\end{algorithm}
+
+In this section, we propose a way of improving the incoherence processing of QuIP by replacing the 2-factor Kronecker product by a Randomized Hadamard Transformation (RHT)~\cite{halko2011finding}.
+This change yields three advantages: (1) the theoretical bound on the incoherence parameter $\mu$ is improved; (2) the asymptotic cost of multiplying by the structured random orthogonal matrix is improved from $\Theta(n \sqrt{n})$ to $\Theta(n \log n)$; (3) the cost to multiply is further reduced by a constant factor, since a Hadamard matrix multiply can be performed without any floating-point multiplies as its entries are in $\{-1,+1\}$.
+Additionally, we show in Section~\ref{sec:ablations} that this change by itself improves the perplexity of quantized LLMs.
+
+Recall from section \ref{sec:incpbg} that one way to efficiently perform incoherence processing is to conjugate $W$ and $H$ by structured random orthogonal matrices.
+%While QuIP used a 2-factor Kronecker product, we employ the Randomized Hadamard Transformation (RHT).
+\qss uses the RHT, which performs $x \to VSx$ where $V \in \mathbb{R}^{n \times n}$ is a Hadamard matrix, $S$ is a random sign vector $\{\pm 1\}^n$, and $x \in \mathbb{R}^n$.
+The RHT can be computed in $O(n \log n)$ time with the Fast Walsh-Hadamard Transform \cite{fwht} when $n$ is a power of $2$.
+We will temporarily assume that all dimensions are powers of 2.
+Later in the section we will explain 2 methods for incoherence processing when the dimension is not a power of 2.
+%Our primary motivation for using the RHT is that it can be computed in $O(n \log n)$ time via the Fast Walsh-Hadamard Transform, when $n$ is a power of 2.
+
+\begin{restatable}{lemma}{lemmahadincoh}
+\label{lemma:had_incoh}
+Let $H$ be any positive semidefinite matrix on $\mathbb{R}^{n \times n}$ and $W$ any weight matrix on $\mathbb{R}^{m \times n}$.
+Let $U \in \mathbb{R}^{m \times m}$ and $V \in \mathbb{R}^{n \times n}$ be orthogonal scaled Hadamard matrices. Let $S_U \in \mathbb{R}^{m \times m}$ and $S_V \in \mathbb{R}^{n \times n}$ be random diagonal matrices with independent diagonal elements drawn uniformly from $\{-1,+1\}$.
+Then for any $\delta > 0$, $V S_V H S_V V^T$ is $\mu_H$-incoherent with probability at least $1 - \delta$, and $U S_U W S_V V^T$ is $\mu_W$-incoherent with probability at least $1 - \delta$, where
+\[
+\mu_H = \sqrt{2 \log\left( \frac{2 n^2}{\delta} \right)}
+\;\;\text{  and  }\;\;
+\mu_W = 2 \log\left( \frac{4 mn}{\delta} \right).
+\]
+\end{restatable}
+
+%\textbf{Remarks.} 
+In QuIP \cite{chee2023quip}, the 2-factor Kronecker approach achieves $\mu_W^{Kron} = A^2 \log\left( 4 C m n / \delta \right)^2$, where $A$ and $C$ are global constants independent of $n$ and the number of factors.
+\qs's RHT achieves superior incoherence via a log dependence on the matrix size rather that the Kronecker method's log-squared dependence.
+% Our theory support beyond plus/minus one, but that suffices to match the theory and its more efficient.
+All of QuIP's theory analyzing the proxy loss in Eq.~\eqref{eq:round_proxy} still holds with the RHT, with the improved incoherence rates propagating through.
+
+Now, what about dimensions $n$ that are not powers of 2?
+In most cases, we can factorize $n = pq$ where that $p$ is the largest power of 2 such that there exists a known Hadamard matrix of size $q$.
+This allows us to construct $V \in \mathbb{R}^{n \times n} = H_p \otimes H_q$ where $H_p$ and $H_q$ are size $p$ and $q$ Hadamard matrices, respectively.
+Then we can compute $VSx$ in $O(q^2 p \log p)$ time, which is faster than the 
+$O(n(p+q))$ time of QuIP's 2-factor Kronecker approach when $p \gg q$.
+For example, Llama 2 70B has intermediate dimension $28672 = 1024 * 28$; $1024 \gg 28$.
+Algorithm \ref{alg:RHT} describes how to perform incoherence processing with the RHT.
+Doing so requires storing two sign vectors $S_U \in \{\pm 1\}^m$ and $S_V \in \{\pm 1\}^n$.
+Since $n, m \gg 1000$ for LLMs, $S_U$ and $S_V$ add less than 0.01 bits per weight (see Section \ref{sec:accounting} for more details).
+
+While the Hadamard conjecture states that $\exists H_k \forall k, 4 \mid k$, finding such Hadamard matrices is still an open problem \cite{hadconj}.
+In cases when there does not exist a factorization $n=pq$ where $\exists H_p, H_q$, we present a Randomized Fast Fourier Transform (RFFT) incoherence processing algorithm with similar runtime and concentration properties as the RHT.
+At a high level, the RFFT performs incoherence processing with the Fast Fourier Transform (FFT) \cite{fft} and a random complex phase.
+The RFFT only requires $n$ to be even, which is much weaker than the RHT's restrictions on $n$.
+The RFFT is also useful when there \textit{does exist} a decomposition $n=pq$ but $p \not \gg q$, resulting in reduced speedups over an $\Theta(n\sqrt{n})$ algorithm. 
+The FFT itself is also well supported on a wide variety of hardware, meaning that it may be easier to implement a fast RFFT when adapting \qss to new hardware.
+In practice, we find that the RFFT performs slightly worse than the RHT but still achieves strong results (Table \ref{tab:ablate_incoherence}).
+We describe the RFFT in detail in Section \ref{sec:fft} in the Appendix.
+
+% In practice, we find that we can decompose the weight matrix dimensions of almost all LLMs into small $q$ and large $p$.
+
+% If there is not a dimension decomposition into $n$ where both $H_p$ and $H_q$ exist, we also present a Randomized Fast Fourier Transform (RFFT)-based incoherence processing algorithm with similar runtime and concentration properties.
+
+% but marginally worse empirical performance (table~\ref{tab:ablate_incoherence})
+% We describe the RFFT method in section \ref{sec:fft}.
+
+% \jerry{either move this paragraph to appendix, or compactify it and keep in main paper}
+% One point of concern is that this approach relies upon the existence of Hadamard matrices at the appropriate dimension.
+% The Hadamard conjecture states that there exists Hadamard matrices of size $4k$ for every positive integer $k$, but their construction is still an open research area.
+% \todo{JC cite?}
+% In addition, there exist dimensions where there is not a sufficient large power of 2 factor, and thus there are no meaningful speedups from the Fast Walsh-Hadamard Transform.
+% For such problematic cases we propose the use of the Randomized Fast Fourier Transform (RFFT), understood to operate on the reals.
+% Instead of a random sign, a random complex phase is used. 
+% The FFT can be computed in $O(n \log n)$ time, and only requires an even dimension, which is a much weaker condition.
+% FFT typically has a much greater support than the Hadamard Transform.
+% Therefore, it is a good backup option if a fast kernel for the Hadamard transform is unavailable on your target device.
+% The RFFT achieves similar incoherence guarantees as the RHT.
+% However in Table~\ref{tab:ablate_incoherence}, we see that the RHT achieves superior quantization over the RFFT.
+% See appendix~\ref{sec:fft} for further details.
+% \jerry{someone improve the FFT bit, maybe after the appendix part written.}
+
+\input{tab/ablation_incoherence}
+
+% In such cases we can use a 2-factor Kronecker product between a small dimension fixed Hadamard matrix, and a large dimension Fast Walsh-Hadamard Transform.
+
+
+% Recall from section \ref{sec:incpbg} that one way to efficiently perform incoherence processing is to conjugate $W$ and $H$ by structured random orthogonal matrices.
+% The Randomized Hadamard Transformation (RHT) does this by performing the following transformation: $x \to HSx$ where $x\in \mathbb{R}^n$ and $S$ is a random sign vector $\{\pm 1\}^n$.
+% If $n$ is a power of 2, $HSx$ can be computed in $O(n \log n)$ time with a Fast Hadamard Transformation on $Sx$\todo{JC: cite}.
+% However, this ``fast'' RHT does not work on non-power-of-2 matrices.
+% 
+% Here, we introduce the notion of ``block orthohadamard'' matrices to address this issue.
+% Call $U \in \mathbb{R}^{nd \times nd}$ a $(n,d)$-block orthohadamard matrix if $U$ is orthogonal and each aligned $d \times d$ block of $U$ is $\frac{1}{\sqrt{n}}$ times an orthogonal matrix.
+% $U$ can be applied as a ``randomized orthohadamard transformation'' $x \to USx$ that has similar properties as the RHT.
+% 
+% \jerry{ToDo: make Lemma numbering consistent between main and appendix (note to myself)}
+% \begin{lemma}[Lemma \ref{lem:hadfftconcent} from Appendix]
+% \label{lemma:had_incoh}
+% Let $H_L \in \mathbb{R}^{m \times m}$ be an orthogonal scaled Hadamard matrix (e.g. $U$). Let $S_L \in \mathbb{R}^{m \times m}$ be a random diagonal matrix with diagonal elements supported on $\R^m$. Let $H_R \in \mathbb{R}^{n \times n}$ and $S_R$ be defined analogously over $n$-dimensional space.
+% Let $W \in \mathbb{R}^{m \times n}$ be any fixed matrix.
+% Then, $\forall \epsilon > 0$, 
+% $$\mathbf{P}\left( \Abs{ (H_L S_L W S_R^T H_R^T)_{ij}} \ge \frac{2\norm{W}_F}{\sqrt{mn}}  \log\left( \frac{4mn}{\epsilon} \right) \right)\le\epsilon.$$
+% \end{lemma}
+% 
+% Lemma \ref{lemma:had_incoh} states that with high probability, algorithm \ref{alg:RHT} will make the weight and Hessian matrices of a linear layer incoherent.
+
+% If we set $U = H_n \otimes H_d$, where $H_d$ and $H_n$ are size $d$ and $n$ Hadamard matrices and $d$ is a power of 2, we can compute $USx$ in $O(n^2 d \log d)$ time, which is faster than a naive $O(n^2d^2)$ matrix-vector multiply.
+

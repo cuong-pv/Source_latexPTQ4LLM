@@ -1,0 +1,20 @@
+\begin{table*}[ht]
+\centering
+\resizebox{0.95\textwidth}{!}{
+\begin{tabular}{l|cc|ccccccc}
+\toprule
+    \textbf{LLaMA3-8B}  & \textbf{WikiText-2} & \textbf{C4} & \textbf{ARC-C} & \textbf{ARC-E}   & \textbf{HellaSwag}   & \textbf{LAMBADA}   & \textbf{PIQA} & \textbf{Winogrande} & \textbf{Avg} \\
+    \midrule
+    FP16               &  6.14 &  9.45  & 53.50 & 77.57 & 79.12 & 75.51 & 80.74 & 72.93 & 73.23  \\
+    \midrule
+    QuaRot-W4A4KV4     &  8.16 & 13.38 & 45.73 & 70.83 & 72.97 & 62.70 & 75.35 & 67.17 & 65.79  \\
+    \rowcolor{tablecolor!50} \name-W4A4KV4      &  6.98 & 11.13 & 50.00 & 75.80 & 76.80 & 72.91 & 79.16 & 72.69 & \textbf{71.23}  \\
+    \midrule
+    QuaRot-W3A3KV3     &  686.54 & 630.89 & 25.34 & 28.41 & 28.07 & 0.78 & 50.71 & 48.70 & 30.33  \\
+    \rowcolor{tablecolor!50} \name-W3A3KV3      &   10.82  &  19.03 & 35.41 & 63.26 & 65.30 & 52.49 & 73.56 & 60.69 &  \textbf{58.45} \\
+\bottomrule
+\end{tabular}
+}
+\caption{Extreme low bit quantization results on LLAMA-3-8B models.}
+\label{tab:low_bit}
+\end{table*}

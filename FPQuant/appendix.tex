@@ -1,0 +1,470 @@
+\newpage
+\appendix
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Detailed transforms comparison}
+\label{app:transform_comparision}
+In Table \ref{tab:comparing_transforms} we include the representation and theoretical cost of existing transforms. In Table \ref{tab:related_work} we review existing works, the transforms they use, and their placements.
+
+% ## Notation
+% 
+\input{tables_and_figures/A_act_quantizers}
+% 
+
+\begin{table}[hbt]
+    \centering
+    \caption{\textbf{Comparing different transforms.} Cost is measured in terms of a single matrix vector multiplication, $xM$, where $M\in\mathbb{R}^{n\times n}$ and row vector $x\in\mathbb{R}^n$. Memory is total parameters.}
+    \label{tab:comparing_transforms}
+    \small
+    \begin{tabularx}{\textwidth}{l|lcL} \toprule
+         Transform & Cost & Memory & Matrix representation \\ \midrule
+         Scaler & $\bigO(n)$ & $n$ & $A=\diag (\mathbf{s})$, with $\mathbf{s}\in \mathbb{R}^n$, $s_i\neq 0$\\
+         Full matrix & $\bigO(n^2)$ & $n^2$ & Any invertible matrix $A\in\mathbb{R}^{n\times n}$\\
+         Orthogonal & $\bigO(n^2$) & $n^2$ & $A\in\mathbb{R}^{n\times n}$ s.t. $AA^T=I$\\
+         Rotation & $\bigO(n^2)$ & $n^2$  & $A\in\mathbb{R}^{n\times n}$ s.t. $AA^T=I$ and $\det(A)=1$\\
+         Block diagonal ($K$ blocks) & $\bigO(\frac{n^2}{K})$& $\frac{n^2}{K}$ & $A=\diag(B_1,...,B_K)$, with invertible $B_k\in \mathbb{R}^{\frac{n}{K}\times \frac{n}{K}}$, $k=1,...,K$\\
+         Kronecker & $\bigO(n\sqrt n)$ & $\sim2n$ & $P=P_1 \otimes P_2$, with invertible $P_i\in \mathbb{R}^{n_i\times n_i}$ and $n_1n_2=n$ (usually $n_1\approx n_2\approx \sqrt{n}$)\\
+         Hadamard Transform (HT) & $\bigO(n\log n)$ & 0 & $H_n=\frac{1}{\sqrt n}\bigotimes_{i=1}^{\log_2 n}$ \tiny{$\begin{bmatrix} +1 & +1 \\ +1 & -1 \end{bmatrix}$}\\
+         Randomized HT (RHT) & $\bigO(n\log n)$ & $n$ & $\diag(\mathbf{s}) H_n $, with Bernoulli $\mathbf{s}\in\{-1,+1\}^n$\\
+         Block HT ($K$ blocks) & $\bigO(n\log n)$ & 0 & $A=\diag(\{H_{n/K}\}^K)$\\
+         \bottomrule         
+    \end{tabularx}
+\end{table}
+
+\begin{table}[hbt]
+    \centering
+    \caption{\textbf{Transformations in LLM quantization literature.} (R)HT: (randomized) hadamard transform. CW: Channel-wise. E2E: end-to-end training, with either original [Label] or student-teacher [ST] loss. For transform locations, see Table~\ref{tbl:A_act_quantizers}. 
+    %$^\dagger$Authors claim that channel-wise scaling of queries and keys can be merged, but this is not true for modern architectures that use non-additive positional encodings (e.g. RoPE). $^\ddagger$We also use SpinQuant's mergeable R1 rotation, and non-mergeable HT at mm.
+    }
+    \small
+    \label{tab:related_work}
+    \begin{tabularx}{\textwidth}{l|LLlL} \toprule
+         Work & Transform style & Transform location & Mergeable & Optimization \\ \midrule
+         SmoothQuant \citep{xiao_smoothquant_2024} & CW Scaler & \q{na}, \q{nm} & True &  Local $L_\infty$\\
+         Outlier supp+\citep{wei_outlier_2023} & CW Affine & \q{na}, \q{nm} & True & Grid search \\
+         OmniQuant\citep{shao_omniquant_2024} & CW Affine & \q{na}, \q{nm}, \q{v} & True & Block-wise\\
+         & CW Scaler & (\q{qe}, \q{ke}) & False$\dagger$ & Block-wise \\
+         % Quip\#\citep{tseng_quip_2024} & Scaler+HT & linear weights/inputs/outputs & False & Local+E2E\\
+         QuaRot \citep{ashkboos_quarot_2024} & HT & \q{mm}$^\ddagger$, \q{ao}, (\q{qe}, \q{ke}) & False & - \\
+          & HT & \q{v} & True & - \\
+         & RHT & \q{ra}, \q{rm} & True & - \\
+         SpinQuant \citep{liu_spinquant_2024} & RHT & (\q{qe}, \q{ke}) $R_3$, (\q{mm}) & False & - \\
+         & Rotation & merged into all weights ($R_1$)$^\ddagger$, (\q{v},\q{out}) ($R_2$) & True & E2E[Label] \\
+         FlatQuant \citep{sun_flatquant_2024} & Kronecker & \q{na} ($P_v$), \q{ao} ($P_o$), \q{nm} ($P_{ug}$), \q{mm} ($P_d$) & False & E2E[Label] \\
+         & Full & (\q{qe}, \q{ke}) ($P_h$) & False & E2E[Label] \\
+         & Full & (\q{v},\q{out}) ($P_v$) & True & E2E[Label] \\
+         DuQuant \citep{lin_duquant_2024} & Scaler+Permute+block-wise rotate & linear weights/inputs & False & Iterative greedy \\
+         \midrule
+         \NAME (us)$^\ddagger$ & PreRoPE & (\q{q}, \q{k}) & True & Local $L_p$+E2E[ST] \\
+          & Full per head & (\q{v}, \q{out}) & True & Local $L_p$+E2E[ST] \\
+          & CW Scaler & (\q{up}, \q{down}) & True & Local $L_p$+E2E[ST] \\
+          & Sequence Scaler & (\q{ra}, \q{rm}, \q{ap}, \q{mm}) & False & - \\
+         \bottomrule         
+    \end{tabularx}
+{\scriptsize
+$^\dagger$ Authors claim channel-wise scaling of queries and keys can be merged, 
+%which is not true for modern architectures with 
+which does not hold for non-additive positional encodings (e.g. RoPE). $^\ddagger$We also use SpinQuant's mergeable R1 rotation, and non-mergeable HT at mm.}
+\end{table}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Discussion on static vs dynamic quantization}
+\label{app:static_vs_dynamic}
+
+Traditionally quantization literature and fixed-point accelerators always used static activation scaling factors. 
+However, most LLM quantization literature almost silently started assuming dynamic  scaling factors for activations.
+We call out the distinction here, since in practice it has a big impact on both inference token rate and even which platforms are supported.
+%Although rarely discussed or even stated in the research literature, the vast majority of LLM quantization work assumes dynamic quantization. We call out the distinction here, since in practice it has a big impact on both inference token rate and even which platforms are supported.
+
+
+%\subsection{Integer Quantization} \label{sec:dynamic_vs_static}
+
+%\parag{Dynamic quantization is more powerful than static quantization, but results in overhead and implementation challenges.}
+\parag{Static quantization} fixes the maximum anticipated range of each quantized tensor ahead of inference time.  
+The quantization grid is determined based on a small calibration dataset, before fixing the scale factors.
+%and does not change during inference.
+At runtime, we need only apply these floating-point scale factors following integer matrix multiplication~\citep{nagel_white_2021}.
+%Static quantization is very widely used and is often the only supported approach on many hardware platforms and software frameworks.
+%Originally, static quantization was more popular 
+However, despite the ubiquity of static quantization, all prior work to date using FPTs for LLM quantization that we have surveyed (Section \ref{sec:related_work_transforms}) assumes dynamic quantization.
+%Most prior works using FPTs for LLM quantization (Section \ref{sec:related_work_transforms}) assume a dynamic quantization setting.
+
+
+\parag{Dynamic quantization (DQ)} foregoes the calibration step and instead computes scale factors dynamically at runtime for each token independently.
+This means we can set a large grid for tokens with outliers, while keeping the grid small for tokens without outliers.
+While this obviously is a huge boon for model performance, it unfortunately introduces a non-trivial compute cost.
+
+\parag{DQ compute overhead.} 
+At inference time, DQ requires the minimum and maximum activation values to be computed and reduced over the last dimension of the whole activation tensor, for each token.
+The resulting scale factors must then be broadcast and applied to each value.
+This reduce-broadcast operation can be relatively fast on a CPU, which operates on small chunks of data at a time, such that the binary tree required for the reduction is manageable.
+%where matrix multiplication is broken down into many thousands of instructions anyway.
+However, GPUs and NPUs typically process large tensors at once using custom hardware, and thus the reduction and broadcast tree operations are deep and slow relative to the high throughput MAC operations themselves.
+
+
+%This is not easy to optimize, which may explain why 
+\parag{Lack of support for DQ.} DQ is currently not natively supported on many popular hardware and software stacks. 
+For example, popular quantization packages such as 
+Nvidia
+%'s own quantization package, 
+TensorRT~\citep{nvidia_tensorrt} and 
+%nor does the popular 
+PyTorch AO~\citep{torchao} do not support DQ.
+Edge hardware platforms also lack support for DQ on their accelerators, including Qualcomm SnapDragon~\cite{qnn} and Nvidia Deep Learning Accelerator (DLA)~\cite{dla_no_dq}.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Proof Theorem 1} \label{app:proof_prerope}
+
+\paragraph{RoPE background.}
+RoPE's \citep{su_roformer_2023} aim is to modify the queries and keys, such that the output of the query-key multiplication is dependent on their relative positions. RoPE achieves this by multiplying queries and keys with a time-dependent rotation matrix, i.e. RoPE is a function $f:\RR^d\times \NN\to\RR^d$ with $f(\bx,i)=\bx \tR^{d_{head}}_{\Theta,i}$, where $i$ denotes the token index, $\Theta$ the RoPE parameters, and $d_{head}$ the head dimension. Matrix $\tR^{d_{head}}_{\Theta,i}$ is a block-diagonal matrix with $N=d_{head}/2$ blocks. Each block $n$ has size $2\times 2$ and denotes a rotation of angle $i\theta_n$ of two dimensions. Denoting a 2-dimensional rotation of angle $\theta$ by $\tR^{(2)}_{\theta}$, we can thus write $\tR^{d_{head}}_{\Theta,i}=\diag((\tR_{i\theta_n})_{n=1}^N)$. As desired, the product between embedded keys and queries depends only on their relative, not absolute, position: $\langle f(\bq_i,i),f(\bk_j,j)\rangle=\bq_i \tR^d_{\Theta,i-j}\bk_j\T$. We develop transforms that we can apply to queries and keys, yet do not alter the output of the attention softmax. We design these to commute with RoPE's $\tR^d_{\Theta,i}$ for all $i$, so that they can be applied before RoPE and merged into $\tW_q$ and $\tW_k$.
+
+\textbf{Theorem \ref{theorem:prerope}}
+Let $N=d_{head}/2$, and $\tR_n\in O(2)$ and $s_n\in \RR$, for $n=1,...,N$. Define $\tT_k = \diag(\bs)\diag(\{\tR_n\}_{n=1}^N)$ and $\bar{T}_k=\diag(\bs^{-1})\diag(\{\tR_n\}_{n=1}^N)$. Given query and key weights $(\tW_q, \tW_k)\in\RR^{d_{in}\times d_{head}}$, define $\tilde{\tW}_q=\tW_q \bar{\tT}_k$ and $\tilde{\tW}_k=\tW_k \tT_k$. Now it holds:
+$$
+\langle f(\bx_i \tilde{\tW}_q,i),f(\bx_j \tilde{\tW}_k,j)\rangle=\langle f(\bx_i \tW_q,i),f(\bx_j \tW_k,j)\rangle
+$$
+
+\begin{proof}
+First, let us prove that $\tT_k$ commutes with $\tR^{d_{head}}_{\Theta,i}$ for any $i$ and $\Theta$. Both are block diagonal (with blocks of size 2×2), so we can treat each block individually. For the individual blocks of $\tR_{\Theta,i}^d$ and $\tT_k$, write $\tR_{i\theta_n}$ and $w_n\tR_{\phi_n}$. Trivially, scalars commute with matrices, i.e. $w\tA=\tA w$ for any matrix $\tA$ and $w\in\RR$. Additionally, $2\times2$ rotations commute, hence $\tR_{i\theta_n}w_nR_{\phi_n}=w_nR_{\phi_n}R_{i\theta_n}$. As this holds for all blocks, $\tR_{\Theta,i}^{d_{head}}\tT_k=\tT_k\tR_{\Theta,i}^{d_{head}}$.
+
+Second, note that $\bar{\tT}_k \tT_k\T=I$,\footnote{For single-headed attention, $\bar{\tT}_k=\tT_k^{-1}$, but this is not true for grouped query attention (Eq. \ref{eq:prerope_grouped_query}which is typically used in LLMs.} since weights and rotations cancel out. Replacing $\tW_q, \tW_k$ by respectively $\tilde{\tW}_q$ and $\tilde{\tW}_k$ thus gives attention values:
+\begin{align*}
+    \langle f(\bx_i \tilde{\tW}_q,i),f(\bx_j \tilde{\tW}_k,j)\rangle &=\langle \bx_i \tW_q \bar{\tT}_k\tR_{\Theta,m}^d,\bx_j \tW_k \tT_k\tR_{\Theta,n}^d\rangle \\
+    &=\langle \bx_i \tW_q \tR_{\Theta,i}^d \bar{\tT}_k,\bx_j \tW_k \tR_{\Theta,j}^d \tT_k\rangle \\
+    &=\langle \bx_i \tW_q \tR_{\Theta,i}^d \bar{\tT}_k \tT_k\T,\bx_j \tW_k \tR_{\Theta,j}^d\rangle \\
+    % &=\langle \bx_m W_q R_{\Theta,m}^d,\bx_n W_k R_{\Theta,n}^d \rangle \\
+    % &=\bx_m W_q R_{\Theta,m}^d\bar{T}_kT_k\T  (\bx_n W_k R_{\Theta,n}^d)\T\\
+    % &=\bx_m W_q R_{\Theta,m}^d(R_{\Theta,n}^d)\T(\bx_n W_k)\T\\
+    &=\langle f(\bx_i \tW_q,i),f(\bx_j \tW_k,j)\rangle,
+\end{align*}
+as desired.
+\end{proof}
+
+\begin{remark}
+    Note: $\tR_{\Theta,i}^d$ overall is a rotation matrix, however rotation matrices generally do not commute unless they share the same axes of rotations. This motivates a transform that uses the same block structure. Note also that a block-wise orthogonal matrix would not suffice, since orthogonal matrices that are not rotations (i.e. that contain also a reflection) do not commute with rotations.
+\end{remark}
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\section{Experimental details} \label{app:exp_details}
+\paragraph{General set-up.}
+For all experiments and methods, we use batch size 16 with 2048 sequence length for training. We train for 1024 steps with cosine learning rate scheduler, 10\% warm-up, and $10^{-3}$ learning rate on the training set of Wikitext-2. For dynamic quantization, we found this learning rate was too high and lead to instabilities, and used $2\times10^{-4}$ instead. In all experiments, we use learnable weight and activation clipping, i.e. the quantization scale and offset are parameters that are updated. We have found significant advantage to optimizing the quantization grid end-to-end, as can be seen by the relatively good RTN-opt baseline in Table \ref{tab:main_static}. For Wikitext perplexity, we evaluate on sequence length 4096---except for Llama 2 7B, for which 2048 is the maximum.
+
+\paragraph{Baselines.} This work focusses on FPTs. To really understand the value of the FPTs, and not just better and more costly training, we have chosen to use the same training set-up for all methods. This includes optimizing the quantization grid end-to-end. We have found that this significantly improved the performance of some of the baselines---in particular QuaRot and RTN, which do not use any optimization themselves. The only exception is the dynamic quantization experiment (Table \ref{tab:dynamic}): to make direct comparison possible, we use the set-up and numbers from FlatQuant, which does not optimize baselines.
+
+\textbf{FPT Parametrization.} We use \texttt{torch.nn.utils.parametrizations.orthogonal} to parametrize orthogonal matrices with \textit{Cayley} parametrization. Some FPTs use matrix inversions, e.g. our $\tT_v$ and FlatQuant's $P_h$. To avoid computing the inverse during training, it is possible to parametrize these matrices using a singular value decomposition instead, consisting of a diagonal matrix and two orthogonal matrices. In practice, we have found that the added computation of the orthogonality parametrization (which internally computes inverses in any case), leads to slower training and worse results. To avoid potential instability problems with a direct inverse, we choose to keep all transforms in double precision.
+
+\textbf{Quantizer range setting.} Although we learn the quantization grids, a good initial quantization grid improves training. We initialize the quantization grid during a range setting stage. For all experiments and method, we pass 64 sequences through the unquantized network and choose a grid that minimizes the $L_p$ norm of the difference between the unquantized and would-be-quantized values. Note that $L_\infty$ corresponds to minmax range setting, which is popular due to its simplicity. In practice, however, we have found that $p=3$ is better than either minmax, $L_4$ or $L_2$. We choose $L_3$ range setting for all experiments and also for baselines.
+
+\paragraph{Hadamard non-powers of 2}
+\NAME, SpinQuant\citep{liu_spinquant_2024}, and QuaRot \citep{ashkboos_quarot_2024} use Hadamard transforms. Hadamard transforms are simple to define for powers of 2, namely $H_{2^d} = \bigotimes_{i=1}^d \tiny{\begin{bmatrix} +1 & +1 \\ +1 & -1 \end{bmatrix}}$. For some non-powers of 2, there are Hadamard transforms, but these are not implemented in popular packages like \texttt{fast-hadamard-transform} \citep{fast_hadamard_transform}. The simplest approach, and default behaviour in \texttt{fast-hadamard-transform}, is to pad with zeros and discard added dimensions after applying the Hadamard transform. This is not correct for FPTs: the added rows are necessary for mapping the transformed activations back to the original values, so setting these rows to zero instead, will yield a different output.
+%Letting $\bar{d}=2^{\log_2 d}$
+
+To avoid problems with non-powers of 2, we take a block-wise Hadamard transform: we split dimensions into $K$ groups that are each a power of 2, and apply a standard Hadamard to each. The residual and FFN hidden dimensions $d$ in LLMs are typically $2^{n}\times K$ with $K$ small---the largest we have found is $K=43$ for the FFN hidden dimension in Llama 2 7B.  The grouped Hadamard can be parallelized efficiently by reshaping the channel dimension into two dimensions of sizes $(K,2^n)$, applying the Hadamard, and reshaping back. Using a grouped Hadamard reduces the mixing to within groups, but we have found no evidence of a reduced ability to spread outliers due to this---probably because group sizes are still always $256$ (for Llama 2's FFN hidden layer) or larger.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\section{Quantization error per quantizer} \label{app:quant_error}
+% \todo{add references to this in Appendix A}
+% \todo{A table like we already have, where for a few models we test single quantizers and the error they cause, would be very useful for motivating transforms and explaining results.}
+% \todo{Also create the figure that introduces the placement names for quantizers}
+% 
+In this section, we study the quantization sensitivity of individual weight and activation quantizers.
+% 
+
+% ## Setup
+\paragraph{Setup}
+We apply INT4 RTN quantization, without optimization, to a single quantizer location (see Table~\ref{tbl:A_act_quantizers} for notation) at a time, and report the WikiText-2 test perplexity.
+% 
+We follow the same protocol for the range setting as in the main setup (Appendix~\ref{app:exp_details}).
+% 
+For activation quantization study, we repeat the experiment three times with different seeds (that affect the random selection of sequences for range estimation) and report the mean value.
+% we randomly select 64 sequences (of length 2048) from WikiText-2 training set and use that to set the ranges and define the quantization parameters. 
+% 
+% we repeat the experiment three times with different seeds and report the mean value.
+% 
+% The rest of the settings follow the general setup.
+% 
+\input{tables/E_ablation_weight_quantizers}
+% 
+\input{tables/E_ablation_act_quantizers}
+% 
+
+\paragraph{Observations}
+% 
+% ## Weights
+In Table~\ref{tbl:E_ablation_weight_quantizers}, we can see that each weight quantizer location adds about 0.1 perplexity, on average, while the down projection stands out from the rest a bit more.
+% 
+We can also see that the perplexity drop from quantizing all weights is roughly the sum of drops of individual weight quantizers, meaning that the weight quantization noise is approximately additive. 
+
+% ## Acts
+From Table~\ref{tbl:E_ablation_act_quantizers}, however, we observe that activation quantization is significantly more challenging, where often a single activation quantizer completely ruins the model performance.
+% 
+Specifically, among the most problematic locations consistently for all models are down projection input/output (\q{mm}, \q{d}), and residuals (\q{ra}, \q{rm}).
+% 
+Typically, those locations have the strongest outliers, which makes them difficult to quantize with uniform affine quantization scheme.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Ablation studies} \label{app:ablation}
+We introduce FPT $\tT_v$ which is an in-place replacement for $R_2$ (SpinQuant) and $P_v$ (FlatQuant). We also propose $\tT_k$, which has a similar aim as $R_3$ (SpinQuant) and $P_h$ (FlatQuant), but is mergeable. At last, we introduce $\tT_u$, which is an \textit{addition} to QuaRot/SpinQuant's Hadamard transform before the down projection. In this Appendix we ablate these FPTs.
+
+\subsection{Transform ablations} \label{app:ablation_transforms}
+\paragraph{$\tT_v$.} We introduce FPT $\tT_v$, which is both mergeable, but also very expressive---we can choose and optimize \textit{any} invertible $d_{head}\times d_{head}$ matrix for each attention head, giving in total $H\times d_{head}\times d_{head}$ degrees of freedom. This is much stronger than SpinQuant's $R_2$ \citep{liu_spinquant_2024}, which optimizes a single orthogonal matrix across all value heads (about $d_{head}^2/2$ degrees of freedom). It is also stronger than FlatQuant's $P_v$, who propose two options for parametrizing $P_v$, either a Kronecker or full matrix (see Table \ref{tab:comparing_transforms}), but in both cases not chosen per head (max $d_{head}\times d_{head}$ degrees of freedom).
+
+We ablate the value of $\tT_v$ compared to $P_v$ (full matrix) and $R_2$. To isolate the effect of these FPTs, we quantize only weights, V-cache, and input to the out projection layer (W4A4). We use the same training set-up as in the main experiments.
+
+We observe (Table \ref{tab:ablation_v}) that $\tT_v$ performs consistently better across models, in particular significantly outperforming SpinQuant's $R_2$. Since all these options have the same inference cost---0, since they are mergeable---we believe $\tT_v$ should be a preferred choice.
+
+\begin{table}[hbt]
+    \centering
+    \caption{\textbf{$\tT_v$ is stronger than baseline FPTs.} We compare against $R_2$ and $P_v$ from resp. SpinQuant and FlatQuant, which are also transforms applied to values and mergeable into $\tW_v$ and $\tW_o$. We use W4A4KV4 with only weights, V-cache, and out projection input quantized, and report Wikitext perplexity (lower is better).}
+    \label{tab:ablation_v}
+\begin{tabular}{l||c|c|c}
+\toprule
+\textbf{FPT} & \textbf{L3.2 3B-it} & \textbf{L3 8B} &\textbf{L2 7B}  \\
+\midrule
+  $-$\hspace{2mm} (RTN-opt) & 11.04 & 7.15  & 5.90  \\
+ $R_2$ (SpinQuant) & 11.49 & 7.05 & 6.06 \\
+$P_v$ (FlatQuant) & 10.86 & 6.67 & 5.74 \\
+$\tT_v$ (\NAME) & 10.82 & 6.63 & 5.73 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{$\tT_k$.}  We conduct a similar ablation for $\tT_k$. $\tT_k$ is merged into $\tW_k$ and $\tW_q$, and can thus help with key and query quantization. This is similar to $R_3$ and $P_h$ from respectively SpinQuant and FlatQuant, although these transforms are applied online after the RoPE operator, and thus incur overhead. However, these baselines FPTs are less restricted as a result, and can thus ensure more mixing across channels.
+
+We run a similar experiment as before, only quantizing weights, queries, and keys. We find (Table \ref{tab:ablation_prerope}) that for 4-bit quantization of queries and keys, \NAME underperforms baselines due to the more restrictive FPT and less mixing across channels. At W4A8, we find $\tT_k$ performs on par with baseline FPTs. This experiment clearly shows the expressivity and cost trade-off, \ref{des:expressivity} vs \ref{des:cost}. In some cases, especially when aggressive query-key quantization is beneficial, the overhead of $R_3$ or $P_h$ may weigh up against their higher cost.
+
+\begin{table}[hbt]
+    \centering
+    \caption{\textbf{Ablating Pre-RoPE.} We quantize only weights and post-RoPE queries and keys and compare the performance of three comparable FPTs. We find that the Pre-RoPE transform $\tT_k$ underperforms baselines at 4 bit quantization of the queries and keys. This is unsurprising---$\tT_k$ is designed to be mergeable before RoPE, but this results in a more constraint, and less expressive FPT. We observe that at 8 bit queries and keys, $\tT_k$ performs on par with baselines.}
+    \label{tab:ablation_prerope}
+\begin{tabular}{llcc|cc|cc}
+\toprule
+ \textbf{Quant} & \textbf{FPT} & \multicolumn{2}{c|}{\bf Llama 3.2 3B-it} & \multicolumn{2}{c|}{\bf Llama 3 8B} & \multicolumn{2}{c}{\bf Llama 2 7B} \\
+ &  & \textbf{Wiki} & \textbf{0-shot$^6$} & \textbf{Wiki} & \textbf{0-shot$^6$}& \textbf{Wiki} & \textbf{0-shot$^6$} \\
+\midrule
+\multirow[t]{4}{*}{4} &   $-$\hspace{2mm}(RTN-opt) & 11.20 & 62.41 & 7.11 & 68.88 & 5.86 & 66.11 \\
+ &  $R_3$ (SpinQuant) & 10.78 & 63.19 & 6.63 & 70.47 & 5.69 & 68.03 \\
+ & $P_h$ (FlatQuant) & 10.82 & 63.53 & 6.62 & 70.75 & 5.68 & 67.83 \\
+ & $\tT_k$ (\NAME) & 11.03 & 62.53 & 6.92 & 69.22 & 5.83 & 66.46 \\
+\midrule
+\multirow[t]{4}{*}{8} &   $-$\hspace{2mm} (RTN-opt) & 10.71 & 64.59 & 6.45 & 72.06 & 5.64 & 68.56 \\
+ &  $R_3$ (SpinQuant) & 10.70 & 64.42 & 6.44 & 71.04 & 5.64 & 68.27 \\
+ & $P_h$ (FlatQuant) & 10.71 & 64.88 & 6.44 & 72.00 & 5.65 & 68.26 \\
+ & $\tT_k$ (\NAME) & 10.71 & 64.66 & 6.44 & 71.32 & 5.65 & 68.38 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{$\tT_u$.} 
+The activations before the down projection layer have large outliers. A Hadamard transform at this location has been shown to massively reduce the quantization error \citep{liu_spinquant_2024,ashkboos_quarot_2024}, as it mixes outliers across channels and hence whitens the activation distribution. Whitening is more effective if variables (in this case, channels) have a similar scale. Our scaling transform $\tT_u$ achieves exactly this, whilst being completely mergeable.
+
+In this ablation, we test the performance of a Hadamard transform $\tT_d$ with and without $\tT_u$. We use a randomized Hadamard transform for $\tT_d$, as \citet{liu_spinquant_2024} find that even 1 and -1 scales can perform better than non-randomized. Intuitively, $\tT_u$ has large benefits over using randomized Hadamard transforms: the randomized Hadamard discrete binary vector is not easy to optimize, does not allow proper scaling down of high-variance channels, and has been shown to exhibit large variance w.r.t. initialization \citep{liu_spinquant_2024}. We only quantize the down projection input and weights (W4A4), but leave all other activations unquantized. We train for 512 steps with batch size 8 and sequence length 2048 optimizing quantization grid and $\tT_u$ scalers, and run for three seeds. 
+
+In Table \ref{tab:ablation_u} we observe that adding $\tT_u$ has a consistently significant positive effect on quantization error. Like \citet{liu_spinquant_2024}, we find that the randomized Hadamard transform has large variance, yet we never observe it does better than when $\tT_u$ is added. The largest benefit is observed for Llama 2 7B, which has significant outliers in activation before the down projection, which $\tT_u$ can scale down.
+
+\begin{table}[hbt]
+\caption{\textbf{Adding scaling transform $\tT_u$ before the Hadamard transform $\tT_d$ significantly reduces quantization error.} Results for W4A4 quantization, with only the input to the down projection quantized. QuaRot and SpinQuant use $\tT_d$ only.} \label{tab:ablation_u}
+\centering
+\setlength{\tabcolsep}{2mm}
+{\resizebox{\textwidth}{!}{
+\begin{tabular}{l||cc|cc|cc}
+\toprule
+ \textbf{FPT} & \multicolumn{2}{c|}{\bf Llama 3.2 3B-it} & \multicolumn{2}{c|}{\bf Llama 3 8B} & \multicolumn{2}{c}{\bf Llama 2 7B} \\
+   & \textbf{Wiki} & \textbf{0-shot$^6$} & \textbf{Wiki} & \textbf{0-shot$^6$}& \textbf{Wiki} & \textbf{0-shot$^6$} \\
+\midrule
+$-$ & 121 $^{\pm 18}$ & 30.63 $^{\pm 0.35}$ & 4958 $^{\pm 2399}$ & 29.88 $^{\pm 0.21}$ & 787 $^{\pm 160}$ & 29.9 $^{\pm 0.19}$ \\
+$ \tT_d$ & 12.16 $^{\pm 0.64}$ & 56.62 $^{\pm 2.15}$ & 10.75 $^{\pm 0.62}$ & 60.6 $^{\pm 0.82}$ & 83.8 $^{\pm 55.5}$ & 31.15 $^{\pm 0.84}$ \\
+$\tT_u, \tT_d$ & 10.84 $^{\pm 0.02}$ & 63.83 $^{\pm 0.18}$ & 7.5 $^{\pm 0.23}$ & 67.86 $^{\pm 0.95}$ & 11.8 $^{\pm 3.3}$ & 43.13 $^{\pm 4.95}$ \\
+\bottomrule
+\end{tabular}
+}}
+\end{table}
+
+\subsection{Optimization}
+\subsubsection{Local optimization}\label{app:ablation_learning}
+% \paragraph{Local optimization.} 
+In Section \ref{sec:local_optim} we proposed a simple data-free and cheap local optimization strategy. Here, we ablate the value of this for overall training stability and speed. We train Llama 3.2 3B-it with \NAME end-to-end, with and without first locally optimizing for 200 steps (see Eq. \ref{eq:local_optimization_r1}). We repeat the experiment for $[0,32,128,256,512]$ number of end-to-end training steps. As before, we use batch size 16 and sequence length 2048, and 10\% warm-up steps.
+
+We observe (Figure \ref{fig:local_optim}) that local optimization significantly improves pre-training performance. More importantly, the better initialization advantage persists during end-to-end training, partly due to a more stable training process. With larger number of end-to-end steps, local optimization becomes less beneficial. Locally optimizing all transforms sequentially for 200 steps each takes only about 9 minutes (equivalent in wall time to about 20 end-to-end training steps), and this could be reduced further by parallelizing. Consequently, we find that local optimization is a simple approach to make end-to-end training faster and more efficient.
+
+
+\begin{figure*}[ht]
+    \centering
+    \begin{subfigure}[b]{0.5\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/local_optimization_per.png}
+        \caption{Wiki}
+    \end{subfigure}%
+    ~ 
+    \begin{subfigure}[b]{0.5\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/local_optimization_CSR.png}
+        \caption{0-shot$^6$}
+    \end{subfigure}
+    \caption{\textbf{Local optimization (Section \ref{sec:local_optim}) leads to more stable and faster end-to-end training.} We train \NAME on Llama 3.2 3B instruct with and without local optimization, for different number of end-to-end training steps.} \label{fig:local_optim}
+\end{figure*}
+
+\subsubsection{Student-teacher training.}
+We compare the value of end-to-end training in a student teacher fashion (E2E[ST]), versus the original next-token prediction loss (E2E[label]) used in e.g. SpinQuant \citep{liu_spinquant_2024}.
+We take Llama 3.2 3B instruct and use the same set-up as before---1024 training steps on Wikitext of sequence length 2048 and batch size 16.
+
+We observe (Table \ref{tab:ablation_e2e}) that next-token prediction leads to consistently better Wikitext perplexity. This makes sense: the loss for next token prediction is highly similar to the loss of Wikitext perplexity, and since we train and evaluate on (different splits of) Wikitext, the next-token prediction loss fine-tunes the FPT weights and quantization grid to directly minimize this loss. However, we also observe that for FPTs with more capacity (SpinQuant, FlatQuant, \NAME), the next-token prediction leads to significantly worse 0-shot performance, which indicates that the next-token prediction loss generalizes poorly to tasks that are different than the training set. In other words, the next-token prediction loss allows the model to overfit to the target task. Student-teacher training does not allow the same level of overfitting, since the output is fitted to match the whole unquantized output vector. This also has the added value that a whole vector of probabilities (student-teacher training) provides more signal than a one-hot label (next-token prediction). 
+
+It may seem counterintuitive that FPTs can lead to such overfitting, since they are designed to preserve the model function (\ref{des:identity}). However, note that most FPTs have a large number of trainable parameters (Table \ref{tab:comparing_transforms}), which together with a learnable quantization grid, including activation clipping, entails a large capacity to change the function \emph{post-quantization}.
+For example, next-token prediction could relatively easily decrease the loss by increasing the probability of words that are typical Wikitext lingo (which could be achieved through simple clipping of non-typical tokens). Student-teacher loss would not benefit from this, since even for untypical tokens, it needs to match the output probability.
+
+FPTs are appealing because they do not alter the model's function significantly and do not require significant raining. The tendency of next-token prediction to overfit to the training task is undesirable for this end; overfitting alter's the model function significantly, and to avoid it we would need to train for longer with more tasks. Consequently, we discourage researchers from using next-token prediction for training FPTs, unless they desire to fine-tune to a specific training set.
+
+\begin{table}[hbt]
+    \centering
+    \caption{\textbf{Student-teacher training of FPTs is better for generalization than next-token prediction.} We compare two end-to-end training approaches on Llama 3.2 3B instruct: next-token prediction, e.g. used in SpinQuant, versus student-teacher training. We observe that for FPTs with learnable FPTs (SpinQuant, FlatQuant, \NAME), next-token prediction is able to fit the training set (Wikitext) better, leading to lower Wikitext perplexity. However, this does not generalize---the 0-shot performance of these models is consistently lower. This indicates that next-token prediction overfits the training set and task.}
+    \label{tab:ablation_e2e}
+    \begin{tabular}{llcc}
+\toprule
+\textbf{Method} & \textbf{Train approach}  & \textbf{Wiki} & \textbf{0-Shot}$^6$ \\
+\midrule
+\multirow[t]{2}{*}{RTN-opt} & Next-token & \textbf{46.29} & \textbf{32.98} \\
+ & Student-teacher & 46.84 & 31.16 \\ \hline
+\multirow[t]{2}{*}{QuaRot} & Next-token & \textbf{11.26} & 54.33 \\
+ & Student-teacher & 12.81 & \textbf{54.38} \\ \hline
+\multirow[t]{2}{*}{SpinQuant} & Next-token & \textbf{11.23} & 50.58 \\
+ & Student-teacher & 12.71 & \textbf{54.88} \\ \hline
+\multirow[t]{2}{*}{FlatQuant} & Next-token & \textbf{9.62} & 58.01 \\
+ & Student-teacher & 11.38 & \textbf{61.00} \\ \hline
+ \multirow[t]{2}{*}{\NAME} & Next-token & \textbf{11.58} & 51.87 \\
+ & Student-teacher & 12.78 & \textbf{54.27} \\ 
+
+\bottomrule
+\end{tabular}
+\end{table}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\section{Quantization settings extended} \label{app:table_setting_longer}
+We extend Table \ref{tab:settings} to include 0-shot performance and extra models. Table \ref{tab:settings_extended} includes Llama 3.2 3B instruct and Llama 3 8B, as well as Qwen 2.5 7B instruct. The latter deteriorates significantly for all transforms at 4-bit activations, due to more challenging activation distributions---see Table \ref{tbl:E_ablation_act_quantizers}. Consequently, we use W4A4KV4 for the Llama models, but W4A8KV8 for Qwen.
+\begin{table}[hbt]
+% \renewcommand\arraystretch{1}
+\centering
+\caption{\small \textbf{\NAME does better at harder quantization settings.} Table \ref{tab:settings} extended. Exploring different activations quantization settings with W4KV4A4 (Llama 3.2 3B instruct and Llama 3 8B) and W4A8KV8 (Qwen 2.5 7B instruct). \textit{Linears+KV} is the setting used in \citep{ashkboos_quarot_2024,liu_spinquant_2024,sun_flatquant_2024}. \textit{+BMM input} also quantizes the inputs to the attention batched matmuls. \textit{All except residual} includes all intermediate activations, except for residual. We see that FPTQuant tends to underform slightly on +BMM, due to the Pre-RoPE transform being cheaper, but less expressive,t than baseline FPTs. This is compensated on the strictest setting, where FPTQuant almost consistently outperforms both baselines.}
+\label{tab:settings_extended}
+\setlength{\tabcolsep}{0.8mm}
+% {\resizebox{\textwidth}{!}{
+\begin{tabular}{c|l||cc|cc|cc} \toprule
+                                       &           & \multicolumn{2}{c|}{\textbf{L3.2 3B-it}} & \multicolumn{2}{c|}{\textbf{L3 8B}} & \multicolumn{2}{c}{\textbf{Q2.5 7B-it}} \\
+%  &  & \multicolumn{2}{c|}{\textbf{LLaMA-2 7B}} & \multicolumn{2}{c|}{\textbf{LLaMA-3 8B}} & \multicolumn{2}{c|}{\textbf{LLaMA-3.2 3B}} & \multicolumn{2}{c}{\textbf{Qwen2.5 7B Instruct}} \\
+\textbf{Quant} & \textbf{Method} & Wiki & 0-shot$^6$ & Wiki & 0-shot$^6$ & Wiki & 0-shot$^6$ \\
+ &  & ($\downarrow$) & Avg.($\uparrow$) & ($\downarrow$) & Avg.($\uparrow$) & ($\downarrow$) & Avg.($\uparrow$)  \\ \hline
+% % Please add the following required packages to your document preamble:
+% % \usepackage{multirow}
+% \begin{table}[]
+% \begin{tabular}{llllllll}
+
+                                       % &           & \textbf{Wiki}     & \textbf{0-Shot}    & \textbf{Wiki}     & \textbf{0-Shot}     & \textbf{Wiki}           & \textbf{0-Shot}          \\
+\multirow{3}{*}{Linear+KV}             & Spinquant & 12.73            & 52.85             & 11.04             & 54.58              & 7.66                    & 71.95                   \\
+                                       & FlatQuant & 11.37            & 61.32             & 9.55              & 61.00                & 7.47                   & 72.69                   \\
+                                       & \NAME        & 12.78            & 54.27             & 9.74              & 59.27              & 7.61                   & 71.80                    \\ \hline
+\multirow{3}{*}{+BMM}                & Spinquant & 12.47            & 53.96             & 17.57            & 37.84              & 7.87                   & 70.74                   \\
+                                       & FlatQuant & 12.30            & 57.64             & 15.42            & 44.21              & 7.51                    & 72.04                   \\
+                                       & \NAME        & 13.72            & 49.66             & 12.14            & 45.09              & 7.74                   & 69.53                   \\ \hline
+\multirow{3}{*}{All   except residual} & Spinquant & 20.83            & 39.94             & 52.27             & 34.04              & 9.23                    & 65.95                   \\
+                                       & FlatQuant & 18.64            & 46.43             & 23.45            & 41.19              & 9.24                    & 66.78                   \\
+                                       & \NAME        & 16.95            & 44.77             & 18.51            & 41.84              & 8.44                   & 68.17          \\ \bottomrule        
+\end{tabular}
+% }}
+\end{table}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Detailed benchmarking results} \label{app:detailed_benchmarking_results}
+% \todo{Tables with absolute timings and standard deviations.}
+% 
+In this section, we provide additional details on runtime performance setup and evaluation of our method using dynamic quantization in comparison to other methods using FTPs.
+
+% ## Setup
+\paragraph{Setup}
+% 
+We implement \NAME, SpinQuant, FlatQuant, and INT4 baselines (using static and dynamic quantization) using PyTorch CUDA/12.1 and using INT4 CUTLASS kernels from QuaRot repository\footnote{\url{https://github.com/spcl/QuaRot}}.
+% 
+All the measurements are conducted on NVIDIA RTX 3080 Ti.
+% 
+We provide all our experiments on a single transformer block as the whole model does not fit on a single GPU for big enough model size and/or the batch size.
+% 
+We repeat each measurement 1000 times and report the mean speedup relative to FP16 baseline.
+
+
+% ## More details regarding benchmarks and QuaRot kernels
+Specifically, we use CUTLASS kernels for quantization/de-quantization and linear layers.
+% 
+Because there is no native INT4 support on Nvidia hardware yet, we use INT8 storage, where each entry represents a pair of INT4 numbers (``double-packed'' representation).
+% 
+The kernel for a linear layer, for instance, takes two packed tensors representing weights and activations and computes the matmul assuming INT32 accumulator. 
+% 
+Note that query-key and softmax-value BMMs, which are crucial part of the computation, as well as elementwise multiplication in SwiGLU are not quantized in our simulations, and instead are kept in FP16.
+% 
+% \todo{The reason is that we don't have the kernels for these operations, and doing so naively would be slow because it would require (re-)packing of the tensors.}
+
+% ------------------------------------------------------------------------
+% ## Results
+% 
+\input{H_runtime_dynamic_figure}
+% 
+% 
+\paragraph{Dynamic INT4 runtime}
+%  
+Figure~\ref{fig:04_speedup_dynamic} shows the prefill speedup of \NAME across different batch sizes and model sizes, assuming dynamic INT4 quantization.
+% 
+For most configurations, we still get a solid $2.4\times$ -- $3.8\times$ speedup over the FP16 implementation.
+% 
+The speedup is again consistently increasing with model size and batch size, as the computation becomes the main bottleneck.
+% 
+\NAME is on par or faster than SpinQuant and consistently faster than FlatQuant, with a relative speedup of 11-21\%.
+% 
+Similar to static case, \NAME is once again within a 3-6\% to the INT4 upper bound.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Compute resources}\label{app:compute_resources}
+% 
+All the experiments were executed on a single Nvidia A100 GPU equipped with 80GB of VRAM.
+% 
+Models of sizes 3B, 7B and 8B needed respectively around 9.1, 14.5, and 16.5 hours of training with {\NAME}, assuming the main setup with $1024$ training steps, sequence length $2048$, and a total batch size of $16 = 4$ (per-device batch size) $\times 4$ (gradient accumulation).
+% 
+For obtaining all the results in the paper, including the ablations, we needed {69.8} GPU days (A100). 
+Including preliminary experiments that did not make it in the final paper and hyperparameter tuning we estimate the total compute costs of this research to approximately {386} GPU days.
+% 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\section{Guide to choosing FPTs} \label{app:guide_fpts}
+When choosing FPTs, there is a trade-off between expressivity (\ref{des:expressivity}) and cost ( \ref{des:cost}). With \NAME, we have aimed to find maximally expressive FPTs that are mergeable or very cheap. FlatQuant is a strong baseline that regularly outperforms \NAME, although this incurs a cost. Fortunately, in practice we can choose on a case-by-case basis which FPTs to include. Here we provide a high-level guide to adding FPTs to your own model.
+
+\begin{enumerate}
+    \item \textit{Explore.} Evaluate quantization error per quantizer placement (e.g. Appendix \ref{app:quant_error})
+    \item \textit{Choose transforms.} Based on step 1, choose which FPTs to add:
+    \begin{enumerate} 
+        \item \textit{Attention and FFN input.} $R_1$ (SpinQuant) and $P_a,P_d$ (FlatQuant) are similar transforms. The first is shared across all layers of the model, whilst FlatQuant's are not. However, an orthogonal matrix $R_1$ has about $d^2/2$ degrees of freedom, whereas each of FlatQuant's Kronecker transforms only has about $2d$ degrees of freedom.\footnote{Of course, this ignores that more degrees of freedom does not necesarilly mean the same space of possible transforms is navigated---e.g. FlatQuant does not have an orthogonality constraint. Nonetheless, we have found $R_1$ to perform comparable as $P_a,P_d$.} Additionally, $R_1$ is mergeable, whereas $P_a$ and $P_d$ are not. As a result of this, $R_1$ should have preference unless a per-layer independent FPT like $P_a,P_d$ is warranted---e.g. if some layers have much higher quantization error than others.
+        \item \textit{Keys and queries.} Depending on how difficult queries and keys are to quantize, one can choose $\tT_k$, $R_3$ (SpinQuant), or $P_h$ (FlatQuant), in increasing order of expense and power (see Appendix \ref{app:ablation_transforms})
+        \item \textit{Values.} The $\tT_v$ transform is more expressive than baselines and as a result better at reducing quantization error (Appendix \ref{app:ablation}). Since it is mergeable and hence free, this should always be used for improving value and out projection input
+        \item \textit{Down projection input.} For many networks, these activations are the trickiest to quantize (Appendix \ref{app:quant_error}), which usually warrants an online transform (e.g. Hadamard). If a Hadamard is used, adding the mergeable $\tT_u$ improves quantization further (Appendix \ref{app:ablation_transforms}).
+        \item \textit{Residual} A dynamic residual scaler $S$ can aid quantization if the residual has large outliers in particular tokens. There are multiple possible placements for $S$ (Section \ref{sec:dynamic_scaler}), e.g. on the softmax output and after SwiGLU.
+    \end{enumerate}
+    \item \textit{Initialize FPTs.} Initialize transforms, e.g. as a Welsh-Hadamard matrix or identity. 
+    \item \textit{Locally optimize FPTs.} Locally optimizing transforms improves performance and reduces training time, whilst incurring very little cost (Appendix \ref{app:ablation_learning}).
+    \item \textit{Set quantization range.} Set the initial quantization grid, e.g. using $L_3$ minimization (Appendix \ref{app:exp_details}). It is important to only set the grid now, so that initialized FPTs can be taken into account when choosing this grid.
+    \item \textit{Train end-to-end.} Train the FPTs and quantization grid end-to-end, with the unquantized outputs as target.
+\end{enumerate}

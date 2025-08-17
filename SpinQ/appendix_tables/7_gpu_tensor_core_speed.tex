@@ -1,0 +1,21 @@
+\begin{table}[t]
+\renewcommand\arraystretch{0.6}
+\centering
+\caption{\small Real-time end-to-end speed measurement of LLaMA-3 70B on NVIDIA's Hopper (H100) GPU. TTFT (Time to First Token) and TTIT (Time to Iterative Token) are performance metrics to measure the pre-filling speed and decoding speed, respectively.}
+\vspace{-1em}
+\label{tab:7_gpu_tensor_core_speed}
+\setlength{\tabcolsep}{1.5mm}
+{\resizebox{0.64\textwidth}{!}{
+\begin{tabular}{lcccccccccc}
+\hline\noalign{\vspace{0.2em}}
+\hline\noalign{\vspace{0.2em}}
+& \multicolumn{2}{c}{SpinQuant without hadamard} & \multicolumn{2}{c}{SpinQuant with hadamard} \\
+\hline\noalign{\vspace{0.2em}}
+ & TTFT (ms) & TTIT (ms) & TTFT (ms) & TTIT (ms) \\
+BS=1 T=4096 & 153.58 & 9.85 & 158.25 & 10.15 \\
+BS=8 T=4096 & 1205.47 & 10.6 & 1243.48 & 10.94 \\
+BS=32 T=4096 & 5008.25 & 13.83 & 5147.59 & 14.2 \\
+\hline\noalign{\vspace{0.2em}}
+\hline\noalign{\vspace{0.2em}}
+\end{tabular}}}
+\end{table}

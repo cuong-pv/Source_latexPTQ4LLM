@@ -1,0 +1,147 @@
+
+\begin{table*}[t]
+\caption{Weight-only scalar post-training quantization results \textit{without fine-tuning} with end-to-end loss. Wiki2 and C4 denotes perplexity on WikiText2 and C4, respectively. The perplexity is measured with the context size of 4096.}
+\vspace{0.5em}
+\centering
+\begin{adjustbox}{max width=1.69\columnwidth}
+\begin{tabular}{l ccc ccc ccc}
+\toprule
+& \multicolumn{3}{c}{Llama-2-7B} & \multicolumn{3}{c}{Llama-2-13B} & \multicolumn{3}{c}{Llama-2-70B} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+Method & 
+Bits$\downarrow$ & 
+Wiki2$\downarrow$ & 
+C4$\downarrow$ & 
+% Tok/s$\uparrow$ & 
+Bits$\downarrow$ & 
+Wiki2$\downarrow$ & 
+C4$\downarrow$ &
+% Tok/s$\uparrow$ &
+Bits$\downarrow$ & 
+Wiki2$\downarrow$ &
+C4$\downarrow$ %&
+% Tok/s$\uparrow$ 
+\\
+% \cmidrule(lr){1-1}\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+\cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule{3-4}\cmidrule(lr){5-5}\cmidrule{6-7}\cmidrule(lr){8-8}\cmidrule{9-10}
+Original & 
+16 & 5.12 & 6.63 &  %& 
+16 & 4.57 & 6.05 &  %& 
+16 & 3.12 & 4.97 \\%& OOM \\
+% \cmidrule(lr){1-1}\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+\cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule{3-4}\cmidrule(lr){5-5}\cmidrule{6-7}\cmidrule(lr){8-8}\cmidrule{9-10}
+% AWQ & 
+%  &  &  &  & 
+%  &  &  &  & 
+%  &  &  &  \\
+% OmniQuant & 
+%  &  &  &  & 
+%  &  &  &  & 
+%  &  &  &  \\
+QuIP & 
+-- & -- & -- & %-- & 
+2.00 & 13.48 & 16.16 &%  &
+2.01 & 5.90 & 8.17 %&  
+\\
+SqueezeLLM &  
+2.01 & 39.58 & 44.05 & %&
+2.01 & 16.24 & 19.20 &  %&
+2.01 & 9.17 & 13.03 \\%&  \\
+GPTVQ 1D  & 
+% 2.13 & 14.61 & 16.95 & %-- & 
+% 2.13 & 8.39 & 11.20 & %-- &
+2.03 & 51.87 & 47.33 & %-- & 
+2.03 & 9.53 & 12.62 & %-- &
+2.03 & 6.03 & 8.44 \\
+% 2.13 & 5.20 & 7.39 & -- \\
+LNQ  (Ours) & 
+2.01 & 23.31 & 26.71 &  
+2.01 & 8.78 & 11.80 &
+2.01 & 5.23 & 7.31 \\
+LNQ + GuidedQuant (Ours) & 
+2.01 & \textbf{8.83} & \textbf{11.15} & 
+2.01 & \textbf{7.26} & \textbf{9.17} & 
+2.01 & \textbf{5.04} & \textbf{7.04} \\
+\cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule{3-4}\cmidrule(lr){5-5}\cmidrule{6-7}\cmidrule(lr){8-8}\cmidrule{9-10}
+%  \cmidrule(lr){1-1}\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+GPTQ & 
+3.00 & 8.06 & 10.61 &  %& 
+3.00 & 5.85 &  7.86 &  %& 
+3.00 & 4.40 &  6.26 \\%&  \\
+% AWQ & 
+%  &  &  &  & 
+%  &  &  &  & 
+%  &  &  &  \\
+% OmniQuant & 
+%  &  &  &  & 
+%  &  &  &  & 
+%  &  &  &  \\
+QuIP  & 
+-- & -- & -- & %-- & 
+3.00 & 5.12 &  6.79 &  %& 
+3.01 & 3.87 &  5.67 \\%&  \\
+SqueezeLLM  &  
+3.03 & 5.74 & 7.44 &  %& 
+3.02 & 4.99 & 6.60 &  %&
+3.01 & 3.53 & 5.31 \\%&  \\
+GPTVQ 1D  &  
+% 3.13 & 5.93 & 7.73 &  %& 
+% 3.13 & 5.05 & 6.67 &  %& 
+3.03 & 6.17 & 8.02 &  %& 
+3.03 & 5.13 & 6.76 &  %& 
+3.03 & 3.55 & 5.35
+% 3.13 & 3.50 & 5.29 &  \\
+\\
+LNQ  (Ours) & 
+3.03 & 5.89 & 7.74 &  
+3.02 & 5.02 & 6.68 &  
+3.01 & 3.50 & 5.31 \\
+LNQ + GuidedQuant (Ours) & 
+3.03 & \textbf{5.57} & \textbf{7.22} &  
+3.02 & \textbf{4.91} & \textbf{6.49} &  
+3.01 & \textbf{3.47} & \textbf{5.27} \\
+\cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule{3-4}\cmidrule(lr){5-5}\cmidrule{6-7}\cmidrule(lr){8-8}\cmidrule{9-10}
+%  \cmidrule(lr){1-1}\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+GPTQ & 
+4.00 & 5.49 & 7.20 &  %& 
+4.00 & 4.78 & 6.34 &  %& 
+4.00 & 3.35 & 5.15 \\%&  \\
+% AWQ & 
+%  &  &  &  & 
+%  &  &  &  & 
+%  &  &  &  \\
+% OmniQuant & 
+%  &  &  &  & 
+%  &  &  &  & 
+%  &  &  &  \\
+QuIP & 
+ -- & -- & -- & %-- & 
+ 4.00 & 4.76 & 6.29 &  %& 
+ 4.00 & 3.58 &  5.38 \\%&  \\
+SqueezeLLM & 
+4.05 & 5.23 & 6.78 &  %& 
+4.04 & 4.67 & 6.15 &  %& 
+4.03 & \textbf{3.20} & 5.04 \\%&  \\
+GPTVQ 1D &  
+% 4.13 & 5.28 & 6.81 &  %& 
+% 4.13 & 4.66 & 6.15 &  %& 
+4.06 & 5.27 & 6.83 &  %& 
+4.06 & 4.67 & 6.17 &  %& 
+4.03 & \textbf{3.20} & 5.04
+% 4.08 & 3.19 & 5.02
+% 4.13 & 3.19 & 5.02 &  \\
+\\
+LNQ  (Ours) & 
+4.05  & 5.26 & 6.82 &  
+4.04  & 4.67 & 6.17 &  
+4.03 & \textbf{3.20} & 5.04 \\
+LNQ + GuidedQuant (Ours) & 
+4.05 & \textbf{5.21} & \textbf{6.75} &  
+4.04 & \textbf{4.65} & \textbf{6.14} &  
+4.03 & \textbf{3.20} & \textbf{5.03} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\label{tab:scalar}
+% \vspace{-1em}
+\end{table*}

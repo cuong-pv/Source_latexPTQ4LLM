@@ -1,0 +1,47 @@
+\begin{figure*}[t]
+\centering
+
+% legend
+\begin{minipage}[b]{\textwidth}
+    \centering
+    \includegraphics[width=0.65\linewidth]{figures/legends/legends_channel_magnitude.pdf}
+\end{minipage}
+% \vspace{-1.25em}
+
+\subfloat[
+$\m W_o$ of the $10^{\textrm{th}}$ Transformer layer in LLaMA-3-8B.
+]{
+        \includegraphics[width=0.24\linewidth]{figures/channel_magnitude/llama-3-8b/model.layers.10.self_attn.o_proj.w.pdf}
+        \label{fig:channel_magnitude-a}
+    }
+\subfloat[
+$\m X_o$ of the $10^{\textrm{th}}$ Transformer layer in LLaMA-3-8B.
+]{
+        \includegraphics[width=0.24\linewidth]{figures/channel_magnitude/llama-3-8b/model.layers.10.self_attn.o_proj.x.pdf}
+        \label{fig:channel_magnitude-b}
+    }
+\subfloat[
+$\m W_g$ of the $30^{\textrm{th}}$ Transformer layer in LLaMA-3-70B.
+]{
+        \includegraphics[width=0.24\linewidth]{figures/channel_magnitude/llama-3-70b/model.layers.30.mlp.gate_proj.w.pdf}
+        \label{fig:channel_magnitude-c}
+    }
+\subfloat[
+$\m X_g$ of the $30^{\textrm{th}}$ Transformer layer in LLaMA-3-70B.
+]{
+        \includegraphics[width=0.24\linewidth]{figures/channel_magnitude/llama-3-70b/model.layers.30.mlp.gate_proj.x.pdf}
+        \label{fig:channel_magnitude-d}
+    }
+\vspace{-1ex}
+\caption{Distributions of weights and inputs from LLaMA-3-8B and LLaMA-3-70B, sorted by the channel magnitudes (i.e., the Frobenius norm) in descending order. In a Transformer layer, $\m W_o$ and $\m X_o$ denote the weight matrix and input of the output projection layer in the self-attention layer, respectively. $\m W_g$ and $\m X_g$ denote the weight and input of the gated linear layer of the feed-forward network, respectively.
+% Flat weights and activations with horizontal envelopes are preferred by quantization. 
+% Experiment details and more visualizations 
+More visualizations can be found in Appendix~\ref{apdx:add_vis}.}
+% channel magnitudes (i.e., the Frobenius norm) of, sorted in the descending order. 
+% after different pre-quantization transformations.
+% "Inv" refers to the invertible linear transformation learned by \name. "Had" refers to the Hadamard transformation. "SQ" refers to the per-channel scaling in~\citep{xiao2023smoothquant}.
+% We compute the per-channel Frobenius norm to quantify the channel magnitude.
+% Channel indices are sorted by channel magnitude in descending order. 
+% A larger range of magnitude across different channels implies more serious quantization errors.}
+\label{fig:channel_magnitude}
+\end{figure*}

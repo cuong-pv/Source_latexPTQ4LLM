@@ -1,0 +1,50 @@
+\section{End-to-End Mixed-Precision Quantization}
+
+The insights gained from Figure~\ref{fig:param_heterogeneity} highlight the heterogeneity in model parameters. %The cherry parameters, despite constituting less than 1\% of the total parameter count, exert a substantial influence on the model. Indiscriminately quantizing these cherry parameters alongside the normal parameters may lead to a significant deterioration in model performance.
+To mitigate the impact of cherry parameters on quantization, we propose to preserve their high-precision values during the quantization process. By maintaining the fidelity of these critical parameters, we ensure that the essential information they capture is not compromised. 
+
+%Optimizing mixed-precision parameters in LLMs presents a unique challenge. The widely adopted GPTQ approach~\cite{frantar2023gptq}, which falls under the Post-Training Quantization (PTQ) framework~\cite{krishnamoorthi2018quantizing}, struggles to simultaneously optimize high-precision cherry parameters and low-precision normal parameters. This is because updating the cherry parameters during the PTQ process significantly affects the model, causing the optimal values of the normal parameters to vary. However, in the PTQ framework, once the parameters are quantized, they cannot be updated further. This limitation prevents the early-stage quantized parameters from reaching their optimal values. On the other hand, 
+
+Optimizing mixed-precision parameters in LLMs presents a unique challenge in the widely adopted Post-Training Quantization (PTQ) framework~\cite{krishnamoorthi2018quantizing}. If we do not allow the updates of the cherry parameters, the quantization will certainly lose the flexibility provided by these critical parameters. This prevents the cherry parameters from reaching their optimum. On the other hand, PTQ struggles to simultaneously optimize high-precision cherry parameters and low-precision normal parameters. This is because the cherry parameter updates during the PTQ process significantly affect the optimal values of the normal parameters. So normal parameters need to be continually updated as the cherry parameter varies. However, in PTQ, once the normal parameters are quantized, they cannot be further updated. This prevents the early-stage quantized parameters from reaching their optimal values.
+
+To address this challenge, we propose a novel approach that end-to-end optimize the mixed-precision parameters via backpropagation. Our method leverages a quantization-aware training framework. To simultaneously optimize both the cherry parameters and normal parameters, we use two separate backpropagation strategies. The high-precision cherry parameters are updated using standard gradient descent, while the low-precision normal parameters employ the Straight-Through Estimator (STE) trick~\cite{bengio2013estimating} for low-precision gradient descent. This unified backpropagation enables the end-to-end optimization of both cherry parameters and normal parameters, enhancing the overall optimization effect. We show the quantization in Algorithm~\ref{algo}.
+
+
+%To tackle these challenges, we introduce a quantization-aware training approach to unify the optimization of mixed-precision parameters. It applies a {\it unified backpropagation process} for both cherry parameters and normal parameters. During backpropagation, the high-precision cherry parameters are updated using standard gradient descent, while the low-precision normal parameters employ the classic Straight-Through Estimator (STE) technique~\cite{bengio2013estimating} for parameter update accumulations. This unified backpropagation offers two significant advantages. First, compared to PTQ, it enables end-to-end optimization of both cherry parameters and normal parameters. All parameters are continuously updated, enhancing the overall optimization effect. Second, it keeps the cherry parameters in high precision, mitigates the quantization loss. In contrast, traditional QAT approaches quantize all parameters at the beginning of training, which causes substantial quantization loss~\cite{}. In particular, quantizing cherry parameters can lead to drastic changes in the model. 
+
+%The design of CherryQ provides a rational solution to the challenges associated with mixed-precision quantization. By leveraging the QAT framework and the STE technique, CherryQ enables effective optimization of both cherry parameters and normal parameters, overcoming the limitations of the PTQ framework. The unified update mechanism ensures consistent optimization across different precision levels, while the recognition of the minor impact of normal parameters mitigates the issue of significant model disturbance. CherryQ's approach to mixed-precision quantization offers a compelling solution for optimizing large models in resource-constrained scenarios, enabling the simultaneous optimization of high-precision cherry parameters and the quantization of a large number of normal parameters.
+
+
+%, we propose a divide-and-conquer approach to address the challenges posed by the highly influential parameters. 
+
+
+%The vast majority of general parameters, exhibit negligible impact on model performance when subjected to perturbations, allowing them to be confidently quantized without compromising model effectiveness.
+
+%Concurrently, we employ standard quantization-aware training techniques~\cite{} to efficiently quantize the general parameters, leveraging the benefits of reduced memory footprint and improved computational efficiency. We denote the approach as CherryQ.
+
+
+
+%The divide-and-conquer strategy of CherryQ is implemented through a simultaneous update mechanism for both cherry and general parameters. Cherry parameters are directly updated using gradient descent, preserving their high-precision values. In contrast, normal parameters are updated as in the existing quantization approach. This dual update approach ensures a seamless integration of the divide-and-conquer strategy into existing quantization pipelines. In this paper, we use a classic gradient accumulation mechanism called straight through estimator~\cite{} for normal parameter quantization. 
+
+
+
+\begin{algorithm}[h]
+\caption{CherryQ}
+\begin{algorithmic}[1]
+\Require Model parameters $\mathbf{W}$, quantization function $Quant(\cdot)$, threshold $\tau$, learning rate $\eta$
+\Ensure Quantized model parameters
+
+\State $\mathbf{C} \gets \{w_i \in \mathbf{W} \mid \mathbf{H}_{ii} > \tau\}$ \Comment{Identify cherry parameters}
+\State $\mathbf{N} \gets \mathbf{W} \setminus \mathbf{C}$ \Comment{Identify normal parameters}
+
+\For{each training batch $x$}
+\State $L \gets \mathrm{model}(x;\mathbf{C} \cup Quant(\mathbf{N}))$ \Comment{Compute loss w.r.t. mixed-precision parameters}
+
+\State $\mathbf{C} \gets \mathbf{C} - \eta \frac{\partial L}{\partial \mathbf{C}}$ \Comment{Standard gradient descent for cherry parameters}
+\State $\mathbf{N} \gets \mathbf{N} - \eta \cdot \mathrm{STE}(\frac{\partial L}{\partial \mathbf{N}})$ \Comment{Gradient approximation by STE for normal parameters}
+\EndFor
+
+\State \textbf{return} $\mathbf{C} \cup Quant(\mathbf{N})$
+\end{algorithmic}
+\label{algo}
+\end{algorithm}

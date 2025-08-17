@@ -1,0 +1,23 @@
+\begin{table}[htbp]
+\centering{
+\resizebox{0.95\linewidth}{!}{
+\begin{tabular}{ccc|ccccccccc}
+\toprule
+LT & PS & LCT & \textbf{WikiText-2} & \textbf{C4} & \textbf{ARC-C} & \textbf{ARC-E} & \textbf{HellaSwag} & \textbf{LAMBADA} & \textbf{PIQA} & \textbf{Winogrande} & \textbf{Avg.} \\
+\midrule
+ & & & 1266.60 & 936.41 & 25.26 & 28.62 & 27.04 & 1.26 & 51.80 & 51.93 & 30.99 \\
+ & \checkmark & & NaN & NaN & 22.70 & 25.08 & 25.04 & 0.00 & 49.51 & 49.57 & 28.65 \\
+ & &\checkmark & 1149.08 & 1490.08 & 22.95 & 29.29 & 27.35 & 0.60 & 52.99 & 50.83 & 30.67 \\
+ & \checkmark & \checkmark & 8197.96 & 4654.07 & 25.43 & 25.72 & 25.96 & 0.02 & 50.49 & 48.86 & 29.41 \\
+\checkmark & & & 8.50 & 13.51 & 44.97 & 71.38 & 73.17 & 67.05 & 76.88 & 67.48 & 66.82 \\
+\checkmark & \checkmark &  & 7.95 & 12.74 & 44.20 & 71.89 & 74.21 & 68.72 & 77.15 & 66.30 & 67.08 \\
+\checkmark & & \checkmark & 7.11 & 11.47 & 49.32 & 76.14 & 76.30 & 72.17 & 78.89 & 71.51 & 70.72 \\
+\checkmark & \checkmark & \checkmark & 6.98 & 11.13 & 50.00 & 75.80 & 76.80 & 72.91 & 79.16 & 72.69 & 71.23 \\
+\bottomrule
+\end{tabular}
+}}
+\vspace{-1ex}
+\caption{Ablation study of \name's main components on LLaMA-3-8B.}
+\label{tab:full_ab}
+\end{table}
+

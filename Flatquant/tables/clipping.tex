@@ -1,0 +1,20 @@
+\begin{table*}[htbp]
+\centering
+\resizebox{0.95\textwidth}{!}{
+\begin{tabular}{l|cc|ccccccc}
+\toprule
+    \textbf{LLaMA3-8B}   & \textbf{WikiText-2} & \textbf{C4} & \textbf{ARC-C} & \textbf{ARC-E}   & \textbf{HellaSwag}   & \textbf{LAMBADA}   & \textbf{PIQA} & \textbf{Winogrande} & \textbf{Avg} \\ 
+    \midrule
+    FP16                &  6.14 &  9.45  & 53.50 & 77.57 & 79.12 & 75.51 & 80.74 & 72.93 & 73.23    \\
+    \midrule
+    w/o LCT                      & 7.95 & 12.74 & 44.20 & 71.89 & 74.21 & 68.72 & 77.15 & 66.30 & 67.08  \\
+    LCT before Transformation    & 7.37 & 11.86 & 48.72 & 76.18 & 75.11 & 66.65 & 77.91 & 67.17 & 68.62  \\
+    QuaRot-style Fixed Threshold & 7.25 & 11.62 & 48.21 & 75.29 & 75.66 & 71.32 & 78.73 & 70.01 & 69.87 \\
+    LCT after Transformation     & 6.98 & 11.13 & 50.00 & 75.80 & 76.80 & 72.91 & 79.16 & 72.69 & 71.23  \\
+\bottomrule
+\end{tabular}
+}
+\caption{The effect of Learnable Clipping Thresholds.}
+\label{tab:clipping}
+\end{table*}
+

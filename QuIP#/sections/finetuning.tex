@@ -1,0 +1,23 @@
+\section{Fine-Tuning During Quantization}
+\label{sec:ftorig}
+Recent works have suggested that inter-layer interactions are important for lossless extreme quantization \cite{omniquant, aqlm}.
+Here, we employ a simple fine-tuning algorithm that attempts to recover the original unquantized model during quantization. 
+Our fine tuning method runs on a small development set and can be performed in around 50 GPU-hours for a 70B parameter model.
+
+First, we fine-tune within each transformer block by fine-tuning unquantized layers to compensate for \textit{already-quantized} layers before quantization. 
+This mitigates the activation error caused by an individual linear layer \textit{during quantization}, and can be parallelized across transformer blocks.
+The idea of fine-tuning within a transformer block was previously proposed in \citet{aqlm}; our methodology differs in how we fine tune (before quantization) and the set of tunable parameters.
+Second, after all linear layers in the model are quantized, the remaining unquantized parameters are fine-tuned to minimize activation error over the \textit{entire model}.
+By optimizing the sign vectors as real vectors instead of binary vectors in both steps, we allow the incoherence processing step to shape the weight matrix \textit{to the codebook}.
+While this means we must store the sign vectors in FP16 instead of as bitvectors, the size of LLM matrices means that the sign vectors still add less than 0.01 bits per weight.
+We describe these steps in more detail in Section \ref{sec:ft}.
+
+% \subsection{Fine-Tuning vs. Quantization Aware Training}
+% 
+% Fine-tuning is in some sense a hybrid between pure PTQ, where pretrained models are directly quantized, and QAT, where models are trained to be quantizable.
+% The main advantage of fine tuning during quantization is that it can be done with a very small dataset ($<$512 samples) and relatively cheaply, whereas QAT generally requires more resources.
+% With \qss, fine-tuning generally matches the performance of QAT, with the caveat that QAT for LLMs is a relatively underexplored area. 
+% For example, with some extrapolation, LLM-QAT \cite{liu2023llmqat} 4 bit (4-16-16) performs around the same as \qss 4 bit with or without FT. 
+% Whereas \qss only requires a few thousand data samples and can quantize a 70B parameter model in a few hours on a single 8 GPU node, LLM-QAT needs 960 GPU-hours alone to just generate training data.
+% At a higher level, fine-tuning for LLM quantization is a very recent development. 
+% Both the methods presented here and in AQLM are almost certainly not optimal, but serve to show that FT is a relatively cheap way to achieve QAT-quality models with much less compute and data, making such an approach practical and promising. 

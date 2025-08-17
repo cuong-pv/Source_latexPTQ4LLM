@@ -1,0 +1,211 @@
+\section{Proposed method}
+
+
+
+\subsection{Instance-aware grouping across time steps}
+Given the calibration set $S = \{(x_1,t_1), (x_2,t_2), \ldots, (x_N,t_N)\}$, we aim 
+to dynamically split the various time steps into multiple groups for each input instance during the denoising process. The time steps within the same group share the same activation quantizer parameters. 
+
+We divide the \blue{calibration data} into G groups, each associated with a candidate activation quantizer from the set ${\theta^A} = \{\theta^{A}_{1}, \theta^{A}_{2}, \ldots, \theta^{A}_{G}\}$. 
+Each training sample $(x_{i},t_{i})$ will be assigned to a %optimal 
+group, and its corresponding quantized activation can be represented as an aggregation of the candidate activation quantizers as follows:
+\begin{align}
+    & \textstyle \overline{\theta}^{A}(x_i,t_i) =  \sum_{g=1}^G p_{i,g} \theta^A_{g}(A_{i}), \label{eq:grouping1} \\
+    & \textstyle \text{s.t. } p_{i,g} \in \{0,1\} \wedge \sum_{g=1}^{G} p_{i,g} = 1, \label{eq:constrainv2}
+\end{align}
+% \begin{equation}
+%     \textstyle \overline{\theta}^{A}(x_i,t_i) =  \sum_{g=1}^G p_{i,g} \theta^A_{g}(A_{i}), %\qquad \text{s.t.: } p_{i,g} \in \{0,1\} \wedge \sum_{g=1}^{G} p_{i,g} = 1,
+%     \label{eq:grouping1}
+% \end{equation}
+
+% \begin{equation}
+%     \label{eq:constrainv2}
+%             \begin{aligned}[b]
+%             \text{s.t. } p_{i,g} \in [0,1], \sum_{g=1}^{G} p_{i,g} = 1,
+%             \end{aligned}
+% \end{equation}
+\blue{where $p_{i,g}$ denotes the contribution of the activation quantization function for the $g^{th}$ group to the $i^{th}$ sample.}
+% where $(p_{i,g})_{g = 1}^{G} \in \{\mathbf{p}: \mathbf{p} \in \{0, 1\}^{G} \wedge \pmb{1}^{\top} \mathbf{p} = 1\}$ denotes the contribution of the activation quantization function for the $g^{th}$ group to the $i^{th}$ sample 
+% \blue{If $\mathbf{p} \in \{0,1\}^G$ then rewrite the sentence}. 
+However, Eq.~\eqref{eq:grouping1} cannot be directly optimized since the selection indicators are not fixed and vary with the input instance $(x_{i},t_i)$. The test dataset cannot be obtained in advance, and for the training dataset, the storage requirement for the selection indicators $p_{i,g}$ is prohibitively high. Therefore, we propose applying an MLP network to predict and generate the instance-aware indicators. Specifically, the MLP network will output a vector consisting of $G$ elements, which are the output logits $s_i = \{s_{i,g}\}_{g=1}^G$ for the $i^{th}$ sample:
+\begin{equation}
+    s_i = \theta^{MLP}(\mathbf{f}(x_i,t_i)),
+\end{equation}
+
+where $\mathbf{f}(x_i,t_i) = f^{(l)}_{\theta_Q}(\theta^{MLP}, \theta^A, (x_i,t_i))$ denotes the output features of sample $(x_i,t_i)$ at a certain $l^{th}$ layer of the quantized network, serving as the representative feature. 
+\magenta{In practice, we choose the output features after the first several layers of the model as the representative feature to reduce additional computational cost compared to using separate MLP networks at each layer.}
+The shared MLP network $\theta^{MLP}(\mathbf{f}(x_i,t_i))$ is trained to minimize the quantization loss over the calibration set $S$. We note that $\mathbf{f}(x_i,t_i)$ is determined by the instance-input $(x_i,t_i)$, enabling instance-adaptive inference by incorporating $\theta^{MLP}$ into the model.
+
+The group selection indicator $p_i = \{p_{i,g}\}_{g=1}^G$ of the $i^{th}$ sample is determined as:
+
+\begin{equation}
+    p_{i,g} = \begin{cases}
+    1, & \text{if } g = \operatorname*{argmax}_{g} s_{i,g} \\
+    0, & \text{otherwise}.
+    \end{cases}
+    \quad \forall g \in \{1, 2, \dots, G\}
+    \tag{7}
+\end{equation}
+
+During both training and inference, only one group is selected for each time step. To encourage the importance score $s_{i, g}$ to approach either zero or one during training, we employ the Gumbel-softmax trick~\cite{maddison2017concrete, jang2017categorical}. This provides a differentiable approximation of the argmax operation:
+
+\begin{equation}
+    p_{i,g} = \frac{e^{(s_{i,g} + \pi_{i,g})/\tau}}{\sum_{g=1}^{G} e^{(s_{i,g} + \pi_{i,g})/\tau}},
+\end{equation}
+
+where $\tau$ is the temperature parameter that controls how closely the selection indicators $s_{i,g}$ approximate one-hot vectors. $\pi_{i,g}$ is random noise that follows the Gumbel distribution, which can be described as:
+
+
+\begin{equation}
+    \pi_{i,g} = -\log(-\log(u_{i,g})), \quad u_{i,g} \sim U(0,1).
+    \end{equation}
+
+
+
+We jointly optimize the activation quantizer $\theta^A$ and MLP network $\theta^{MLP}$ (which produces the selection indicators $s_{i}$) by minimizing the objective function over the calibration set $S$ as follows: 
+
+\begin{equation}
+\label{eq:quantization1}
+    \begin{aligned}[b]
+        \textstyle \theta^{A}, \theta^{MLP} = \operatorname*{argmin}_{\mathbf{\theta^A}, \theta^{MLP}} \sum_{i=1}^{N} 
+        \mathcal{L}_{\mathrm{QA}}(\theta^{MLP},\theta^A;(x_i,t_i)),
+    \end{aligned}
+\end{equation}
+
+where $\mathcal{L}_{\mathrm{QA}}$ is the objective function to optimize the activation quantizer $\theta^A$ and MLP network $\theta^{MLP}$. The objective function $\mathcal{L}_{\mathrm{QA}}$ consists of two components, including output reconstruction loss and time embedding reconstruction loss.
+We adopt the output reconstruction loss between the full-precision and quantized models to optimize the activation quantizer $\theta^A$ and MLP network $\theta^{MLP}$, which is defined as follows:
+\begin{equation}
+    \mathcal{L}_{\mathrm{task}}(x_i,t_i) = \norm{f_{\theta_{FP}}(x_i,t_i) - f_{\theta_Q}(\theta^{MLP}, \theta^A, (x_i,t_i))}^2.
+\end{equation}
+
+Additionally, to reduce the mismatch in time information, which operates independently from the primary network flow, we incorporate a reconstruction loss between the output of time embedding of the full-precision and quantized model, which is defined as follows:
+
+\begin{equation}
+    \textstyle \mathcal{L}_{\text{TR}} = \sum_{j=1}^{\mathbf{T}} \norm{T_{j}(t) - \hat{T}_j(t)}^2,
+\end{equation}
+where $T_j(t)$ and $\hat{T}_j(t)$ are the $j^{th}$ time embedding features of the full-precision and quantized model, respectively. $\mathbf{T}$ denotes the number of time embeddings over each network.
+
+Therefore, the objective function to optimize the instance-aware grouping across time steps can be formulated as follows:
+
+\begin{equation}
+    \label{eq:instance_aware_grouping}
+    \begin{aligned}
+        \mathcal{L}_{\mathrm{QA}} & = \textstyle  \sum_{i=1}^{N}  \mathcal{L}_{\mathrm{task}}(x_i,t_i) + \mathcal{L}_{\mathrm{TR}}. \\
+        \end{aligned}
+\end{equation}
+
+
+\subsection{Weighting samples for Post-training Quantization in Diffusion Models.}
+
+
+As previously noted, uniformly training the noise generation model on all calibrated data may lead to suboptimal performance due to variations in activation distributions across time steps. To address this problem, we aim to weight samples based on their contribution to model generalization, as shown in Eq.~\eqref{eq:meta_reweightingv1}. Each training sample $(x_i,t_i)$ is assigned a learnable weight $\{\alpha_{i}\}_{i=1}^{N}$, representing its impact on the model's performance. The optimization objective is represented in Eq.~\eqref{eq:meta_reweightingv1} as a bi-level optimization problem, which can typically be solved in two stages. The first stage, presented in Eq.~\eqref{eq:opt_theta_Q_reweight}, involves optimizing $\theta_{Q}$ using the data $\{(x_i,t_i)\}_{i=1}^{N}$ with their corresponding weights $\{\alpha_i\}_{i=1}^{N}$. The posterior model $\widehat{\theta}_{Q}$ can be approximated with a single step with respect to the lower optimization of Eq.~\eqref{eq:opt_theta_Q_reweight} using gradient-based optimization methods, such as SGD or Adam.
+The second stage involves updating $\{\alpha_{i}\}_{i=1}^{N}$ based on the model $\widehat{\theta}_{Q}$. This update corresponds to the minimization of the validation loss over the noise generation model, as described in the upper formulation of Eq.~\eqref{eq:meta_reweightingv1}. This optimization penalizes samples with conflicting gradients across time steps, ensuring a consistent decrease in validation loss throughout the calibration process.
+
+
+
+ \begin{align}
+    & \textstyle \{\alpha_{i}\}_{i=1}^{N} = \operatorname*{argmin}_{ \{\alpha_{i}\}_{i=1}^{N}}  \mathcal{L}_{\mathrm{val}}(\widehat{\theta}_{Q},S^v), \label{eq:meta_reweightingv1}\\
+    & \textstyle \text{s.t: } \widehat{\theta}_{Q} = \operatorname*{argmin}_{\theta_{Q}}\sum_{\substack{x_i \in S }}
+            \alpha_{i} \mathcal{L}_{\mathrm{Q}}(\theta_{Q}, x_{i}), \label{eq:opt_theta_Q_reweight}
+\end{align}
+where $S$ and $S^v$ are the calibration dataset and validation dataset, respectively. In practice, an equal number of synthetic data points are sampled from each time step to compose the validation set.
+
+
+The loss in Eq.~\eqref{eq:opt_theta_Q_reweight} updating the ${l}^{th}$ block of the model $\theta_{\mathrm{Q}}$ to obtain the model $\widehat{\theta}_{\mathrm{Q}}$ is defined as follows:
+\begin{equation}
+    \label{eq:loss_Q_1}
+    \begin{aligned}
+        \textstyle \mathcal{L}_{\mathrm{Q}}(\theta_{\mathrm{Q}}, x_{i,t}) = \nicefrac{1}{N} \sum_{i=1}^{N} \norm{f^{(l)}_{\theta_{FP}}(x_i,t_i) - f^{(l)}_{\theta_Q}(\theta^{MLP}, \theta^A, (x_i,t_i))}^2,
+    \end{aligned}
+\end{equation}
+ where $f^{(l)}_{\theta_{FP}}(x_i,t_i)$ and and $f^{(l)}_{\theta_Q}(\theta^{MLP}, \theta^A, (x_i,t_i))$ are the activations of the ${l}^{th}$ block of the full-precision model $\theta_{\mathrm{FP}}$ and the quantized model $\theta_{\mathrm{Q}}$ for sample $(x_i,t_i)$, respectively.
+
+{Regarding} $\mathcal{L}_{\mathrm{val}}$  as shown in (Eq.~\eqref{eq:meta_reweightingv1}), our goal is to 
+minimize the validation loss of $\widehat{\theta}_{\mathrm{Q}}$ on the validation set $S^v$. Therefore, at the validation step, we validate the quantized model $\widehat{\theta}_{\mathrm{Q}}$ on the validation set $S^v$. 
+
+We adopt output reconstruction loss to validate the quantized model $\widehat{\theta}_{\mathrm{Q}}$ on the validation data $S^v$, which is defined as follows:
+
+\begin{equation}
+    \label{eq:loss_Q}
+    \begin{aligned}
+        \textstyle \mathcal{L}_{\mathrm{val}}( \widehat{\theta}_{\mathrm{Q}}, S^v) = \nicefrac{1}{\abs{S^v}} \sum_{i=1}^{\abs{S^v}}  %\sum_t 
+        \norm{f_{\theta_{FP}}(x_i,t_i) - f_{\theta_Q}(\theta^{MLP}, \theta^A, (x_i,t_i))}^2,
+    \end{aligned}
+\end{equation}
+where \(f\) is output of the model of interest and $\abs{S^v}$ denotes the number of samples in the validation set.
+
+
+\subsection{Joinly optimize instance-aware grouping across time steps and reweight calibration data}
+The grouping process and the reweighting process are inherently interconnected. The grouping process dynamically divides time steps into multiple groups for each input instance, ensuring that time steps within the same group share identical activation quantizer parameters. Concurrently, the reweighting process learns a set of weights for all calibration samples, aiming to generalize the calibrated model across all time steps and groups. To that end, we propose jointly optimizing both processes.
+
+We alternately optimize the weight quantizer $\theta^W$, activation quantizer $\theta^A$, MLP network $\theta^{MLP}$, and sample weights $\alpha_i$. First, we optimize the weight quantizer $\theta^W$ and sample weights $\alpha_i$. Then, we alternately optimize the activation quantizer $\theta^A$ and MLP network $\theta^{MLP}$ with fixed weight quantizer $\theta^W$ and sample weights $\alpha_i$. The objective function to optimize the activation quantizer $\theta^A$ and MLP network $\theta^{MLP}$ when integrating sample weights $\alpha_i$ is as follows:
+
+
+\begin{equation}
+    \label{eq:update_act_mlp}
+          \begin{aligned}[b]
+            \textstyle \theta^{A}, \theta^{MLP} = \operatorname*{argmin}_{\theta^{A}, \theta^{MLP}} \sum_{\substack{x_i \in S }}%\\ x_i = \{x_{i,t}\}_{t=1}^{T} }}  \sum_{t=1}^{T} 
+            \alpha_{i}\mathcal{L}_{\mathrm{QA}} \left( \theta^{MLP},\theta^A;(x_i,t_i) \right).
+          \end{aligned}
+    \end{equation}
+
+The overall algorithm of our proposed method is presented in~\cref{alg:instance_wise_reweight}.
+
+
+
+
+\begin{algorithm}[t!]
+    \caption{Instance-aware grouping and weight generalization for post-training quantization of Diffusion Models}
+    \label{alg:instance_wise_reweight}
+    \begin{algorithmic}[1]
+        \Procedure{Train}{$\theta_{\mathrm{FP}}$, $S$}
+            \LComment{$\theta_{\mathrm{FP}}$: weights of the full-precision model}
+            \LComment{$\theta_{\mathrm{Q}} = \{\theta^W, \theta^A\}$: quantized model}
+            \LComment{$\theta^{MLP}$: MLP network}
+            \LComment{$\theta^A = \{\theta^A_1, \theta^A_2, \ldots, \theta^A_G\}$: activation quantizers}
+            \LComment{$\theta^W$: weight quantizer}
+            \LComment{$L$: number of blocks in the full-precision model}
+            \LComment{$S$: calibration dataset}
+            \LComment{$S^v$: small validation dataset}
+            \LComment{$N_W$: number of iterations for weight quantization}
+            \LComment{$N_A$: number of iterations for activation quantization}
+            \LComment{$N_{meta}$: number of iterations for meta-learning}
+            \LComment{$N_Q$: number of iterations for alternate optimization}
+            
+            \State Initialize and warm up the MLP network $\theta^{MLP}$
+            \State Initialize weighting parameters $\{\alpha_{i}\}_{i=1}^N$
+            \State Initialize the weight quantizer $\theta^W$ and activation quantizer $\theta^A$
+            
+            \For{$k = 1$ to $N_Q$}
+                \LComment{Fix $\theta^A$, $\theta^{MLP}$ and update $\alpha_{i,t}$ and $\theta^W$}
+                \For{$l = 1$ to $L$}
+                    \LComment{Quantize weights of the $l^{th}$ block}
+                    
+                    \For{$n = 1$ to $N_{meta}$}
+                        \State Compute: $\mathcal{L}_{\mathrm{Q}}(\widehat{\theta}_{Q},x_{i,t})$ using Eq.~\eqref{eq:loss_Q_1}
+                        \State Update $\widehat{\theta}_Q$: $\widehat{\theta}_Q$ $\gets$  Adam($\sum_{i=1}^N \sum_{t=1}^{T}\alpha_{i,t} \mathcal{L}_{\mathrm{Q}}(\theta_{\mathrm{Q}}, x_{i,t}))$
+                        \LComment{Validate $\widehat{\theta}_Q$ on the validation data}
+                        \State Compute: $\mathcal{L}_{\mathrm{Q}}(\widehat{\theta}_{val},S^v)$ using Eq.~\eqref{eq:loss_Q}
+                        \State Update $\{\alpha_{i}\}_{i=1}^N$: $\{\alpha_{i}\}_{i=1}^N$ $\gets$  Adam($\mathcal{L}_{val}(\widehat{\theta}_Q, S^v))$
+                    \EndFor
+                    
+                    \LComment{Quantize weights of the $l^{th}$ block with learned $\{\alpha_{i,t}\}_{i=1}^N$}
+                    \For{$n_w = 1$ to $N_W$}
+                        \State Update weight quantizer $\theta^W$ by minimizing quantization loss over $S$ with $\{\alpha_{i}\}_{i=1}^N$
+                    \EndFor
+                    \EndFor
+                    \LComment{Quantize activations $\theta^{A}$}
+                    \LComment{Fix $\theta^W$, $\alpha_{i,t}$ and update $\theta^A$ and $\theta^{MLP}$}
+                    \For{$n_a = 1$ to $N_A$}
+                        \LComment{Fix $\theta^{MLP}$ and update $\theta^A$}
+                        \State Update activation quantizer $\theta^A$ by minimizing quantization loss over $S$ with $\{\alpha_{i}\}_{i=1}^N$ using Eq.~\eqref{eq:update_act_mlp}
+                        \LComment{Fix $\theta^A$ and update $\theta^{MLP}$}
+                        \State Update shared MLP network $\theta^{MLP}$ by minimizing quantization loss over $S$ with $\{\alpha_{i}\}_{i=1}^N$ using Eq.~\eqref{eq:update_act_mlp}
+                    \EndFor
+                \EndFor
+           % \EndFor 
+
+            \State \Return quantized model $\theta_{\mathrm{Q}}$ and MLP network $\theta^{MLP}$
+        \EndProcedure
+    \end{algorithmic}
+\end{algorithm}

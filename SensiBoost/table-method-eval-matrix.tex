@@ -1,0 +1,31 @@
+%!TeX root = ../thesis.tex
+
+\begin{table}[t]
+\centering
+\caption[Assessment matrix of various approaches]{Assessment matrix of various approaches}
+\label{tab:method-eval-matrix}
+\setlength{\tabcolsep}{12.0pt}
+\resizebox{0.5\textwidth}{!}{
+\begin{threeparttable}
+\begin{tabular}{l|c|c|c|c|c|c}
+\toprule
+\textbf{Method} & SB & KB & SBAB & KBAB & HQQ & MXQ \\
+\midrule
+SB\tnote{1}   & - & X & X & - & X & X \\
+KB\tnote{2}   & - & - & - & X & X & X \\
+SBAB\tnote{3} & - & - & - & - & - & - \\
+KBAB\tnote{4} & - & - & - & - & - & - \\
+HQQ  & - & - & - & - & - & - \\
+MXQ  & - & - & - & - & - & - \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}
+\item[1] {\scriptsize SB denotes the SensiBoost method.}
+\item[2] {\scriptsize KB denotes the KurtBoost method.}
+\item[3] {\scriptsize SBAB denotes the ablation test for SensiBoost method.}
+\item[4] {\scriptsize KBAB denotes the ablation test for KurtBoost method.}
+\end{tablenotes}
+\end{threeparttable}
+}
+\end{table}
+

@@ -1,0 +1,118 @@
+
+
+\resizebox{\textwidth}{!}{
+\begin{tikzpicture}[
+roundnode/.style={circle, draw=black!60, fill=white!5, very thick, minimum size=3mm, inner sep=0.2mm},
+blacksquarednode/.style={rectangle, draw=black!60, fill=white!5, very thick, minimum size=10mm},
+diamondnode/.style={diamond, draw=black!60, fill=white!5, very thick, minimum size=10mm, minimum width=0.4cm, inner sep=0.0},
+]
+
+\node[blacksquarednode, dashed] (XR){$X\textcolor{blue}{R_1}$};
+\node[blacksquarednode] (rmsnorm1) [right=0.3cm of XR]{RMSN};
+
+\draw[-, very thick] (XR.east) -- (rmsnorm1.west);
+
+\node[diamondnode] (q1) [right=0.15cm of rmsnorm1]{};
+\draw[-, very thick] (rmsnorm1.east) -- (q1.west);
+
+
+\node[blacksquarednode] (k) [right=0.7cm of q1]{$\textcolor{blue}{R_1^{-1}}W_k$};
+\node[blacksquarednode] (q) [above=0.2cm of k]{$\textcolor{blue}{R_1^{-1}}W_q$};
+\node[blacksquarednode] (v) [below=0.2 of k, xshift=0.2cm]{$\textcolor{blue}{R_1^{-1}}W_v \textcolor{blue}{R_2}$};
+
+
+\draw[-, very thick] (q1.east) -- (k.west);
+\draw[-, very thick] (q1.east) to[out=0, in=180] (q.west);
+\draw[-, very thick] (q1.east) to[out=0, in=180] (v.west);
+
+\node[blacksquarednode] (Rope1) [right=0.01cm of k]{RoPE};
+\node[blacksquarednode] (Rope2) [above=0.2cm of Rope1]{RoPE};
+
+
+\node[blacksquarednode] (R3) [right=0.01cm of Rope1]{$\textcolor{blue}{R_3}$};
+\node[diamondnode] (q_kv) [right=0.2cm of R3]{};
+\node[blacksquarednode] (R3_2) [above=0.2cm of R3]{$\textcolor{blue}{R_3}$};
+\node[diamondnode] (q2) [right=1.4cm of v]{};
+
+% \node[roundnode] (prod) [right=1cm of R3]{$\otimes$};
+\node[roundnode] (prod) at  ($(R3)!0.5!(R3_2) + (1.6cm,0)$){$\otimes$};
+
+
+\draw[-, very thick] (R3.east) -- (q_kv.west);
+\draw[-, very thick] (q_kv.east) to[out=0, in=-90] (prod.south);
+\draw[-, very thick] (R3_2.east) to[out=0, in=90] (prod.north);
+
+
+
+\node[blacksquarednode] (softmax) [right=0.2cm of prod]{$\sigma$};
+\draw[-, very thick] (prod.east) -- (softmax.west);
+
+
+\node[roundnode] (res1) [above=0.7 of softmax]{+};
+\draw[-, very thick, dashed] (XR) |- (res1);
+
+\node[roundnode] (prod2) at  ($(softmax)!0.5!(v) + (3.5cm,0)$){$\otimes$};
+\draw[-, very thick] (softmax.east) to[out=0, in=90] (prod2.north);
+
+\draw[-, very thick] (v.east) -- (q2.west);
+\draw[-, very thick] (q2.east) to[out=0, in=-140] (prod2.south);
+
+\node[blacksquarednode] (R4) [right=0.2cm of prod2]{$\textcolor{blue}{R_4}$};
+\node[diamondnode] (q3) [right=0.2cm of R4]{};
+\node[blacksquarednode] (out) [right=0.2 of q3]{$\textcolor{blue}{R_4^{-1}R_2^{-1}}W_o \textcolor{blue}{R_1}$};
+\draw[-, very thick] (prod2) -- (R4);
+\draw[-, very thick] (R4) -- (q3);
+\draw[-, very thick] (q3) -- (out);
+
+
+\node[blacksquarednode, dashed] (YR) [right=0.5 of out]{$Y\textcolor{blue}{R_1}$};
+\draw[-, very thick] (out) -- (YR);
+
+\draw[->,very thick, dashed] (res1) -| (YR);
+
+\node[blacksquarednode] (rmsnorm2) [right=0.5cm of YR]{RMSN};
+\node[diamondnode] (q_rms2) [right=0.1cm of rmsnorm2]{};
+
+\draw[-, very thick](YR) -- (rmsnorm2);
+
+\node[blacksquarednode, minimum width=1.9cm] (w_up) at ($(rmsnorm2)!0.5!(rmsnorm2) + (2.3cm,0.55)$){$\textcolor{blue}{R_1^{-1}}W_{up}$};
+\node[blacksquarednode, minimum width=1.9cm] (w_down)  at ($(rmsnorm2)!0.5!(rmsnorm2) + (2.3cm,-0.55)$){$\textcolor{blue}{R_1^{-1}}W_{gate}$};
+
+\draw[-, very thick] (rmsnorm2.east) -- (q_rms2.west);
+
+\draw[-, very thick] (q_rms2.east) to[out=0, in=180] (w_up.west);
+\draw[-, very thick] (q_rms2.east) to[out=0, in=180] (w_down.west);
+
+
+\node[blacksquarednode] (swish)  [right=0.05cm of w_down]{Swish};
+
+
+\node[roundnode] (dotprod) at  ($(w_up)!0.5!(swish) + (1.9cm,0)$){$\odot$};
+\draw[-, very thick] (w_up.east) to[out=0, in=140] (dotprod.north);
+\draw[-, very thick] (swish.east) to[out=0, in=-90] (dotprod.south);
+
+
+\node[blacksquarednode] (R5)  [right=0.5 of dotprod]{$\textcolor{blue}{R_5}$};
+\draw[-, very thick] (dotprod) -- (R5);
+
+\node[diamondnode] (q4) [right=0.15cm of R5]{};
+\draw[-, very thick] (R5) -- (q4);
+\node[blacksquarednode] (Wd)  [right=0.15 of q4]{$\textcolor{blue}{R_5^{-1}}W_{d} \textcolor{blue}{R_1}$};
+\draw[-, very thick] (q4) -- (Wd);
+
+\node[blacksquarednode, dashed] (X2R)  [right=0.5 of Wd]{$X_2\textcolor{blue}{R_1}$};
+\draw[-, very thick] (Wd) -- (X2R);
+
+\node[roundnode](res2) [below=1 of dotprod]{+};
+\draw[-,very thick, dashed] (YR) |- (res2);
+\draw[->,very thick, dashed] (res2) -| (X2R);
+
+\node at ($(current bounding box.south) + (-6,-1)$) [draw, fill=white, align=left] {
+  \begin{tabular}{lll}
+    \textcolor{blue}{$R_1$}, \textcolor{blue}{$R_2$}: \ Fusible Rotations& \textcolor{blue}{$R_3$},
+    \textcolor{blue}{$R_4$},
+    \textcolor{blue}{$R_5$}:\   Online Rotations & $\Diamond: $  \ Quantization
+  \end{tabular}
+};
+\end{tikzpicture}
+}

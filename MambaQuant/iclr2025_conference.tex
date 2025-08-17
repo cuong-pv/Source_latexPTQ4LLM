@@ -1,0 +1,228 @@
+
+\documentclass{article} % For LaTeX2e
+\usepackage{iclr2025_conference,times}
+
+% Optional math commands from https://github.com/goodfeli/dlbook_notation.
+\input{math_commands.tex}
+
+\usepackage{url}
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{amsfonts}       % blackboard math symbols
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+\usepackage{xcolor}         % colors
+\usepackage{adjustbox}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{comment}
+\usepackage{amsmath,amssymb} %
+\usepackage{color, soul}
+\usepackage[misc]{ifsym}
+\usepackage{colortbl}
+\usepackage{tcolorbox}
+\usepackage{xspace}
+\usepackage{multirow}
+\usepackage{textcomp}
+\usepackage{mathtools}
+\usepackage{bbm}
+\usepackage{wrapfig}
+\usepackage[pagebackref,breaklinks,colorlinks,hidelinks]{hyperref}
+% \usepackage{hyperref}
+\usepackage{makecell, verbatim, sidecap}
+\usepackage{subfig}
+\usepackage{nicefrac}
+\usepackage{gensymb}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+%\usepackage{times}
+%\usepackage{epsfig}
+%\usepackage{graphicx}
+%\usepackage{colortbl}
+%\usepackage{multicol}
+% \def\modelname{LiDAR-PTQ\xspace}
+\def\eg{{\it e.g.}\xspace}
+\def\ie{{\it i.e.}\xspace}
+\definecolor{mygray}{gray}{.6}
+\definecolor{myblue}{RGB}{89,158,254}
+\definecolor{mygreen1}{RGB}{81,150,111}
+\definecolor{mygreen2}{RGB}{93,174,86}
+\definecolor{myred}{RGB}{160,0,0}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{bm}
+\usepackage{inconsolata}
+\usepackage{pifont}% http://ctan.org/pkg/pifont
+\newcommand{\cmark}{\ding{52}}%
+\newcommand{\xmark}{\ding{55}}%
+\usepackage{enumitem}
+\let\oldding\ding% Store old \ding in \oldding
+\renewcommand{\ding}[2][1]{\scalebox{#1}{\oldding{#2}}}
+
+\def\XC#1{%
+        % #1%
+        % \textcircled{#1}%
+        \raisebox{-0.8pt}{\ding[1.1]{\numexpr181+#1\relax}}%
+        % \ding{\numexpr171+#1\relax}%
+}
+
+\title{MambaQuant: Quantizing the Mamba Family with Variance Aligned Rotation Methods}
+
+% Authors must not appear in the submitted version. They should be hidden
+% as long as the \iclrfinalcopy macro remains commented out below.
+% Non-anonymous submissions will be rejected without review.
+
+\author{%
+      Zukang Xu$^{1 \ast}$ \And
+      Yuxuan Yue$^{1,2 \ast \dagger}$ \And
+      Xing Hu$^{1}$ \AND
+      Zhihang Yuan$^1$ \And
+      Zixu Jiang$^{1,3 \dagger }$ \And
+      Zhixuan Chen$^{1}$ \AND
+      Jiangyong Yu$^{1}$ \And
+      Chen Xu$^{1}$ \And
+      Sifan Zhou$^{1,4 \dagger}$ \And
+      Dawei Yang$^{1 \textrm{\Letter}}$ \AND
+  % \newline
+  \\
+    \begin{tabular}{ll}
+    \qquad\thinspace$^1$Houmo AI & \qquad$^3$Nanjing University\\
+    \qquad\thinspace$^2$Harbin Institute of Technology (Shenzhen) & \qquad$^4$Southeast University
+    \end{tabular}
+}
+
+% The \author macro works with any number of authors. There are two commands
+% used to separate the names and addresses of multiple authors: \And and \AND.
+%
+% Using \And between authors leaves it to \LaTeX{} to determine where to break
+% the lines. Using \AND forces a linebreak at that point. So, if \LaTeX{}
+% puts 3 of 4 authors names on the first line, and the last on the second
+% line, try using \AND instead of \And before the third author name.
+
+\newcommand{\fix}{\marginpar{FIX}}
+\newcommand{\new}{\marginpar{NEW}}
+
+% \setlength{\textfloatsep}{10pt} % 设置表格和文本之间的距离
+% \setlength{\floatsep}{10pt}      % 设置不同浮动体之间的距离
+% \setlength{\intextsep}{10pt}     % 设置行内浮动体和文本之间的距离
+
+\iclrfinalcopy % Uncomment for camera-ready version, but NOT for submission.
+\begin{document}
+
+\maketitle
+\def\thefootnote{$\textrm{\Letter}$}\footnotetext{Corresponding author}
+\def\thefootnote{$\ast$}\footnotetext{Equal contribution}
+\def\thefootnote{$\dagger$}\footnotetext{This work was conducted during his internship at Houmo AI}
+\begin{abstract}
+%version 10.2
+Mamba is an efficient sequence model that rivals Transformers and demonstrates significant potential as a foundational architecture for various tasks.
+Quantization is commonly used in neural networks to reduce model size and computational latency.
+However, applying quantization to Mamba remains underexplored, and existing quantization methods, which have been effective for CNN and Transformer models, appear inadequate for Mamba models (e.g.,  Quarot suffers a 21\% accuracy drop on Vim-T$^\dagger$ even under W8A8).
+We have pioneered the exploration of this issue and identified several key challenges. First, significant outliers are present in gate projections, output projections, and matrix multiplications. Second, Mamba's unique parallel scan further amplifies these outliers, leading to uneven and heavy-tailed data distributions. Third, even with the application of the Hadamard transform, the variance across channels in weights and activations still remains inconsistent.
+To these ends, we propose MambaQuant, a post-training quantization (PTQ) framework consisting of: 1) Karhunen-Loève Transformation (KLT) enhanced rotation, rendering the rotation matrix adaptable to diverse channel distributions. 2) Smooth-Fused rotation, which equalizes channel variances and can merge additional parameters into model weights.
+Experiments show that MambaQuant can quantize both weights and activations into 8-bit with less than 1\% accuracy loss for Mamba-based vision and language tasks. To the best of our knowledge, MambaQuant is the first comprehensive PTQ design for the Mamba family, paving the way for further advancements in its application.
+
+%version 10.1
+% Mamba is an efficient sequence model that rivals Transformers, but poses challenges for deployment due to its vast parameters.
+% Quantization can reduce memory cost and accelerate inference. 
+% However, the Hadamard transformation method that advanced in Transformers quantization, is not sufficiently effective for Mamba. 
+% For reasons, the unique parallel scan in Mamba amplifies outliers, and the channel variances still remain inconsistent after the Hadamard transformation.
+% % We thus propose MambaQuant, a post training quantization (PTQ) framework for the Mamba family, which enhances performance by aligning the variances of all channels. 
+% To this end, we propose MambaQuant, a post-training quantization (PTQ) framework consisting of: 1) Karhunen-Loève Transformation (KLT) enhanced rotation for offline processes, and 2) smooth-fused rotation for online processes. 
+% The two are complementary, tackling outliers in specific channels and maintaining the variance consistency across all channels.
+% % Firstly, through formula derivation, we prove that the KLT-Enhanced rotation can equalize the variance of each channel.
+% % Secondly, the smooth-fused rotation incorporates smoothing factors, which are flexibly integrated into model weights, to uniform the channel distribution. 
+% Experiments show that MambaQuant can quantize both weights and activations into 8-bit with less than 1\% accuracy loss for Mamba-based vision and language tasks. 
+% To our knowledge, MambaQuant is the first comprehensive PTQ design for the Mamba family, paving the way for further advancements in its application.
+\end{abstract}
+
+% old abs
+% \begin{abstract}
+% % In this paper, we introduce MambaQuant, a novel post-training quantization (PTQ) framework tailored for the Mamba model, a sequence architecture renowned for its efficiency in handling extremely long sequences.
+% In this paper, we introduce MambaQuant, a novel post-training quantization (PTQ) framework tailored for the Mamba model, renowned for its efficiency in handling extremely long sequences. While quantization is widely adopted in CNNs and Transformer-based models, applying it to Mamba presents unique challenges, particularly as Parallel Scan amplifies outliers and exacerbates the differences in variance between channels. 
+% % \hl{To address these issues, we propose two complementary techniques: KLT-Enhanced rotation for offline processes and smooth-fused rotation for online processes, to tackle outliers and maintain variance consistency.} 
+% To address these challenges, MambaQuant consists of: 1) KLT-Enhanced rotation for offline processes, and 2) smooth-fused rotation for online processes. The two are complementary, smooth outliers in activations and weights while maintaining variance consistency across channels.
+% To the best of our knowledge, MambaQuant is the first to achieve less than 1\% precision loss under W8A8 quantization for both Mamba-based vision and language tasks. This breakthrough opens new avenues for the advancement of the Mamba model family.
+% % Our approach effectively quantizes both weights and activations to 8-bit precision, achieving minimal accuracy loss. Furthermore, it facilitates 4-bit quantization for specific vision and language tasks, demonstrating significant versatility and efficiency in performance. To the best of our knowledge, MambaQuant is the first to achieve a precision loss of less than 1\% under W8A8 quantization for both Mamba-based vision and Mamba-based language tasks, paving the way for further advancements in the application of the Mamba model family.
+% \end{abstract}
+% % Through extensive experimentation, we demonstrate that MambaQuant significantly enhances performance for both vision and language tasks, offering a robust solution for quantizing Mamba models in resource-constrained environments.
+% % Experiments demonstrate that MambaQuant achieves nearly lossless performance under W8A8 quantization for both Mamba-based vision and language tasks, paving the way for further advancements in the application of the Mamba model family.
+
+
+%Furthermore, Due to the high costs associated with end-to-end training of a multimodal large model, 
+%with to facility large language models 
+\input{introduction}
+\input{related_work}
+\input{preliminaries}
+
+%based on Vision Transformer (ViT)~\citep{vit} architecture
+
+% \textbf{Quantization for tensor.} The quantization operation is defined as the mapping of a floating-point (FP) value $x$ (weights or activations) to an integer value $x_{int}$ according to the following equation:
+% % \vspace{-2mm}
+% \begin{equation}\label{eq:quant}
+%     x_{int} = clamp(\lfloor \frac{x}{s} \rceil+z, q_{min}, q_{max})
+%     % x_{int} = clamp(\lfloor \frac{x}{s} \rceil+z,q_{min},q_{max}),
+% \vspace{-1mm}
+% \end{equation} 
+% %rounding of the input value $\frac{x}{s}$ to the nearest integers (i.e.,rounding-to-nearest operator) Specifically, unsigned symmetric quantization is well suited for one-tailed distributions, such as ReLU activations.
+% where $\lfloor \cdot \rceil$ is the rounding-to-nearest operator, which results in the rounding error $\Delta r$. The function $clamp(\cdot)$ clips the values that lie outside of the integer range $\left[q_{min}, q_{max} \right]$, incurring a clipping error $\Delta c$. $x_{int}$ represents the quantized integer value. $z$ is zero-point. $s$ denotes the quantization scale factor, which reflects the proportional relationship between FP values and integers. $\left[q_{min}, q_{max} \right]$ is the quantization range determined by the bit-width $b$. Here, we adopt uniform signed symmetric quantization, as it is the most widely used in TensorRT~\citep{TRT} and brings significant acceleration effect. Therefore, $q_{min}=-2^{b -1}$ and $q_{max}=2^{b - 1} - 1$. Nonuniform quantization ~\citep{Mr.BiQ} is challenging to deploy on hardware, so we disregard it in this work. Generally, weights can be quantized without any need for calibration data. Therefore, the quantization of weights is commonly solved using grid search or analytical approximations with closed-form solution \citep{banner2019post, nagel2021white} to minimize the mean squared error (MSE) in PTQ. However, activation quantization is input-dependent, so often requires a few batches of calibration data for the estimation of the dynamic ranges to converge. To approximate the real-valued input $x$, we perform the de-quantization step:
+%  \begin{equation}\label{eq:qdq}
+%     \hat{x} = (x_{int}-z) \cdot s
+%  \end{equation}
+% where $\hat{x}$ is the de-quantized FP value with an error that is introduced during the quantization process.
+
+% %Through the de-quantization step in Eq. (\ref{eq:qdq}), we can get the quantization grid limits $(q_{min}, q_{max})$. in quantization range setting
+% \textbf{Quantization range.} If we want to reduce clipping error $\Delta c$, we can increase the quantization scale factor $s$ to expand the quantization range. However, increasing $s$ leads to increased rounding error $\Delta r$ because $\Delta r$ lies in the range $\left[ -\frac{s}{2},\frac{s}{2} \right ]$. Therefore, the key problem is how to choose the quantization range $(x_{min}, x_{max})$ to achieve the right trade-off between clipping and rounding error. Specifically, when we set fixed bit-width $b$, the quantization scale factor $s$ is determined by the quantization range: %where $q_{min} = -sz$ and $ q_{max}=(2^b -1 - z) \cdot s$
+% \begin{equation}
+%     \label{eq:scale}
+%     s = \left({x_{max}-x_{min}}\right)/\left({2^b-1}\right)
+% \end{equation}
+
+% \textbf{Quantization for network.}
+% For a float model with $N$ layer, we primarily focus on the quantization of convolutional layers or linear layers, which mainly involves the handling of weights and activations. For a given layer $L_{i}$, we initially execute quantization operations on its weight and input tensor, as illustrated in Eq \ref{eq:quant} and \ref{eq:qdq}, yielding ${\hat{W_{i}}}$ and ${\hat{I_{i}}}$. Consequently, the quantized output of this layer can be expressed as follows.
+% \begin{equation}
+%   \hat{{A}_{i}} = f(\emph{BN}(\hat{{I_{i}}} \circledast \hat{{W_{i}}})
+%   %, {I_{i+1}^q} = {A}_{i}^q
+%   \label{formalation}
+% \end{equation}
+% where $\circledast$ denotes the convolution operator, $\emph{BN}(\cdot)$ is the Batch-Normalization procedure, and $f(\cdot)$ is the activation function. Quantization works generally take into account the convolution, Batch Normalization (BN), and activation layers.
+
+\input{method}
+
+
+\input{experiments}
+
+
+\vspace{-2mm}
+\section{Conclusion}
+\vspace{-2mm}
+In this paper, we focus on introducing the quantization techniques into the realm of Mamba models. 
+Firstly, we identify that significant outliers which challenge the quantization process are present in gate projection, output projection, and matrix multiplication, while the unique PScan operator further amplifies the numerical differences.
+Secondly, we find that Hadamard transformation method widely adopted in Transformer quantization performs less satisfying when quantizing these hard layers. 
+Our analysis reveals that this method falls short of sufficiently aligning the channel variances, thus remaining an uneven distribution challenging the quantization process.
+To beyond this limitation, we propose MambaQuant, a comprehensive post training quantization framework especially designed for the Mamba models.
+The core idea of this strategy is to facilitating the Hadamard transformation with the ability to uniform the variance of each channel, thus enhancing the performance of Mamba quantization.
+Specifically, we introduce the Karhunen-Loève Transformation to render the rotation matrix adaptable to diverse channel distributions.
+We also incorporate a smoothing methodology to uniform the channel variances, while additional parameters are fused into model weights to avoid extra overhead. 
+Our proposed MambaQuant advances in accuracy for both Mamba-based vision and language tasks compared to existing methods, making Mamba models more practical for deployment in resource-constrained environments. 
+As a pioneering study on quantization within the Mamba family,
+we have published the code in the hope of promoting further research and facilitating advancements in this field.
+
+
+
+
+
+% \subsubsection*{Author Contributions}
+% If you'd like to, you may include  a section for author contributions as is done
+% in many journals. This is optional and at the discretion of the authors.
+
+% \subsubsection*{Acknowledgments}
+% Use unnumbered third level headings for the acknowledgments. All
+% acknowledgments, including those to funding agencies, go at the end of the paper.
+
+
+\bibliography{iclr2025_conference}
+\bibliographystyle{iclr2025_conference}
+
+\input{appendix.tex}
+
+\end{document}

@@ -1,0 +1,36 @@
+\begin{table}[t]
+    % \setstretch{0.7}
+    \setlength{\tabcolsep}{7pt}
+    \small
+    \centering
+    \caption{The perplexity of quantized LLaMa2-7B models for different $\alpha$ values.}
+    \label{tab:alpha_ablation}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{c|l|cc}
+        \hline
+        $\alpha$ & W/A & Wikitext2 (PPL) & C4 (PPL)  \\
+        \hline
+        0.005 & 4/16 & 5.84 & 7.55 \\
+
+        \bf 0.001 & 4/16 & \bf 5.70 & \bf 7.28 \\
+
+        0.0005 & 4/16 & 5.72 & 7.29 \\
+
+        0.0001 & 4/16 & 5.78 & 7.35 \\
+        
+        0.00001 & 4/16 & 5.81 & 7.40 \\
+        \hline
+        0.005 & 3/16 & 6.64 & 8.74 \\
+
+        \bf 0.001 & 3/16 & \bf 6.41 & \bf 8.23 \\
+
+        0.0005 & 3/16 & 6.49 & 8.38 \\
+
+        0.0001 & 3/16 & 6.83 & 8.79 \\
+        
+        0.00001 & 3/16 & 7.08 & 9.19 \\
+        \hline
+    \end{tabular}
+     \vspace{.5em}
+   % \vspace{-1em}
+\end{table}

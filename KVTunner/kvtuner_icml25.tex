@@ -1,0 +1,122 @@
+\documentclass{article}
+\pdfoutput=1
+% ready for submission
+\usepackage[accepted]{icml2025}
+
+\usepackage[utf8]{inputenc} % allow utf-8 input
+\usepackage[T1]{fontenc}    % use 8-bit T1 fonts
+\usepackage{hyperref}       % hyperlinks
+\usepackage{url}            % simple URL typesetting
+\def\UrlBreaks{\do\/\do-}   % fix url breaking
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{amsfonts}       % blackboard math symbols
+\usepackage{amsmath}
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+\usepackage{xcolor}         % colors
+\usepackage{multirow}
+\usepackage{ragged2e}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{subcaption}
+\usepackage{soul}
+
+\usepackage{longtable}      % auto fix table paging
+\usepackage{amssymb,amsthm}
+\newtheorem{lemma}{Lemma}
+\usepackage[textsize=small,textwidth=15mm]{todonotes}
+
+\definecolor{ForestGreen}{RGB}{34,139,34}
+\newcommand{\smallforestgreen}[1]{{\tiny\textcolor{ForestGreen}{#1}}}
+\newcommand{\boldsmallforestgreen}[1]{{\textbf{\tiny\textcolor{ForestGreen}{#1}}}}
+\newcommand{\boldsmall}[1]{{\tiny{#1}}}
+\newcommand{\boldsmallred}[1]{{\textbf{\tiny\textcolor{red}{#1}}}}
+\newcommand{\smallred}[1]{{\tiny\textcolor{red}{#1}}}
+
+\icmltitlerunning{KVTuner: Sensitivity-Aware Layer-Wise Mixed-Precision KV Cache Quantization}
+
+\begin{document}
+
+
+\twocolumn[
+\icmltitle{KVTuner: Sensitivity-Aware Layer-Wise Mixed-Precision KV Cache Quantization for Efficient and Nearly Lossless LLM Inference}
+
+% It is OKAY to include author information, even for blind
+% submissions: the style file will automatically remove it for you
+% unless you've provided the [accepted] option to the icml2025
+% package.
+
+% List of affiliations: The first argument should be a (short)
+% identifier you will use later to specify author affiliations
+% Academic affiliations should list Department, University, City, Region, Country
+% Industry affiliations should list Company, City, Region, Country
+
+% You can specify symbols, otherwise they are numbered in order.
+% Ideally, you should not use this facility. Affiliations will be numbered
+% in order of appearance and this is the preferred way.
+\icmlsetsymbol{equal}{*}
+\vspace{-0.4cm}
+\begin{icmlauthorlist}
+\icmlauthor{Xing Li}{equal,noah}
+\icmlauthor{Zeyu Xing}{equal,cuhk}
+\icmlauthor{Yiming Li}{noah}
+\icmlauthor{Linping Qu}{noah}
+\icmlauthor{Hui-Ling Zhen}{noah}
+\icmlauthor{Wulong Liu}{noah}
+\icmlauthor{Yiwu Yao}{comp}
+%\icmlauthor{}{sch}
+\icmlauthor{Sinno Jialin Pan}{cuhk}
+\icmlauthor{Mingxuan Yuan}{noah}
+%\icmlauthor{}{sch}
+%\icmlauthor{}{sch}
+\end{icmlauthorlist}
+
+\icmlaffiliation{noah}{Huawei Noah's Ark Lab}
+\icmlaffiliation{cuhk}{The Chinese University of Hong Kong}
+\icmlaffiliation{comp}{Huawei Computing Product Line}
+\vspace{-0.4cm}
+%   $^1$ Noah's Ark Lab, Huawei
+%   $^2$ The Chinese University of Hong Kong
+%   $^3$ Computing Product Line, Huawei \\
+
+\icmlcorrespondingauthor{Xing Li}{li.xing2@huawei.com}
+\icmlcorrespondingauthor{Zeyu Xing}{zeyuxing@link.cuhk.edu.hk}
+\icmlcorrespondingauthor{Sinno Jialin Pan}{sinnopan@cuhk.edu.hk}
+\icmlcorrespondingauthor{Mingxuan Yuan}{yuan.mingxuan@huawei.com}
+
+% You may provide any keywords that you
+% find helpful for describing your paper; these are used to populate
+% the "keywords" metadata in the PDF but will not be shown in the document
+\icmlkeywords{Machine Learning, ICML}
+
+\vskip 0.3in
+]
+% this must go after the closing bracket ] following \twocolumn[ ...
+
+% This command actually creates the footnote in the first column
+% listing the affiliations and the copyright notice.
+% The command takes one argument, which is text to display at the start of the footnote.
+% The \icmlEqualContribution command is standard text for equal contribution.
+% Remove it (just {}) if you do not need this facility.
+
+%\printAffiliationsAndNotice{}  % leave blank if no need to mention equal contribution
+\printAffiliationsAndNotice{\icmlEqualContribution} % otherwise use the standard text.
+
+% \maketitle
+% \def\thefootnote{\textsuperscript{\textdagger}}\footnotetext{These authors contributed equally to this work}\def\thefootnote{\arabic{footnote}}
+
+\input{sections/abstract}
+\input{sections/introduction}
+\input{sections/related_works}
+\input{sections/observation}
+\input{sections/method}
+\input{sections/experimental_results}
+\input{sections/conclusion}
+
+\input{sections/impact_statement}
+\bibliographystyle{icml2025}
+\bibliography{kvtuner}
+\input{sections/appendix}
+
+\end{document}

@@ -1,0 +1,94 @@
+\section{Why Do Examples Have Large Errors?}
+\label{sec:destiny}
+
+%Observing the high correlations between various pairs of quantization methods in Table~\ref{table:fineweb_corr}, 
+We further explore why certain examples have large quantization errors across methods.
+%we pose the question: Are the quantization errors predetermined by the \emph{full-precision} model?
+Inspired by \citet{awq2024}, we first study whether the activation magnitudes from the full-precision models are predictive of the quantization errors.
+
+\subsection{Notations}
+Formally, a Transformer layer \cite{vaswani2017attention} in modern LLMs consists of a multi-headed attention (MHA), an MLP, and two Pre-LNs \cite{preln}, LN$_1$ and LN$_2$:
+\begin{align}
+& \Simple = \PrevMLP + \operatorname{MHA}^{(l)} \left(\operatorname{LN}^{(l)}_1 (\PrevMLP) \right), \\
+& \MLP = \Simple + \operatorname{MLP}^{(l)} \left( \operatorname{LN}^{(l)}_2 (\Simple) \right), \label{eq:residual_mlp}
+\end{align}
+where $l$ is the layer index and $z^{(0)} \in \RR^d$ is the input to the first layer.
+We observe that the representations after the residual operations, $\Simple$ and $\MLP$, are both indicative of quantization errors.
+As $\Simple$ shows clearer patterns, we name it as residual state and include the results of $\MLP$ in appendix.
+Note that all the studied methods quantize the weights in MHA and MLP, but keep the weights $\gamma$ in LN$_1$ and LN$_2$ in 16 bits (see \cref{sec:background}).
+
+Given an example $\Ex$ of $T$ tokens, we quantify the magnitude of its residual states at layer $l$ by averaging the Euclidean norm of each token representation $\Simplet \in \RR^d$ over all $T$ tokens:
+
+\begin{align}
+    \Exnorm = \frac{1}{T} \sum_{t=1}^T \|\Simplet\|_2 \label{eq:example_norm}
+\end{align}
+%= \frac{1}{T}\sum_{t=1}^T \sqrt{\sum_{i=1}^{d} (h_{t,i})^2},
+We name $\Exnorm \in \RR$ as the residual magnitude of example $\Ex$ at layer $l$. 
+Given a dataset $\Ds = \{\Ex^{(i)}\}_{i=1}^N$ of $N$ examples, we compute $\Exnorm$ for each example $\Ex^{(i)}$ and denote the residual magnitudes on $\Ds$ as $\Norm (\Ds; \LLM; l ) \in \RR^N$.
+%\begin{equation}
+%\Norm (\Ds; \LLM; l ) = [ \norm (\Ex^{(1)}; \Simple) , \dotsc , \norm (\Ex^{(N)}; \Simple)] \label{eq:ds_norms}
+%\end{equation}
+
+Finally, given an full-precision model $\LLM$ with a layer index $l$, a quantized model $\QLLM$, and a dataset $\Ds$ of $N$ examples, we calculate the Pearson correlation between 
+the residual magnitudes $\Norm (\Ds; \LLM; l)$ and the quantization errors $\EDs(\Ds ; \QLLM)$, denoted as $\corr \left(\Norm(l), \EDs \right)$.
+Note that $\EDs(\Ds; \QLLM)$ measures the final errors of the quantized model and thus does not depend on the layer index $l$.
+
+\input{latex/Tables/uq_err_corr}
+\input{latex/Figures/density}
+\subsection{Residual Magnitudes From Full-Precision Models Indicates Quantization Errors}
+We observe a strong negative correlation between the quantization error $\EDs(\Ds ; \QLLM)$ and the residual magnitudes $\Norm (\Ds; \LLM; l)$ computed on the last few layers of the full-precision model, where $\Ds$ is the FineWeb dataset of 10k examples.
+For example, let $l := L$ be the last Transformer layer, we report the correlation $\corr \left(\Norm(L), \EDs \right)$ of different LLMs and quantization methods in Table~\ref{table:uq_err_corr}.
+The average correlation over 3-bit methods on Qwen2.5-7B, Llama3-8B, Mistral-12B, and Llama3-70B are $-0.66, -0.76, -0.78$, and $-0.80$.
+%We present the correlations across layers in \cref{sec:app_corr_res_err}, which shows that the correlations grow more negative as the layer index $l$ increases.
+As shown in \cref{sec:app_corr_res_err}, the correlations become increasingly negative in upper layers.
+The strong negative correlations suggest that (1) the full-precision LLMs can indicate an example’s future quantization error, and (2) small residual magnitudes in upper layers are associated with large quantization errors.
+
+To further investigate the cause of large errors, we compare the large-error set $\LargeD$ with the control set $\Ctrl$ (\cref{sec:fineweb}).
+We compute the average residual magnitudes over examples in $\LargeD$ and $\Ctrl$, respectively, and then compare their average magnitudes across the upper half layers of Llama3-70B.
+In Fig.~\ref{fig:main-density} (a), we find that for both datasets, the average residual magnitudes increase over layers; however, the $\LargeD$ (orange) consistently has smaller magnitudes than $\Ctrl$ (blue).
+This implies that having a small residual magnitude in the final layer is the cumulative result of continually having smaller residual magnitudes over the upper layers.
+Our observation seems to contradict the previous belief that \emph{large} activations are detrimental to weight-only quantization \cite{awq2024}. 
+We investigate the cause of this discrepancy in the next section.
+
+\subsection{From Residuals to Errors}
+\paragraph{The reversal effect of RMSNorm.} Why are smaller residual magnitudes in upper layers associated with larger quantization errors?
+The RMSNorm applied to the residual states before MLP (Eq~\ref{eq:rms} \&~\ref{eq:residual_mlp}), plays a crucial role.
+We observe a ``reversal effect’’, where the activations with smaller magnitudes often end up with larger magnitudes after applying RMSNorm.
+Formally, we denote the hidden state after RMSNorm as \mbox{ $\PostLN = \text{RMSNorm}^{(l)}(\Simple)$ }.
+%Recall that we denote the residual magnitude of example $\Ex$ at layer $l$ as $\Exnorm$.
+Following Eq.~\ref{eq:example_norm}, we can compute the magnitude of $\PostLN$, denoted as $\Expostnorm$.
+Fig.~\ref{fig:main-density} (b) \& (c) present the density of $\Exnorm$ and $\Expostnorm$, respectively.
+%showing that RMSNorm reverses the relative magnitudes of $\LargeD$ and $\Ctrl$. 
+Initially, $\LargeD$ has smaller $\Exnorm$ than $\Ctrl$, but after RMSNorm, it has larger $\Expostnorm$.
+We observe the reversal effect in the upper layers of all four LLMs.
+
+\paragraph{Activations amplify errors in weights.} 
+%Since only the weights in MHA and MLP are quantized and $\PostLN$ is their immediate input
+Since the hidden state after RMSNorm is the immediate input to the quantized MLP (Eq.~\ref{eq:residual_mlp}), we hypothesize that a larger $\Expostnorm$ leads to amplification of errors in the quantized weights.
+Let $\PostLN$ and $\tilde{h}^{(l)}$ be the inputs to the $l$-th layer MLP in the full-precision and quantized models, respectively, and let $\Out$ and $\QOut$ be the corresponding MLP outputs.
+We compute the mean squared error between $\Out$ and $\QOut$ to quantify the layer-wise output error, denoted as $\operatorname{MSE}^{(l)}$.
+We confirm that the input magnitudes $\Expostnorm$ have positive correlations ($>0.6$) with $\operatorname{MSE}^{(l)}$ in most upper layers.%, echoing the findings of \citet{awq2024}.
+
+\paragraph{Full Hypothesis.} 
+Combining our findings above, we establish a full hypothesis: certain examples inherently have smaller residual magnitudes over layers.
+Due to the reversal effect, they tend to have larger activation magnitudes after RMSNorms.
+When the model is quantized, large activations will amplify the quantization errors in the weights over multiple layers and eventually result in large quantization errors.
+%We hypothesize that the reversal effect of RMSNorm causes examples with smaller residual magnitudes to produce larger inputs to the quantized weights across layers, thereby amplifying quantization errors in weights.
+Both the residual states and errors are cumulative over layers, which may explain why the final-layer residual magnitudes $\Norm (\Ds; \LLM; L)$ have the strongest correlation with the final errors $\EDs(\Ds ; \QLLM)$.
+
+\paragraph{Why does $\LargeD$ have smaller residual magnitudes?}
+We find that examples in the large-error set have fewer/weaker outliers in the residual states $\Simple$. %, and that outliers dominate the residual magnitudes $\Exnorm$.
+Following \citet{bondarenko2023quantizable,gong2024llmc}, we use the Kurtosis value to quantify the severity of outliers.
+%``tailedness’’ of activation distributions, i.e.,
+We measure the Kurtosis value $\kappa^{(l)}$ of the $l$-th layer residual states $\Simple$, where $\kappa^{(l)} =\mathbb{E} \left[ \left( \frac{\Simple - \mu}{\sigma} \right)^4 \right]$.
+A large $\kappa^{(l)}$ indicates more outliers \cite{liu2025spinquant}.
+Fig.~\ref{fig:app-kappa} in appendix shows that the Kurtosis values of $\LargeD$ (orange) are smaller than those of  $\Ctrl$ (blue) across the upper layers of LLMs, suggesting that $\LargeD$ has fewer outliers in the residual states.
+Because outliers dominate the activation magnitudes, having fewer outliers leads to smaller residual magnitudes.
+
+\paragraph{How does RMSNorm reverse the relative magnitudes?}
+We observe that the RMSNorm weights $\gamma \in \RR^d$ suppress many outliers in the residual states by assigning smaller weight values to the corresponding dimensions.
+Specifically, we rank the entries in $\gamma$ by their absolute values and find that in the last few layers, the largest outliers\footnote{The ``most-activated’’ dimension in $\Simple$ that has the highest average absolute activation over the FineWeb dataset.} often have the smallest RMSNorm weights across all four LLMs.
+We include the statistics and discussion on other outlier dimensions in \cref{sec:app_rms_outlier}.
+We summarize the mechanism behind the reversal effect: a residual state $\Simple$ with fewer outliers has a smaller magnitude, but RMSNorm normalizes the magnitude and downweights outliers with $\gamma$, yielding a hidden state $\PostLN$ with a relatively larger magnitude.
+Since $\LargeD$ examples have smaller kurtosis values but larger $\Expostnorm$, the large quantization errors are driven by the overall larger activations in $\PostLN$.
+%it is the overall larger activations in $\PostLN$ across dimensions, rather than just a few outliers,that leads to the large quantization errors.

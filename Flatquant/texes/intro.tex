@@ -1,0 +1,35 @@
+
+\section{Introduction}
+
+Recent large language models (LLMs) have achieved remarkable success across a wide range of tasks with an increasing number of parameters~\citep{achiam2023gpt,jiang2023mistral,yang2024qwen2,dubey2024llama}. However, the growth of model size also incurs a significant increase in computation and memory overhead. As a result, reducing the computational and memory demands of LLMs has emerged as a critical research direction, and quantization is one of the most effective solutions~\citep{frantar2022optq,lin2023awq,dettmers2022gpt3,xiao2023smoothquant}.
+
+Quantization decreases the memory footprint and accelerates the inference, by reducing the precision of model parameters and activations. Quantization error is a commonly used metric to measure the performance of quantization methods~\citep{nagel2020up,bai2020binarybert,li2021brecq}. One key factor that affects the quantization error is the \textbf{\textit{flatness}} of weights and activations. Intuitively, when the distribution of weights and activations is sharp and there exist multiple outspread values, quantizing them to the same quantized value usually incurs a large quantization error~\citep{chmiel2020robust,li2024evaluating}. Moreover, as LLMs generate outputs layer by layer, a reduced quantization error also flattens the error landscape propagated across Transformer layers.
+
+Nevertheless, it is non-trivial to 
+get a flat distribution of weights and activations in LLMs. LLMs are known to have extreme outliers over activations~\citep{dettmers2022gpt3,xiao2023smoothquant} and pivot tokens~\citep{liu2024intactkv,sun2024massive}.
+To alleviate this problem, various pre-quantization transformations are proposed to mitigate the impact of outliers~\citep{xiao2023smoothquant,ashkboos2024quarot,liu2024spinquant,ma2024affinequant}. 
+However, we revisit these transformations and find them still sub-optimal in promoting flatness. 
+For instance, per-channel scaling~\citep{xiao2023smoothquant, shao2023omniquant} aims to balance the outliers between weights and activations, but it falls short of distributing outliers over the non-outlier channels. 
+The recent Hadamard transformation~\citep{ashkboos2024quarot, lin2024qserve}
+attempts to solve this problem, while the individual characteristics of each linear layer are not considered. 
+Moreover, the linear transformation introduced by these methods inevitably introduces extra inference overhead that affects the overall speedup of quantization.
+% Moreover, the linear transformation introduced by these methods~\citep{ma2024affinequant, ashkboos2024quarot,liu2024spinquant} inevitably introduces extra inference overhead that affects the overall speedup of quantization.
+
+In this work, we introduce \name, a new post-training quantization approach. The name has dual significance: it stands for the proposed method (\underline{\textbf{F}}ast and \underline{\textbf{L}}earnable \underline{\textbf{A}}ffine \underline{\textbf{T}}ransformation) and emphasizes its goal of achieving flatter distributions of weights and activations, which are crucial for effective quantization.
+\name\ aims to identify the optimal affine transformation for each linear layer, employing a lightweight, block-wise training strategy over the calibration data. 
+To minimize the inference overhead associated with affine transformations, \name\ harnesses the efficiency of Kronecker product with two lightweight matrices, reducing both the memory and computational demands. Our approach is compatible with various quantization techniques such as learnable clipping, and can be applied to various quantization settings, e.g., weight-only quantization or KV cache quantization. 
+Additionally, as the affine transformations in \name\ are memory bound, we further fuse them together with quantization into a single kernel, minimizing the global memory access and kernel lunch overhead. 
+Lastly, extensive experiments over various tasks (e.g., language modeling and question answering) and LLM families (e.g., LLaMA and Qwen) are conducted to assess \name. Our empirical results demonstrate that \name\ establishes new state-of-the-art quantization results w.r.t. both accuracy and inference latency.
+
+The contributions of this work are summarized below:
+\begin{itemize}
+    \item  We highlight the significance of achieving flatness for LLM quantization, demonstrating that flat distributions of weights and activations facilitate quantization and reduce error propagation across Transformer layers.
+    \item We introduce \name, a new post-training quantization method with fast and learnable affine transformations optimized for each linear layer. The approach is empirically demonstrated to enhance the flatness of both weights and activations in LLMs.
+    \item Extensive experiments demonstrate that \name\ sets new state-of-the-art results for quantization. To the best of our knowledge, we are the first to achieve $\leq \textbf{1}\%$ accuracy drop with simply round-to-nearest W4A4 quantization on the LLaMA-3-70B model.
+    \item We also design an efficient kernel that fuses both affine transformation and quantization, leading to 
+    % reducing the additional latency caused by transformation from a 0.26x slowdown with QuaRot to only \textbf{0.07x}. 
+    \textbf{2.3x} prefill speedup and \textbf{1.7x} decoding speedup under W4A4 quantization when compared to the FP16 baseline.
+    % \footnote{\bai{I removed the relative speed-up comparison with QuaRot (it seems hard for reviewers to grasp that number at the begining). comment this out if you have no more concerns.}}
+\end{itemize}
+
+

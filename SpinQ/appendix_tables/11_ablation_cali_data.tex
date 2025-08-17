@@ -1,0 +1,24 @@
+\begin{table*}[t!]
+\renewcommand\arraystretch{0.8}
+\centering
+\caption{\small Ablation study on calibration data choice using LLaMA-2 7B.}
+\vspace{-2em}
+\label{tab:cali_data_ablation}
+\setlength{\tabcolsep}{1mm}
+{\resizebox{0.9\textwidth}{!}{
+\begin{tabular}{l|c|ccccccccc|c}
+& & & & & & & & & & &\\
+\noalign{\vspace{0.2em}}\hline\noalign{\vspace{0.1em}}
+\noalign{\vspace{0.1em}}\hline\noalign{\vspace{0.2em}}
+\textbf{Calibration} & \textbf{\#Bits} & \textbf{ARC-e} & \textbf{ARC-c} & \textbf{BoolQ} & \textbf{PIQA} & \textbf{SIQA} & \textbf{HellaS.} & \textbf{OBQA} & \textbf{WinoG.} & \textbf{Avg.}  & \textbf{Wiki2} \\ 
+\textbf{Data} & $_\text{(W-A-KV)}$ & ($\uparrow$) & ($\uparrow$) & ($\uparrow$) & ($\uparrow$) & ($\uparrow$) & ($\uparrow$) & ($\uparrow$) & ($\uparrow$) & ($\uparrow$) & ($\downarrow$) \\
+\noalign{\vspace{0.2em}}\hline\noalign{\vspace{0.2em}} 
+Wiki2 & 4-4-16 & 72.1 & 47.5 & 74.4 & 77.0 & 47.3 & 73.2 & 54.4 & 66.9 & 64.1 & 5.9 \\
+Wiki2 & 4-4-4  & 72.6 & 47.5 & 73.9 & 77.0 & 47.2 & 73.0 & 54.1 & 66.9 & 64.0 & 5.9 \\
+\noalign{\vspace{0.2em}}\hdashline\noalign{\vspace{0.2em}}
+C4 & 4-4-16 & 72.5 & 47.3 & 74.8 & 77.6 & 47.7 & 73.2 & 55.4 & 66.2 & 64.3 & 5.9 \\
+C4 & 4-4-4  & 72.5 & 47.9 & 74 & 78.4 & 46.7 & 73.1 & 55.5 & 66.4 & 64.3 & 6 \\
+\hline\noalign{\vspace{0.2em}}
+\hline
+\end{tabular}}}
+\end{table*}

@@ -1,0 +1,21 @@
+
+\begin{table}[ht]
+\centering\resizebox{0.95\textwidth}{!}{
+\begin{tabular}{l|cc|ccccccc}
+\toprule
+    & \textbf{WikiText-2} & \textbf{C4} & \textbf{ARC-C} & \textbf{ARC-E}   & \textbf{HellaSwag}   & \textbf{LAMBADA}   & \textbf{PIQA} & \textbf{Winogrande} & \textbf{Avg} \\ 
+    \midrule
+    FP16    & 6.14 &  9.45  & 53.50 & 77.57 & 79.12 & 75.51 & 80.74 & 72.93 &  73.23 \\
+    \midrule
+    \name   & 6.98 & 11.13  & 50.00 & 75.80 & 76.80 & 72.91 & 79.16 & 72.69 &  71.23 \\
+    \midrule
+    + down\_proj\_8bits          & 6.73 & 10.62 & 50.00 & 77.78 & 77.49 & 73.96 & 79.54 & 70.56 &  71.55 \\
+    + Top5\_8bits                & 6.80 & 10.82 & 49.23 & 76.56 & 76.54 & 73.51 & 79.71 & 73.95 &  71.58 \\
+    + Top5 \& down\_proj\_8bits   & 6.61 & 10.43 & 51.11 & 77.74 & 77.47 & 74.69 & 79.92 & 72.14 &  72.18 \\
+\bottomrule
+\end{tabular}
+}
+\caption{The effect of mixed-precision quantization with selectively higher-bit layers in FlatQuant. }
+\label{tab:mixed_prec}
+\end{table}
+

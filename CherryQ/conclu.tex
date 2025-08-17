@@ -1,0 +1,15 @@
+\section{Conclusion}
+
+%In this paper, we investigated the parameter heterogeneity phenomenon in LLMs. Our experiments on LLaMA2, Mistral, Gemma, and Vicuna models, consistently demonstrated that a small subset of parameters plays a crucial role in maintaining the model's performance, while the majority of parameters can be quantized to ultra-low precision without significant degradation. This finding highlights the potential for efficient model compression and quantization techniques that take into account the heterogeneous nature of parameter importance.
+
+%Motivated by this observation, we proposed a novel impact-based parameter selection criterion for quantization. Our method effectively identifies and preserves the most critical cherry parameters during the quantization process. We use a QAT framework for unified optimization of both cherry parameters and normal parameters. Extensive experiments demonstrate that CherryQ outperforms the commonly used magnitude-based criterion, achieving significantly lower perplexity scores and better downstream performance. The heterogeneity and proposed approach pave the way for more efficient deployment of LLMs in resource-constrained environments.
+
+In this paper, we systematically investigated the phenomenon of parameter heterogeneity in large language models (LLMs). Our experiments on LLaMA2, Mistral, Gemma, and Vicuna models consistently demonstrated that a small subset of parameters, referred to as "cherry" parameters, play a crucial role in maintaining the model's performance, while the vast majority of parameters can be quantized to ultra-low precision without significant degradation. This finding highlights the potential of the heterogeneous nature of parameter importance.
+
+Motivated by this observation, we proposed a novel %impact-based parameter selection criterion for quantization. Our method effectively identifies and preserves the most critical cherry parameters during the quantization process. We introduced the 
+CherryQ quantization algorithm, which uses a quantization-aware training framework for the end-to-end optimization of both cherry parameters and normal parameters. Extensive experiments demonstrate that CherryQ achieves significantly lower perplexity scores and better downstream performance.
+
+\section{Limitations}
+\label{sec:limitations}
+
+There are some limitations to consider. First, the method relies heavily on the accurate identification of cherry parameters, which may vary across different model architectures and training datasets. This dependency could potentially limit the generalization ability of CherryQ to new or unseen models. Second, the computational overhead required for the impact-based identification and scaling of parameters, although justified by the performance gains, may pose challenges for extremely large models or those deployed in real-time systems with stringent latency requirements.% Lastly, our experiments are primarily conducted on specific benchmark datasets and models, and further validation across a broader range of applications and environments is necessary to fully ascertain the robustness and scalability of CherryQ .

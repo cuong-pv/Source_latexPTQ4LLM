@@ -1,0 +1,39 @@
+\section{Additional Results}
+
+\subsection{\qss vs. OmniQuant with Grouping}
+\label{sec:omniqg}
+\begin{table}[h]
+\caption{\qss outperforms OmniQuant even with grouping. More numbers can be found in the OmniQuant paper.}
+\sc
+\centering
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+Model & Method          & Effective Bits & Wiki2 PPL (ctx 2048) & C4 PPL (ctx 2048) \\ \midrule
+2-70B & FP16            & 16             & 3.32                 & 5.52              \\
+2-70B & QuIP\#          & 2              & 4.16                 & 6.12              \\
+2-70B & OmniQ W2A16     & 2              & 7.81                 & 12.28             \\
+2-70B & OmniQ W2A16 g64 & 2.25           & 6.11                 & 7.88              \\
+2-70B & OmniQ W3A16     & 3              & 3.92                 & 6.06              \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{\qss on Mixtral 8x7B \cite{mixtral} and Falcon 180B \cite{falcon}}
+
+\input{tab/mixtralfalcon2bit.tex}
+
+\subsection{Zeroshot performance for ablation on lattice codebooks and fine-tuning}
+
+\input{tab/ablation_zeroshot.tex}
+
+\subsection{More Scaling Plots}
+
+\begin{figure}[H]
+\centering
+\includegraphics[height=0.4\linewidth]{fig/llama2_scaling_ft.pdf}
+\includegraphics[height=0.4\linewidth]{fig/c4_llama2.pdf}
+\includegraphics[height=0.4\linewidth]{fig/c4_llama1.pdf}
+\caption{\qss scaling. (Top Left) Llama 2 Wikitext 2 perplexity vs AQLM. Context length 4096. \qss 2 and 3 bit scale better than AQLM 2 and 3 bit. (Top Right) Llama 2 C4 Perplexity. Context length 4096. (Bottom) Llama 1 C4 Perplexity. Context length 2048.}
+\end{figure}
+
+
+

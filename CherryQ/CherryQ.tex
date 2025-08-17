@@ -1,0 +1,166 @@
+\documentclass{article}
+\pdfoutput=1
+
+% if you need to pass options to natbib, use, e.g.:
+%     \PassOptionsToPackage{numbers, compress}{natbib}
+% before loading neurips_2024
+
+
+% ready for submission
+\usepackage[final, nonatbib]{neurips_2024}
+% \usepackage[preprint]{neurips_2024}
+
+% to compile a preprint version, e.g., for submission to arXiv, add add the
+% [preprint] option:
+%     \usepackage[preprint]{neurips_2024}
+
+
+% to compile a camera-ready version, add the [final] option, e.g.:
+%     \usepackage[final]{neurips_2024}
+
+
+% to avoid loading the natbib package, add option nonatbib:
+   % \usepackage[nonatbib]{neurips_2024}
+
+
+\usepackage[utf8]{inputenc} % allow utf-8 input
+\usepackage[T1]{fontenc}    % use 8-bit T1 fonts
+\usepackage{hyperref}       % hyperlinks
+\usepackage{url}            % simple URL typesetting
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{amsfonts}       % blackboard math symbols
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+\usepackage{xcolor}         % colors
+
+% Language setting
+% Replace `english' with e.g. `spanish' to change the document language
+\usepackage[english]{babel}
+
+% Set page size and margins
+% Replace `letterpaper' with `a4paper' for UK/EU standard size
+% \usepackage[letterpaper,top=2cm,bottom=2cm,left=3cm,right=3cm,marginparwidth=1.75cm]{geometry}
+% Please prepare submission files with paper size “US Letter,” and not, for example, “A4.”
+
+% Useful packages
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{colortbl}
+
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+\usepackage{subcaption}
+
+\definecolor{highlight}{rgb}{0.92,0.97,1} % light blue
+
+
+\title{
+% Formatting Instructions For NeurIPS 2024
+Cherry on Top: Parameter Heterogeneity and Quantization in Large Language Models
+}
+
+
+% The \author macro works with any number of authors. There are two commands
+% used to separate the names and addresses of multiple authors: \And and \AND.
+%
+% Using \And between authors leaves it to LaTeX to determine where to break the
+% lines. Using \AND forces a line break at that point. So, if LaTeX puts 3 of 4
+% authors names on the first line, and the last on the second line, try using
+% \AND instead of \And before the third author name.
+
+
+% \author{%
+%   David S.~Hippocampus\thanks{Use footnote for providing further information
+%     about author (webpage, alternative address)---\emph{not} for acknowledging
+%     funding agencies.} \\
+%   Department of Computer Science\\
+%   Cranberry-Lemon University\\
+%   Pittsburgh, PA 15213 \\
+%   \texttt{hippo@cs.cranberry-lemon.edu} \\
+%   % examples of more authors
+%   % \And
+%   % Coauthor \\
+%   % Affiliation \\
+%   % Address \\
+%   % \texttt{email} \\
+%   % \AND
+%   % Coauthor \\
+%   % Affiliation \\
+%   % Address \\
+%   % \texttt{email} \\
+%   % \And
+%   % Coauthor \\
+%   % Affiliation \\
+%   % Address \\
+%   % \texttt{email} \\
+%   % \And
+%   % Coauthor \\
+%   % Affiliation \\
+%   % Address \\
+%   % \texttt{email} \\
+% }
+
+\iffalse
+\author{
+    Wanyun Cui\textsuperscript{*}, \,  
+    Qianle Wang\thanks{Equal contribution} \\
+    Shanghai University of Finance and Economics \\
+    \texttt{cui.wanyun@sufe.edu.cn}, \texttt{wql20000111@stu.sufe.edu.cn} 
+}
+\fi
+
+\author{
+    Wanyun Cui\textsuperscript{*$\dagger$ $\ddagger$}, \,  
+    Qianle Wang\thanks{Equal contribution}\;\,\textsuperscript{$\dagger$} \\
+    \textsuperscript{$\dagger$}Shanghai University of Finance and Economics \\
+    \textsuperscript{$\ddagger$}MoE Key Laboratory of Interdisciplinary Research of Computation and Economics, \\ Shanghai University of Finance and Economics \\
+    \texttt{cui.wanyun@sufe.edu.cn}, \texttt{wql20000111@stu.sufe.edu.cn} 
+}
+
+\begin{document}
+
+
+\maketitle
+
+
+\begin{abstract}
+  % The abstract paragraph should be indented \nicefrac{1}{2}~inch (3~picas) on
+  % both the left- and right-hand margins. Use 10~point type, with a vertical
+  % spacing (leading) of 11~points.  The word \textbf{Abstract} must be centered,
+  % bold, and in point size 12. Two line spaces precede the abstract. The abstract
+  % must be limited to one paragraph.
+  This paper reveals the phenomenon of parameter heterogeneity in large language models (LLMs). We find that a small subset of ``cherry'' parameters exhibit a disproportionately large influence on model performance, while the vast majority of parameters have minimal impact. This heterogeneity is found to be prevalent across different model families, scales, and types. Motivated by this observation, we propose CherryQ, a novel quantization method that unifies the optimization of mixed-precision parameters. CherryQ identifies and preserves the critical cherry parameters in high precision while aggressively quantizing the remaining parameters to low precision. Extensive experiments demonstrate the effectiveness of CherryQ. CherryQ outperforms existing quantization approaches in terms of perplexity and downstream task performance. Notably, our 3-bit quantized Vicuna-1.5 exhibits competitive performance compared to their 16-bit counterparts. %Our 2-bit quantization method significantly outperforms the SOTA approaches. %These findings highlight the potential of CherryQ for enabling efficient deployment of LLMs by taking advantage of parameter heterogeneity.
+\end{abstract}
+
+
+\input{intro}
+\input{related}
+\input{measure}
+\input{method}
+\input{phenomenon}
+\input{experiments}
+\input{conclu}
+
+\bibliographystyle{plain}
+\bibliography{heterogeneity}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% \appendix
+
+% \section{Appendix / supplemental material}
+
+
+% Optionally include supplemental material (complete proofs, additional experiments and plots) in appendix.
+% All such materials \textbf{SHOULD be included in the main submission.}
+
+\newpage
+\input{appendix}
+
+\input{checklist}
+
+
+\end{document}

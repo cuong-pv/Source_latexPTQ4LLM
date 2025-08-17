@@ -1,0 +1,70 @@
+\section{Motivation}
+\input{figures/11_A_distribution_before_after_R}
+
+\input{figures/12_kurtosis_q_error_after_rotation}
+
+Quantization reduces the precision of weights (and/or activations) in a neural network in order to save memory and lower the latency. The quantization process can be formulated as:
+\begin{equation}
+\label{eq:minmax}
+    X_Q = \alpha \nint{\frac{X_R - \beta}{\alpha}} + \beta \ 
+\end{equation}
+where $\alpha = \frac{\max(|X_R|)}{2^{N-1} -1}, \beta = 0$ in symmetric quantization or $\alpha = \frac{\max(X_R) - \min(X_R)}{2^N -1}, \beta = \min(X_R)$ in asymmetric quantization. Here $X_Q$ is a quantized tensor and $X_R$ is a real-valued FP16 tensor. $N$ is number of bits.
+For Large language models (LLMs), the presence of outliers extends the range of weight/activation values and increases the reconstruction errors for normal values~\citep{dettmers2022llmint8,liu2023llmfp4,bondarenko2023outliers} (Figures~\ref{fig:a_dist} (a)\&(c)).
+
+\subsection{Outlier Reduction} 
+There exist many ways to mitigate the effect of outliers~\citep{xiao2022smoothquant,dettmers2022llmint8}. In this paper, we propose to use optimized rotation to reduce outliers. Intuitively, a random rotation matrix statistically blends large and small weights together into a well-behaved distribution with fewer outliers~\citep{elhage2023privileged}, and thus is easier to quantize. 
+
+Figure~\ref{fig:kurtosis} (a) illustrates the measurement of the \textit{Kurtosis} $\kappa$ of the activations before and after rotation. $\kappa$ quantifies the ``\textit{tailedness}'' of a real-valued random variable's probability distribution. A larger $\kappa$ indicates more outliers, while $\kappa \approx 3$ suggests a Gaussian-like distribution.  
+In Figure~\ref{fig:kurtosis} (a), the activation distribution in the transformer contains numerous outliers, with $\kappa$ of many layers exceeding 200. However, after multiplying these activations with a random rotation matrix, the $\kappa$ across all layers becomes approximately 3, indicating a more Gaussian-shaped distribution that is easier to quantize. This is corroborated by Figure~\ref{fig:kurtosis} (b), where the quantization error of the activation tensor significantly decreases after rotation.
+
+\input{figures/02_FP_vs_had_vs_cayley}
+
+\subsection{Random rotations produce large variance} 
+\label{sec:random_rotation_variance}
+Interestingly, while statistically random rotation leads to better quantization, not all random rotations give the same quantization outcome. To show this, we tested the zero-shot average accuracy of the rotated version of LLaMA-2 7B, quantized to 4-bit weight and 4-bit activation, under 100 randomized trials. As shown in Figure~\ref{fig:variance_rotation}, the performance variance is substantial, with the best random rotation matrix outperforming the worst by 13 points. Random Hadamard matrices~\footnote{A Hadamard matrix $\hadm$ is a special type of rotation matrix, where the entries of the matrix are solely $\pm \sqrt{n}$. Given a Hadamard matrix $\hadm$, we can generate $2^n$ different random Hadamard matrices by multiplying with $S$, a diagonal matrix with elements $s_i$ randomly chosen from $\{-1, 1 \}$.} outperform random rotation matrices, in consistent with the findings in~\citep{tseng2024quip} that Hadamard matrices yield tighter bounds on weight maximal value. However, even random Hadamard rotation matrices exhibit a non-negligible variance in final performance, as large as 6 points. 
+
+Given the huge variance across multiple trials of rotations, a natural question arises: \emph{Is it possible to optimize the rotation to maximize the benefit of quantization?}
+We affirmatively answer this question by presenting a viable framework with quantization-oriented rotation learning that consistently achieves high accuracy across 7 models and 4 low-bit quantization settings.
+
+\section{Method}
+In this section, we introduce \ours{}, a framework that integrates and optimizes rotations in LLMs targeting at quantization loss. We start with defining rotation parameterization of popular LLM architectures, which includes two mergeable rotation matrices ($\rotm_1$, $\rotm_2$) that produce rotationally invariant full-precision network, and two online Hadamard rotation ($\rotm_3$, $\rotm_4$) to further reduce the outliers for extreme activation and KV-cache quantization. Then, we present how to optimize these rotation matrices on \textit{Stiefel} manifold with target loss. 
+
+\subsection{Rotation parameterization}
+\label{sec:network_level_rotation}
+
+\textbf{Rotating activations in residual}
+As shown in Figure~\ref{fig:overall_diagram}(a), we rotate the activations in the residual path by multiplying the embedding output $X$ with a random rotation matrix ($\rotm_1$). This rotation removes outliers and eases the quantization of the input activations to the fully-connected layers that read from the residual. To maintain numerical invariance, we reverse the rotation of the activation by multiplying it with $\rotm_1^T$ ($=\rotm_1^{-1}$) prior to its passage through the attention block and feed-forward network, which contains non-linearity. When the quantization is not present, the full-precision network remains intact no matter which rotation is applied.\footnote{In a pre-norm LLM like LLaMA~\citep{llama}, we can convert a transformer network into a rotation-invariant network by incorporating the RMSNorm scale parameters $\alpha$ into the weight matrix right after the RMSNorm layer~\citep{ashkboos2023slicegpt}.} 
+The rotation matrices can be merged into corresponding weight matrices, as illustrated in Figures~\ref{fig:overall_diagram}(b)\&(c). After absorption, no new parameters are introduced in the network. We can now modify $\rotm_1$ freely without impacting the floating-point network's accuracy or parameter count. 
+
+\textbf{Rotating activations in the attention block}
+\label{sec:R2_optimization}
+As depicted in Figure \ref{fig:overall_diagram}(b), in the attention block, we propose to rotate the value matrix by multiplying $\rotm_2$, and the activations to out-projection layer by $\rotm_2^T$ head-wisely. $\rotm_2$ has the shape of ($D_{head}, D_{head}$) and can be independently chosen across layers. The numerical in-variance is illustrated in Figure~\ref{fig:MHSA_rotation}, these two rotations can be offset in a full-precision network since there are no operators between $\rotm_2$ and $\rotm_2^T$. Meanwhile, it can improve quantization for value cache and input activations to out-projection layer without introducing any new parameters in the network. 
+\input{figures/03_attn_rotation}
+
+We denote the method with only $R_1$ and $R_2$ inserted and optimized as $\ourse{}$, which can readily achieve significant accuracy improvement than previous quantization methods, and closing the gap between W4A8 quantized LLMs and their full-precision counterparts to $0.1-2.5$ points on zero-shot commonsense reasoning averaged accuracy.
+
+\textbf{Additional unabsorbed rotations}
+To further enhance outlier suppression for lower-bit (\textit{e.g.} 4-bit) activation quantization, we incorporate a Hadamard matrix multiplication ($R_4$ in Figure~\ref{fig:overall_diagram}(c)) inside the feed-forward block, reducing the outliers in the input to the down projection layer, similar to~\citep{tseng2024quip,ashkboos2024quarot}. Hadamard rotation can be computed with fast hadamard transform and introduce marginal overhead to the inference latency. Similarly, Hadamard matrix ($R_3$ in Figure~\ref{fig:overall_diagram}(b)) can be inserted when low-bit KV cache quantization is required. We denote the resulting method, equipped with all rotations, as $\oursh{}$. Next, we demonstrate how to jointly optimize these rotations.
+
+
+\subsection{\textit{Cayley}-optimized rotation}
+\label{sec:cayley-optimized_rotation}
+
+As illustrated in Figure \ref{fig:overall_diagram}, we have determined that the incorporation of four rotation matrices ($R_1$, $R_2$, $R_3$, $R_4$) can improve quantization performance while preserving numerical consistency in a full-precision network. Given that $R_3$ and $R_4$ are online rotation operations, meaning they cannot be absorbed into the weight matrix, we retain them as Hadamard matrices. This is because online Hadamard transforms can be efficiently implemented without significant overhead. We then define the optimization objective as identifying the optimal rotation matrix $R_1$ and $R_2$ that minimizes the final loss of the quantized network:
+\begin{align}\label{eq:optimization_problem}
+    \argmin_{\rotm \in \mathcal{M}} \mathcal{L}_Q(\rotm_1, \rotm_2 \mid W, X)
+\end{align}
+Here, $\mathcal{M}$ represents the \textit{Stiefel} manifold \textit{i.e.}, the set of all orthonormal matrices. $\mathcal{L}_Q(\cdot)$ denotes the task loss, such as cross-entropy, on the calibration set. It is a function of \{$\rotm_1$, $\rotm_2$\}, given the fixed pretrained weights $W$ and the input tensor $X$ and with the quantization function $Q$ in the network. To optimize the rotation matrix on the \textit{Stiefel} manifold, we employ the \textit{Cayley SGD} method \citep{li2020efficient}, which is an efficient optimization algorithm on the \textit{Stiefel} manifold. More specifically, in each iteration, the update of the rotation $R$ is parameterized as the following:
+\begin{equation}
+    R' = \Delta R(Y) R := \left(I - \frac{\alpha}{2}Y\right)^{-1} \left(I + \frac{\alpha}{2}Y \right) R \label{eq:r-update}
+\end{equation}
+where $\Delta R(Y):= (I - \frac{\alpha}{2}Y)^{-1} (I + \frac{\alpha}{2}Y )$ is the \emph{Cayley Transform} of a skew-symmetric matrix $Y$ (\textit{i.e.}, $Y^\top = -Y$). $Y$ is computed from a projection $\hat G$ of the gradient $G := \nabla_R \mathcal{L}_Q$ of the loss function: 
+\begin{equation}
+    Y = \hat G - \hat G^\top, \quad\quad \hat G := G R^\top - \frac12 R R^\top G R^\top 
+\end{equation}
+It can be shown that $\Delta R(Y)$ is always orthonormal and thus $R'$ is guaranteed to be orthonormal ($R'^\top R' = I$) if $R$ is orthonormal. While Eqn.~\ref{eq:r-update} requires a matrix inverse, the new rotation matrix $R'$ can be computed via an efficient fixed point iteration~\citep{li2020efficient}. Overall, the approach maintains the property of orthonormality with only $\sim$2 times the computation time per iteration compared to a naive SGD algorithm. 
+
+We apply the \textit{Cayley SGD} method to solve Eqn.~\ref{eq:optimization_problem} for $\{R_1,R_2\}$, while the underlying weight parameters in the network remain frozen. $\{R_1,R_2\}$ count for only $\sim$0.26\% of the weight size and is constrained to be orthonormal. Consequently, the underlying floating-point network remains unchanged, and the rotation only influences the quantization performance.
+
+By employing \textit{Cayley} optimization to update the rotation for 100 iterations on an 800-sample WikiText2 calibration dataset, we obtain a rotation matrix that outperforms the best random matrix and random Hadamard matrix in 100 random seeds, shown in Figure~\ref{fig:variance_rotation}. The \textit{Cayley}-optimized rotation exhibits minimal variance when initiated from different random seeds. The rotation matrices are initialized with random Hadamard matrices for optimization and our ablation study in Section~\ref{sec:rotation_type} demonstrates that the optimized rotation is robust to random rotation initialization as well. 
+

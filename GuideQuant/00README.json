@@ -1,0 +1,64 @@
+{
+   "stamp" : true,
+   "sources" : [
+      {
+         "usage" : "toplevel",
+         "filename" : "main.tex"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "data/ppl.csv"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figures/Placeholder.png"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figures/fisher_approx.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "figures/method.tex"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "icml2025.bst"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "icml_numpapers.pdf"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "main.bib"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "tables/group_backup.tex"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "tables/wa_ppl.tex"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "tables/wo_h_ppl_v1.tex"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "tables/wo_h_ppl_v2.tex"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "tables/wo_s_ppl_v1.tex"
+      },
+      {
+         "usage" : "ignore",
+         "filename" : "tables/wo_s_ppl_v2.tex"
+      }
+   ],
+   "process" : {
+      "compiler" : "pdflatex"
+   }
+}

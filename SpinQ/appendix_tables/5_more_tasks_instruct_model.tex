@@ -1,0 +1,21 @@
+\begin{table}[thb!]
+\renewcommand\arraystretch{0.6}
+\centering
+\caption{\small Results of applying SpinQuant to instruction-finetuned LLaMA 3.2 1B and 3B models.}
+\vspace{-1em}
+\label{tab:5_more_tasks_instruct_model}
+\setlength{\tabcolsep}{1.5mm}
+{\resizebox{0.8\textwidth}{!}{
+\begin{tabular}{lcccccc}
+\hline\noalign{\vspace{0.2em}}
+\hline\noalign{\vspace{0.2em}}
+ & & \multicolumn{2}{c}{\textbf{llama3.2 1B}} & \multicolumn{2}{c}{\textbf{llama3.2 3B}} \\
+\hline\noalign{\vspace{0.2em}}
+ & BF16 & Vanilla RTN & SpinQuant & BF16 & Vanilla RTN & SpinQuant \\
+\hdashline\noalign{\vspace{0.2em}}
+MMLU (5-shot) & 49.3 & 43.4 & 47.3 & 63.4 & 60.5 & 62.0 \\
+TLDR9+ (test, 1-shot rougeL) & 16.8 & 14.9 & 16.7 & 19.0 & 19.1 & 19.2 \\
+\hline\noalign{\vspace{0.2em}}
+\hline\noalign{\vspace{0.2em}}
+\end{tabular}}}
+\end{table}

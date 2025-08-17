@@ -1,0 +1,36 @@
+\section{Background and Setup}
+
+\subsection{Notation}
+Consider a NN with $L$ layers, $\mathbf{W}_i$ is one of the weight matrices extracted from the $i$-th layer with shape $m \times n$ ($m\ge n$). 
+We note that the ``layer'' used in this work refers to the transformer block (layer), and each block contains multiple weight matrices, such as the attention layer weight matrix, and projection layer weight matrix.
+The correlation matrix $\mathbf{X}_i=\mathbf{W}_i^\top \mathbf{W}_i$ is an $n \times n$ symmetric matrix, and the ESD of $\mathbf{X}_i$ is formulated as
+\begin{align}
+    \mu_{\mathbf{X}_i}:=\frac{1}{n} \sum_{j=1}^n \delta_{\lambda_j\left(\mathbf{X}_i\right)}
+\end{align}
+where $\lambda_1\left(\mathbf{X}_i\right) \leq \ldots \leq \lambda_n\left(\mathbf{X}_i\right)$ are the eigenvalues of $\mathbf{X}_i$ and $\delta$ is the Dirac delta function. The ESD is a probability measure, which can be viewed as a distribution of the eigenvalues of $\mathbf{X}_i$.
+
+
+
+\subsection{HT-SR theory and metrics}\label{sec:def-metric}
+
+Here, we provide a brief overview of HT-SR theory. HR-SR theory originated as a semi-empirical theory, with early seminal work~\cite{martin2019traditional, martin2020predicting_NatComm} examining the empirical spectral density (ESD) of weight matrices, specifically the eigenspectrum of the correlation matrix $\mathbf{X}_i=\mathbf{W}_i^\top \mathbf{W}_i$. This research found that the structures of the ESDs strongly correlate with training quality. 
+These findings are rooted in statistical physics and Random Matrix Theory~\cite{couillet_liao_2022}, as detailed in Table 1 of \citet{martin2019traditional}. 
+It is well-known~\cite{wang2024spectral, couillet_liao_2022} that spikes in ESD represent ``signals,'' while the bulk represents noise, which follows the Marchenko-Pastur law. 
+In the theoretical setting of \citet{wang2024spectral}, the signal or the spike aligns with ground-truth features from the teacher model, and that corresponds to increased correlations in weight elements. 
+Furthermore, \citet{kothapalli2024crafting} show that heavy tails in ESD originate from the interaction between spikes and bulk, which can be quantified precisely using recent advances in the free-probability theory~\cite{landau2023singular}, and the interaction characterizes the ``bulk-decay'' phase in the five-plus-one phase model in \citet{martin2019traditional}, a critical phase between classical ``bulk+spike'' model and heavy-tail models.
+
+To quantify the structure of ESDs, HT-SR theory provides several metrics, collectively known as HT-SR metrics. These metrics are typically categorized into two groups: scale metrics and shape metrics.
+
+\textbf{Scale metrics.}
+Scale metrics refer to those obtained from measuring various norms of weight matrices. 
+As demonstrated empirically in \citet{yang2023test}, these metrics are often strongly correlated with the generalization gap (which is the gap between training and test performance), instead of the quality of the models. 
+In this paper, we mainly study two scale metrics, \NORM and \SPECTRALNORM. 
+The \NORM metric is calculated by the squared Frobenius norm of the weight matrix $ \left \| \mathbf{W} \right \| ^2_F $; and the \SPECTRALNORM metric can be calculated by the square of the spectral radius of the weight matrix $\left \| \mathbf{W} \right \|_2^2$.
+
+
+\textbf{Shape metrics.}
+Drawing analytic methods from Random Matrix Theory, HT-SR work analyzes poorly trained and well-trained models and concludes that the performance of these models usually correlates with shapes emerging in their ESDs, such as ``bulk+spike'' shape or ``heavy-tailed'' shape.
+The metrics used to characterize these ESD shapes are called shape metrics, and we mainly studied four of them: \ALPHAHILL, \ALPHAHAT, \STABLERANK, and \ENTROPY.
+\ALPHAHILL is the main metric used in our method, and we define it in Section~\ref{sec:ht-metric}.
+The definitions of other shape metrics (including \ALPHAHAT, \STABLERANK, \ENTROPY) can be found in Appendix~\ref{sec:supp-metrics}.
+

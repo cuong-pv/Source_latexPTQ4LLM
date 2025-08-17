@@ -1,0 +1,18 @@
+%!TeX root = report.tex
+
+\begin{figure*}[t]
+  \centering
+\includegraphics[width=0.95\textwidth]{circos-sb22-Llama-3-8B-4.25.pdf}
+\caption[Optimal SensiBoost Quantization Config Allocation Example]{
+This figure presents a comparison of quantization configuration allocations as
+determined by SensiBoost, KurtBoost, HQQ and MXQ for the Llama-3-8B model,
+under a bit budget of 4.25. The colored rings represent the assigned
+quantization configurations denoted as b2g128 through b8g32, while the text in
+the center indicates the perplexity scores. As demonstrated by this figure the
+SensiBoost with a boost stop value of 2 and top-$m$ 1, as denoted by SB22,
+yields a perplexity score of 6.16 on WikiText2, 9.57 on C4, outperforming the
+HQQ baseline, its ablation variant (SA22) and KurtBoost (KB22). For optimal
+clarity, the figure is best viewed in color and with zoom.
+}
+\label{fig:llama-8b-cfg-allocation-sb22}
+\end{figure*}

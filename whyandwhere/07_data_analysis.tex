@@ -1,0 +1,27 @@
+\section{Quantization Errors vs. Long-Tail Data}
+\label{sec:data_analysis}
+\citet{ogueji-etal-2022-intriguing,marchisio2024-quantization} show that model compression has a disparate effect for long-tail data; thus, we explore the relationship between quantization errors and data long-tailness.
+
+\paragraph{FineWeb.} 
+We use the data likelihood assigned by a strong language model, Llama3-70B, to estimate the long-tail characteristics of the examples.
+We call the FineWeb examples that have small log-likelihoods (large NLLs) on the full-precision Llama3-70B as long-tail examples.
+Fig.~\ref{fig:rare} shows that long-tail examples (x-axis $\ge 4$) have small quantization errors under both AWQ3 (avg. $0.14$) and GPTQ3 (avg. $0.30$) methods.
+On the other hand, examples that suffer from large errors have widespread NLLs before quantization, 
+and many ``head data" (small NLLs; x-axis $\le 1$) have large quantization errors (avg. $0.67$ for AWQ3 and $1.00$ for GPTQ3).
+We observe the same findings on the other LLMs (see Fig.~\ref{fig:app-rare} in appendix).
+%Manual inspections on examples with the largest errors do not find them special.
+\input{latex/Figures/rare}
+\paragraph{PopQA.} 
+We investigate how quantization affects LLMs' factual knowledge on entities with different popularity levels.
+%We use the subject popularity from the PopQA dataset to represent the frequency of the knowledge being queried.
+We partition the PopQA dataset into buckets based on the examples' $\log_{10} (\text{popularity})$ and calculate the accuracies within each bucket.
+%We denote the accuracy of the full-precision model and the quantized model as $Acc(\LLM)$ and $Acc(\QLLM)$, respectively; the accuracy degradation is defined as: $Acc(\LLM) - Acc(\QLLM)$.
+Fig.~\ref{fig:main-popqa} presents the accuracy degradation after quantization under different buckets, where we apply NF3 (blue) and AWQ3 (orange) to quantize Mistral-12B into 3 bits.
+We find that when the examples have the lowest and highest popularities (the leftmost and rightmost buckets, respectively), the 3-bit models show the lowest degradation.
+In contrast, examples in the middle buckets (log popularity between $2.8$ and $4.8$) are most affected by quantization, with accuracies dropped by $> 10\%$.
+Note that only $6\%$ of examples have log popularity greater than $4.8$, meaning that quantization can severely degrade LLMs' knowledge on entities that have intermediate to high popularity.
+We include results from other LLMs in Fig.~\ref{fig:app-popqa-delta}, showing that low popularity examples usually have milder degradation.
+\input{latex/Figures/popqa-bar}
+\paragraph{Summary.}
+We find that long-tail examples are relatively less affected by quantization on both FineWeb and PopQA. 
+Meanwhile, well-represented data are not immune to large errors.

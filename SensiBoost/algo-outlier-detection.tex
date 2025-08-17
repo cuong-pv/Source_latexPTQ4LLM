@@ -1,0 +1,42 @@
+%!TeX root = paper.tex
+
+\begin{algorithm}
+\caption{The outlier detection algorithm}
+\label{alg:outlier-detection}
+\begin{algorithmic}[1]
+\Input
+\Desc{$S$}{Array of sensistivity scores or kurtosis metrics}
+\Desc{$m$}{Number of top outliers to return}
+\Desc{$t$}{Method to construct the difference set}
+\EndInput
+\Output
+\Desc{$I'$}{Array of outlier indices}
+\EndOutput
+\State \textbf{Require} $S = \{s_1,s_2,\cdots,s_n\}$
+\State \textbf{Ensure} $m \geq 1$
+\State \textbf{Ensure} $t == $`subtract' or $t == $`divide'
+\If{$t$ == `subtract'}
+    \State $D \gets \left\{s_2-s_1, s_3-s_2,\cdots,s_n-s_{n-1}\right\}$
+\Else
+    \State $D \gets \left\{\frac{s_2}{s_1}, \frac{s_3}{s_2},\cdots,\frac{s_n}{s_{n-1}}\right\}$
+    \Comment{suppress data points restore to normal range}
+\EndIf
+\State $\mu \gets \frac{1}{n} \cdot \sum_i^{n}d_i$
+\State $\sigma \gets \frac{1}{n-1} \cdot \sqrt{\sum_i^{n}(d_i-\mu)^2}$
+\State $i, n \gets 0, |D|$
+\State $D' \gets \{\}$
+\While{$i \leq n$}
+\State $z_i \gets \frac{|d_i-\mu|}{\sigma}$
+\If{$z_i > 3$}
+\State $D' \gets D' \cup \{(d_i,ord(z_i)\}$
+\EndIf
+\EndWhile
+\State $D'_m \gets sort(D')[:m]$
+\State $I' \gets \{\}$
+\State $i, n \gets 0, |D'_m|$
+\While{$i \leq n$}
+\State $I' \gets I' \cup \{d'_{m_{_i}}[1]+1\}$
+\EndWhile
+\State \Return $I'$
+\end{algorithmic}
+\end{algorithm}

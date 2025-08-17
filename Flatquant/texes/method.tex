@@ -1,0 +1,125 @@
+\section{Method}
+\label{sec:method}
+We now introduce \name\ with an overview in Figure~\ref{fig:framework}.
+The proposed method has dual significance: it employs fast and learnable affine transformations, which also produce flat weights and activations for easy quantization. 
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/method.pdf}
+  \caption{The overall framework of \name. (a): necessary notations of \name; (b): the integration of  \name\ with a conventional LLaMA layer, where merged parameters are grouped in red, online transformation and quantization functions in blue, and merged scaling vectors in green; (c): the exemplary view of \name\ applied for the down-projection layer, where the scaling vector $\textrm{diag}(\ms c)$ over $\tilde{\m X}$ is merged to $\m W_u$ in practice.}
+  \vspace{-1ex}
+  \label{fig:framework}
+\end{figure*}
+
+
+\subsection{Fast and Learnable Affine Transformation}
+\label{sec:efficient_trans}
+% \input{figures/efficient_trans}
+
+We first introduce \name\ for a standard linear layer, and will discuss its integration with the Transformer architecture in Section~\ref{sec:integration}. 
+% The overview of \name\ is presented in Figure~\ref{fig:framework}. 
+A primary objective of \name\ is to find the best affine transformation for each linear layer to quantize. Ideally, given $\m Y=\m X\m W^{\top}$, one can identify the optimal invertible matrix $\m P^*\in \mathbb{R}^{n\times n}$ by 
+\begin{equation}
+\label{eq:affinequant}
+    \m P^{*} = \arg\min_{\m P} \|\m Y - \mathcal{Q}(\m X \m P) \mathcal{Q}(\m P^{-1} \m W^{\top} ) \|_F^2,
+    \vspace{-1ex}
+\end{equation}
+as studied in~\citep{ma2024affinequant}.
+The weights $ \m P^{-1} \m W^{\top}$ can be pre-computed offline akin to~\citep{ashkboos2024quarot}.
+However, unlike Hadamard matrices that can be reused for all layers, it is computationally expensive to maintain individual $\m P$ matrices for different linear layers. In the forward pass, this approach doubles the computational cost and memory access for matrix multiplication. Additionally, it nearly doubles the model storage requirements.
+
+% However, unlike Hadamard matrices that can be saved once for all layers, it is rather expensive to save individual $\m P$ for different linear layers. In the forward pass, it doubles the computation of the matrix multiplication, as well as the memory access. Meanwhile, the model storage also nearly doubles.Therefore, the other key of \name\ is to find a fast alternative for the pre-quantization transformation. 
+
+\vspace{-1ex}
+\paragraph{Kronecker Product.}
+The key of \name\ is to use Kronecker product of two lightweight matrices as an efficient substitution of the large affine transformation matrix $\m P\in \mathbb{R}^{n\times n}$. Specifically, we propose to construct two lightweight matrices, i.e. $\m P = \m P_1\otimes \m P_2$, where $\m P_1\in\mathbb{R}^{n_1 \times n_1}, \m P_2\in \mathbb{R}^{n_2\times n_2}$ are invertible matrices in smaller sizes, and $n=n_1n_2$. Recall the vectorization trick of the Kronecker product, i.e., $\textrm{vec}(\m V)(\m P_1\otimes \m P_2) = \textrm{vec}(\m P_1^\top\m V\m P_2)$ for some $\m V\in\mathbb{R}^{n_1\times n_2}$, the matrix multiplication in Equation~\ref{eq:affinequant} can be re-written as 
+\begin{align}
+\label{eq:kronecker}
+\mathcal{Q}&(\m X \m P) \mathcal{Q}(\m P^{-1} \m W^{\top}) = \\
+& \mathcal{Q}(\m P_1^\top \times_1 \tilde{\m X} \times_2 \m P_2) \nonumber \times \mathcal{Q}(\m P_1^{-1} \times_1 \tilde{\m W} \times_2 (\m P_2^{-1})^{\top})^\top, \nonumber
+\vspace{-1ex}
+\end{align}
+where $\tilde{\m X} \in \mathbb{R}^{ k \times n_1\times n_2}$ and $\tilde{\m W} \in \mathbb{R}^{ m \times n_1\times n_2 }$ are reshaped from $\m X$ and $\m W$ accordingly, and $\times_i$ denotes the reduction over the $i$-th axis. Note that both weights and activations are converted back to matrix before multiplication.
+This design can save the memory up to $n/2$ times, given that $\frac{n^2}{n_1^2+n_2^2}\leq \frac{n^2}{2n_1n_2} = \frac{n}{2}$, with the equality holds when $n_1=n_2=\sqrt{n}$. 
+Moreover, the computation saving is $\sqrt{n}/2$ times with the same optimal condition.
+In practice, we select $n_1^*, n_2^* = \arg\min (n_1 + n_2)$, s.t. $ n_1 n_2=n$ and $n_1\leq n_2$. For instance, the optimal configuration is \( (n_1^*, n_2^*) = (64, 128) \) for \(n = 8192\). We find such a strategy gives the best speedup without compromising performance, as shown in Figure~\ref{fig:speedup-decomposed_size}.
+The affine transformations are therein pretty light-weight, e.g.,  they only take 2.61\% of the overall computational FLOPs and 3.41MB extra memory for LLaMA-2-7B. More details of inference overhead are in Appendix~\ref{apdx:overhead_analysis}.
+
+
+\vspace{-1ex}
+\paragraph{Per-channel Scaling.}
+To enhance the ability to balance outliers between the weights and activations, \name\ explicitly introduces a learnable scaling vector $\textrm{diag}(\ms c)\in \mathbb{R}^{n}$ prior to the pre-quantization transformation, as illustrated in Figure~\ref{fig:framework} (c).
+% This is different  from~\cite{ma2024affinequant} that maintains a strictly diagonal and undecomposed $\m P$, potentially limiting its efficiency for inference.
+Following~\citep{xiao2023smoothquant}, the scaling vector can be merged pair-wisely to the preceding layer normalization or linear layers, thereby incurring no additional inference overhead. 
+% We leave the ultimate training objective of \name\ in Section~\ref{sec:objective}, where scaling vector $\textrm{diag}(\ms c)$ are jointly optimized with $\m P_1$ and $\m P_2$ over the calibration data. 
+
+
+\vspace{-1ex}
+\paragraph{Learnable Clipping Thresholds.}
+To further reduce the potential outlier after the above transformation, we combine learnable clipping thresholds $\alpha_w, \alpha_a \in (0, 1)$ after sigmoid functions on both weight and activation for each linear layer, together with the KV cache. While previous studies~\citep{jacob2018quantization, frantar2022optq, ashkboos2024quarot} demonstrate that grid search is valid to find reasonable clipping thresholds, we observe that learning the clipping thresholds yields better results. These parameters are layer-specific and can be jointly optimized with the linear transformation matrices $\m P$ and scaling vector $\textrm{diag}(\ms c)$. 
+% A sigmoid function is applied to constrain \(\alpha_w\) and \(\alpha_a\) within $(0, 1)$.
+
+\vspace{-1ex}
+\paragraph{The Training Objective.}
+% We are now ready for the training objective of \name. 
+We follow post-training quantization and sequentially minimize the mean squared error~(MSE) by quantization over a small amount of calibration data (e.g., 128 randomly sampled sentences) for each Transformer block. The training objective for the $l$-th Transformer block is
+\begin{equation}
+\label{eq:loss}
+\begin{aligned}
+    % \min_{\m P}& \ \textrm{Kurt}(\m X\m P) + \textrm{Range}(\m X \m P), \\ 
+    \min_{\m \Theta}& \big\|\mathcal{F}_l\big(\m X\big) - \hat{\mathcal{F}}_l\big(\m X; \Theta\big) \big\|_F^2,
+\end{aligned}
+\vspace{-1ex}
+\end{equation}
+where $\mathcal{F}_l(\cdot)$ and $\hat{\mathcal{F}}_l(\cdot)$ denote the original and the quantized  Transformer block, $\Theta=\{\m P, \ms c, \alpha_a, \alpha_w\}$ is abbreviated for all learnable parameters within the block. The transformation matrices within a Transformer block will be explained in Section~\ref{sec:integration}. 
+ % and $\m X$ is the activation from the calibration data (e.g., 128 randomly selected sentences). 
+To compute the matrix inversion in Equation~\ref{eq:kronecker} efficiently and accurately, we adopt the singular value decomposition together with automatic mixed precision. See Appendix~\ref{apdx:inverse} for details.
+We also tried with training multiple Transformer blocks together but found similar performance at higher training costs.
+% Nonetheless, it would yield inferior results to tackle each linear layer separately in Equation~\ref{eq:affinequant}.
+Finally, the training progress with Equation~\ref{eq:loss} leads to flat weights and activations, as will be shown in Section~\ref{exp:discussion}.
+
+% The training finally leads to flat weights and activations in Figure~\ref{fig:channel_magnitude} as well as the reduced error propagation in Figure~\ref{fig:mse_surface}.
+\vspace{-1.5ex}
+
+% Finally, we remark that the sequential training with Equation~\ref{eq:loss} can effectively produce flat weights and activations as shown in Figure~\ref{fig:channel_magnitude}.
+% We leave how \name\ learns flatness and reduce the error propagation along the Transformer blocks in Figure~\ref{fig:mse_surface}. 
+
+
+\subsection{Integration with the Transformer Architecture}
+\label{sec:integration}
+\vspace{-1ex}
+
+% As depicted in Figure~\ref{fig:framework}, 
+
+We now illustrate the integration of \name\ with a Transformer block based on an LLaMA-like architecture. Following the conventional practices, we employ low-bit matrix multiplications for all linear layers, while keeping layer normalization layers, pre-quantization transformations, RoPE embeddings, and attention scores in FP16.
+
+\vspace{-1ex}
+\paragraph{Self-Attention.}
+The self-attention module is equipped with four transformations $\{\m P_a$, $\m P_o$, $\m P_h$, $\m P_v\}$. 
+Specifically, $\m P_{a}$ is applied to flatten the input activation for the query, key, and value projections, while \(\m P_{o}\) smooths the input activation for the output projection. 
+\(\m P_{h}\) and \(\m P_{v}\) are used to transform the key and value cache head by head, respectively. 
+Note that we only decompose $\m P_{a}$ and $\m P_{o}$, but leave 
+\(\m P_{h}\) and \(\m P_{v}\) in their original shape. 
+This is because per-head quantization already facilitates cheap transformations, given that the head size is significantly smaller than the full hidden size.
+% This is because the per-head quantization already allows cheap transformations with the head size much smaller than the full hidden size.
+Moreover, we further fuse \(\m P_{o}\) with \(\m P_{v}\) to reduce overhead, as inspired by QuaRot~\citep{ashkboos2024quarot}. Our empirical results show this fusion does not result in additional loss of accuracy.
+
+\vspace{-1ex}
+\paragraph{Feed-forward Network.}
+The feed-forward network~(FFN) employs two transformation matrices, i.e., $\m P_{ug}$ and $\m P_d$. \(\m P_{ug}\) is applied to flatten the input of the feed-forward network after layer normalization, while \(\m P_{d}\) flattens the input for the down projection layer. Both transformations are decomposed to minimize the inference overhead. Additionally, the per-channel scaling of \(\m P_{d}\) is merged into the weight of up projection layer, ensuring no additional computational overhead.
+
+
+\vspace{-1ex}
+\paragraph{Layer Normalization.}
+Recall that QuaRot~\citep{ashkboos2024quarot} and SpinQuant~\citep{liu2024spinquant} modify the  LayerNorm to RMSNorm and merge orthogonal transformations into preceding layers for efficiency. Nonetheless, the residual connection of the ``pre-norm'' architecture would constrain all Transformer blocks to share the same transformation after RMSNorm. Instead, \name\ preserves the LayerNorm, and allows the use of fast and learnable affine transformations in Section~\ref{sec:efficient_trans} after LayerNorm for different layers, thereby enhancing the expressiveness.
+
+
+\subsection{Efficient Kernel Design}
+\label{sec:kernel}
+
+We design an efficient kernel for \name\ that integrates both affine transformations and quantization into a single operation. This design is motivated by two key factors. First,  $\mathbf{P}_1^{\top} \times_1  \tilde{\m X} \times_2 \mathbf{P}_2$ exhibits low computational intensity with Kronecker product of two lightweight matrices, making both prefilling and decoding predominantly memory-bound. Second, the quantization is also known to be memory-bound.
+
+To address these issues, we fuse $\mathcal{Q}(\mathbf{P}_1^{\top} \times_1 \tilde{\m X} \times_2 \mathbf{P}_2)$ into a single kernel using OpenAI Triton~\citep{tillet2019triton}. Specifically, we load the entire $\m P_1 \in\mathbb{R}^{n_{1}\times n_{1}}$ and $\m P_2 \in\mathbb{R}^{n_{2}\times n_{2}}$ into SRAM. Each thread block slices a tiling block $\bar{\m X}\in \mathbb{R}^{n_1\times n_2}$ from $\tilde{\m X}$, performs the matrix multiplication $\mathbf{P}_1 \bar{\m X}\mathbf{P}_2$, and quantizes the results on the fly. Throughout this process, all intermediate results are stored in SRAM before finally being written back to the global memory. This design thereby eliminates redundant memory accesses of intermediate results and reduces the kernel launch overhead. 
+Finally, given the output above, we follow QuaRot~\citep{ashkboos2024quarot} to adopt the CUTLASS kernel for INT4 matrix multiplication, and FlashInfer~\citep{flashinfer2023kernel} for KV cache quantization. 
+Further details of the kernel design are provided in the Appendix~\ref{apdx:kerne_design}.
+

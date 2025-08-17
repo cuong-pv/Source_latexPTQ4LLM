@@ -1,0 +1,6 @@
+\begin{figure}[t!]
+    \centering
+    \includegraphics[width=0.6\linewidth]{figures/02_FP_vs_had_vs_cayley_fig.pdf}
+    \caption{\small The performance distributions of W4A4 quantized LLaMA-2 7B under different random rotations, using network-level parameterization (Sec.~\ref{sec:network_level_rotation}). We compare the distributions using random floating-point rotations, random Hadamard matrices, and optimized rotation matrices with \textit{Cayley} optimization (Sec.~\ref{sec:cayley-optimized_rotation}). Despite that Hadamard matrices mostly perform better than random rotations, both random groups demonstrate large variance. In contrast, by optimizing the rotation matrix with \textit{Cayley} optimization (\textit{i.e.}, \ours{}), the performance is improved significantly and the variance becomes much smaller.}
+    \label{fig:variance_rotation}
+\end{figure}

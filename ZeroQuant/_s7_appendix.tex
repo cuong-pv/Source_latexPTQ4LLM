@@ -1,0 +1,475 @@
+\appendix
+
+%%%%%%%%%%%%%%%%%%%
+% Re-count the Figure/Algorithm/Tables after this point. 
+%%%%%%%%%%%%%%%%%%%
+\counterwithin{figure}{section}
+\counterwithin{table}{section}
+
+\section{Background}
+\label{sec:background}
+\subsection{Transformer Architecture}
+
+
+The transformer architecture usually has three components: an embedding layer, a stack of encoder/decoder layers, and a final classifier. 
+In this paper, we focus on quantizing the encoder/decoder layers, i.e., the transformer block, because it is often the most memory and compute intensive components in the entire architecture. With a transformer block, there are two sub-layers, the multi-head self-attention (\mhsa) and the feed-forward connection (\ffc). 
+We give a short review later and please refer to~\cite{vaswani2017attention} for more details. At high level, transformer models can be broadly categorized to three branches: encoder-only models (\bert)~\cite{tenney2019bert}, decoder-only models (\gpt-style)~\cite{radford2019gpt}, and encoder-decoder models (T5)~\cite{colin2019t5}. 
+In this paper, we focus on encoder-only and decoder-only models but our approach can be applied to encoder-decoder models as well.
+
+% -----------------------------------------------------------------0
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.99\linewidth]{figures/transformer_block.pdf}
+\caption{
+The illustration of a Transformer-block. 
+}
+\label{fig:transformer_block_illustration}
+\end{figure}
+% -----------------------------------------------------------------
+
+\paragraph{Transformer Block}
+Assume the input of an encoder layer is $\mX$, 
+the query, key, value, attention output, \ffc dense, and \ffc output matrices are $\mW_q$, $\mW_k$, $\mW_v$, $\mW_o$, $\mW_{h-4h}$, and $\mW_{4h-h}$, respectively. 
+Then the forward propagation of a transformer-block is illustrated in~\fref{fig:transformer_block_illustration}, where LN is the layer normalization, Softmax is the softmax operator, and GeLU is the activation function.
+
+\subsection{Quantization Background}
+\label{sec:quantization_background}
+Quantization maps high-precision numbers, e.g., FP16/FP32, to its low-precision counterpart, e.g., INT4/INT8, to reduce the model footprint and improve the compute performance. 
+In this work, we use uniform symmetric scalar quantizers. 
+That is to say, if we have a vector/matrix, $\rvx$, the quantization is applied as
+\begin{equation}
+    \rvx_{quantize} = round\left(clamp(\frac{\rvx}{S}, -2^{bit-1}, 2^{bit-1}-1)\right),
+\end{equation}
+where $bit$ is the number of bit we use to represent the quantized value, and $S$ is the scaling factor. 
+For weight matrix quantization, $S$ is generally computed as
+$S = max\left( abs(\rvx) \right)$,
+since the weight matrix is static during inference. 
+On the other hand, activations' range is dynamic during inference so that an accurate $S$ requires dynamic calculation during inference. 
+However, to achieve best latency reduction, coarse-grained static quantization is usually applied in practice, where $S$ is calibrated using training data (e.g., momentum based averaging) and fixed during inference~\cite{gholami2021survey}. 
+Although static quantization achieves better latency reduction, it also limits the quantization representation for activations, which is discussed in~\sref{sec:ptq_challenge}.
+
+
+
+
+
+\section{Experimental Details}
+\label{sec:all_experimental_details}
+\subsection{Details of \ptq on BERT and GPT}
+\label{sec:ptq_calibrate}
+For BERT, we use a batch size of 32 and sequence length 128 to calibrate the range of activations. 
+In order to capture the dynamic range, we use 0.95 momentum with 100 iterations, i.e., 
+\begin{align*}
+        x_{max} = 0.95x_{max} + 0.05max(x_{current-iteration}), \\
+        x_{min} = 0.95x_{min} + 0.05min(x_{current-iteration}).
+\end{align*}
+For \gpt-style models, we use the same momentum method but change the batch size to 8 with sequence length 2048.
+
+\subsection{Details of Main Result}
+\label{sec:main_result_training_details}
+\paragraph{BERT}
+BERT models are trained using the code-base from Huggingface~\cite{wolf2019huggingface}. 
+We show our \OURS method on \bertbase and \bertlarge.
+We use the same lower-case tokenizer in \bertlarge instead of the cased tokenizer in the original paper~\cite{devlin2018bert}.
+When fine-tuning on GLUE~\cite{wang2018glue} tasks ((i.e.,
+MRPC~\cite{dolan2005automatically},
+STS-B~\cite{cer2017semeval},
+SST-2~\cite{socher2013recursive}, QNLI~\cite{rajpurkar2016squad}, QQP~\cite{iyer2017first}, MNLI~\cite{williams2018broad}, CoLA~\cite{warstadt2018neural}, RTE~\cite{dagan2013recognizing}).\footnote{We exclude WNLI~\cite{levesque2012winograd} since its results are not stable~\cite{dodge2020fine}.}), we follow the instruction from Huggingface Transformer Library~\cite{wolf2019huggingface}. 
+
+For \OURS and \OURSlwd, we use 48 groups for group-wise weight quantization on \bertbase and 64 groups for group-wise weight quantization on \bertlarge, for all the weight matrices. 
+
+For \lwd, we use 100 iterations with batch size 32 and sequence length 128 for \bertbase, and we use 400 iterations for \bertlarge. 
+We fix the learning rate as 5e-6 for both models on all tasks. 
+However, tuning them may favor \OURS. 
+
+All the models are trained using a single 40G-A100 GPU (Azure ND A100 instances).
+
+\paragraph{\gpt-style Models}
+All \gpt-style models used in the paper are trained using DeepSpeed~\cite{rasley2020deepspeed} and Megatron-DeepSpeed Library~\footnote{\url{https://github.com/microsoft/Megatron-DeepSpeed}}. 
+The pretraining data are from PILE dataset~\cite{gao2020pile}, and the training pipeline and hyperparameters are based on the Megatron-DeepSpeed repository. 
+We use 128 A100 GPUs (Azure ND A100 instances) to do the pretraining.
+It takes about 32 hours to finish the training of \gpttf and 120 hours of \gptot.
+%
+We evaluate our results on 20 zero-shot evaluation tasks, including 19 accuracy evaluation tasks (i.e., HellaSwag~\cite{zellers2019hellaswag}, LAMBADA~\cite{paperno2016lambada}, TriviaQA~\cite{joshi2017triviaqa}, WebQS~\cite{berant-etal-2013-semantic}, Winogrande~\cite{sakaguchi2020winogrande}, PIQA~\cite{tata2003piqa}, ARC (Challenge/Easy)~\cite{boratko2018systematic}, ANLI (R1/R2/R3)~\cite{williams2020anlizing}, OpenBookQA~\cite{mihaylov2018can}, RACE-h~\cite{lai2017race}, BoolQ~\cite{clark2019boolq}, Copa~\cite{afshar2018copa}, RTE~\cite{dagan2013recognizing}, WSC~\cite{levesque2012winograd}, MultiRC~\cite{yadav2019quick}, ReCoRD~\cite{zhang2018record}) and 1 language modeling generation task (i.e., \wikitext~\cite{merity2016pointer}). 
+
+For \OURS and \OURSlwd, we use 64/128 groups for group-wise weight quantization on \gpttf/\gptot for all the weight matrices. 
+
+For \lwd, we use 1600 iterations with batch size 8 and sequence length 2048 for both \gpttf and \gptot. 
+We fix the learning rate as 5e-6 for both models. 
+However, tuning them may favor \OURS. 
+
+All the quantized models are trained using a single 40G-A100 GPU (Azure ND A100 instances).
+
+\subsection{Accuracy reported for BERT on GLUE}
+\label{sec:accuracy_reported_for_bert_on_glue}
+We report the performance metric for BERT on GLUE based on~\tref{tab:bert_reported_numbers}.
+For the average score, if the task only has one metric, we use it for the final result; if the task has two metrics, we compute the average of the two metrics first and use it for the final average score. 
+For instance, the score of MRPC used to compute the final average is the mean of its accuracy and F1 score. 
+
+\begin{table}[t]
+\caption{
+Metric used for \bertbase on the development set of GLUE benchmark (except WNLI). 
+}\centering
+\label{tab:bert_reported_numbers}
+\begin{adjustbox}{width=0.99\linewidth}
+\centering
+\begin{tabular}{cccccccccccccc }
+\toprule
+& CoLA  & MNLI-m & MNLI-mm & MRPC & QNLI & QQP & RTE & SST-2 & STS-B    \\
+\midrule
+& Matthews Correction & Accuracy & Accuracy / F1 & Accuracy & Accuracy & Accuracy / F1 & Accuracy & Accuracy & Pearson / Spearmanr\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\section{\ptq challenge of \bertbase}
+\label{sec:ptq_challenge_of_bert}
+From~\tref{tab:bert_investigation}, we observe similar results as~\cite{bondarenko2021understanding}, where the accuracy degradation of INT8 quantization is mainly from activation quantization. 
+Specifically, there is a negligible accuracy drop from INT8 weight quantization (i.e., the row of W8A16). 
+However, with sole INT8 activation (i.e., the row of W16A8), the accuracy decreases from 84.06 to 79.61. 
+Besides, we also push the weight quantization to a mixed-precision setting with INT4 for weights in \ffc and INT8 for weights in \mhsa (i.e., the row of W4/8A16). 
+This ultra-low precision quantization leads the model to be purely random without meaning prediction.
+
+\begin{table}[t]
+\caption{
+Post training quantization results of \bertbase on development sets of the GLUE benchmark (except WNLI). 
+Here WxAy means x-bit for weight quantization and y-bit for activation quantization.
+Particularly, for W4/8, we quantize the \mhsa's weight to INT8 and \ffc's weight to INT4. 
+Please see~\appref{sec:accuracy_reported_for_bert_on_glue} for the reported metrics.
+}\centering
+\label{tab:bert_investigation}
+\begin{adjustbox}{width=0.9\linewidth}
+\centering
+\begin{tabular}{lcccccccccccccc }
+\toprule
+ Precision     & CoLA  & MNLI-m & MNLI-mm & MRPC & QNLI & QQP & RTE & SST-2 & STS-B  & Ave. \\
+\midrule
+W16A16     & 59.72 & 84.94 & 85.06 & 86.27/90.57 & 92.15 & 91.51/88.56 & 72.20 & 93.23 & 90.06/89.59 & 83.95 \\
+W8A16      & 60.77 & 84.65 & 84.92 & 85.29/89.86 & 91.84 & 91.52/88.56 & 71.84 & 93.46 & 89.89/89.50 & 83.87 \\
+W16A8      & 56.85 & 80.55 & 81.48 & 84.07/89.33 & 91.34 & 91.30/88.07 & 68.59 & 93.46 & 88.74/88.74 & 81.93 \\
+W8A8       & 58.74 & 79.99 & 81.06 & 84.31/89.51 & 91.18 & 91.24/88.03 & 70.76 & 92.66 & 88.33/88.73 & 82.16 \\
+W4/8A16    & 0.00 & 16.74 & 16.95 & 31.62/0.00 & 50.74 & 63.18/0.00 & 47.29 & 70.64 & 16.48/15.91 & 33.11 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+% -----------------------------------------------------------------0
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.49\linewidth]{figures/bert_activation_range_analysis.pdf}
+\includegraphics[width=0.49\linewidth]{figures/bert_weight_range_analysis.pdf}
+\caption{
+The activation range of different layers (left) and the row-wise weight range of the attention output matrix ($\mW_{o}$) of different layers (right). 
+The results are based on the \bertbase trained on MNLI dataset. 
+Please see~\fref{fig:activation_weight_range_gpt} for the results of \gpttf.
+}
+\label{fig:activation_weight_range}
+\end{figure}
+% -----------------------------------------------------------------
+
+
+
+\section{Details about System Optimization}
+\label{sec:details_about_system_optimization}
+By having the weight and activation quantization, we can use the GeMM schedule that exploits the INT8 Tensor-core units which
+provide 2x/4x more compute efficiency compared to the FP16/FP32 Tensor cores. 
+For this purpose, we adapt the CUTLASS library to produce multiple schedules based on the input sizes we are considering in our application, such as the batch size, sequence length, and the Transformer hidden dimension. 
+To achieve the best latency, we also develop our own efficient parallel implementation of the quantization operator on GPU.
+During the inference run-time, based on the total batch size ($batch \times seq_len$), we choose the schedule that results in the lowest possible padding when performing the Tensor-core matrix-multiplication operations. 
+
+To find the best schedule for the GeMM operation, we use the CUTLASS profiler tool that explores the tiling dimensions on
+the thread-blocks, WARPs, and WMMA (Tensor cores), as the three compute hierarchies available within the Ampere GPU architecture.
+Then, we find the best schedule by sorting the tile-based schedule based on either peak throughput achieved on the large-batch case, or
+the maximum memory bandwidth taken from the main memory when the batch size is small.
+
+However, there are still several challenges we need to address which are discussed below.
+
+\paragraph{Operation Fusion for Token-wise Activation Quantization.} 
+One of the main challenges of our quantization scheme is how to efficiently quantize hidden states before the GeMM operation. 
+In order to remove the overhead, we fuse the activation quantization with its associated element-wise and/or reduction-based operations such as bias-addition, GELY, and LayerNorm.
+This is due to the fact that
+each SM takes care of one row (token) of the activation and therefore, we can reuse the computation from the thread registers
+and compute the quantization scale, avoiding the data movement between GPU kernels and main memory. 
+Moreover, by converting data from FP16 to INT8, we can utilize the memory bandwidth twice, further improving the inference latency and throughput.
+
+\paragraph{Dequantization Associated with GeMM Schedule}
+To utilize the output of integer output from GeMM operator in the following operators, one important step is to dequantize the output by using the scaling factor of the weight and activations. 
+This dequantization step generally introduces extra overhead for quantized network inference due to the data movement. 
+As such, we add a custom epilogue, which converts the final accumulated result (from INT32 format) of each row and column of the output to the 
+real value (in FP16 format), using corresponding floating-point quantization scales computed from weight and activation group-wise quantization.
+By fusing the dequantization with GeMM schedule, we ensure that there is no overhead exposed by using the INT8 operations while producing the
+FP16 results that are used in the following operation.
+
+Furthermore, to effectively combine dequantization with the GeMM operation, 
+we read the two groups of quantization scales for the activation and weight matrices in advance prior to completion of the multiplication of the output matrix. 
+Doing so, we overlap the reading of the extra quantization parameters with the 
+GeMM computation and the GeMM-plus-dequantization can seamlessly work together without stalling the inference pipeline.
+
+\paragraph{Cuda Graph Enhanced Small Model Inference.}
+As the execution time for specific kernels reduce by optimizing the throughput using the INT8 inference pipeline, the overhead of launching
+the GPU kernels and the CPU-to-GPU communication become a major bottleneck mostly on small-scale models. 
+To address this issue, we add the CUDA-Graph support to our inference pipeline that reduces the CPU overhead, by storing the trace of the kernels launched during the inference 
+forward computation, and creating the computation-graph to be reused in the next call to the inference pipeline. 
+Thus, after storing the graph for 
+the first time, we can replay the graph for the following requests, which substantially improves the performance especially on small models, such 
+as \bertbase.
+For a fair comparison, we also enable Cuda Graph for FP16 baseline.
+
+
+\section{Tuned Results on BERT}
+\label{sec:tuning_results_on_bert}
+As mentioned in the main text and~\appref{sec:main_result_training_details}, we use the same set of hyperparameters for BERT. 
+However, tuning them can significantly boost the performance for \OURS. 
+Here, we tune two hyperparameters, i.e., the learning rate and the number of iterations in order to show the best possible performance of \OURS on both \bertbase and \bertlarge.
+Particularly, we choose learning rate from the set \{1e-6, 2e-6, 5e-6, 1e-5\}, and choose number of iterations from the set \{0, 50, 100, 200, 400, 800, 1600\}. 
+Thanks to the lightweight of \lwd, the total tuning time for \bertbase (including all data loading time, evaluation time, tokenization time, all three quantization schemes, etc) is around 4.5 hours on 8 40G-A100 GPUs (i.e., 36 GPU hours), and the tuning time for \bertlarge is around 16 hours on 8 40G-A100 GPUs (i.e., 128 GPU hours). 
+
+We summarize the best results in the~\tref{tab:bert_base_tuned_result} and~\ref{tab:bert_large_tuned_result}. 
+
+\begin{table}[t]
+\caption{
+Result of \bertbase on the development set of GLUE benchmark (except WNLI). 
+Here WxAy means x-bit for weight quantization and y-bit for activation quantization.
+Particularly, for W4/8, we quantize the \mhsa's weight to INT8 and \ffc's weight to INT4. 
+Please see~\appref{sec:accuracy_reported_for_bert_on_glue} for the reported metrics.
+}\centering
+\label{tab:bert_base_tuned_result}
+\begin{adjustbox}{width=0.99\linewidth}
+\centering
+\begin{tabular}{lcccccccccccccc }
+\toprule
+Precision (Method)   & CoLA  & MNLI-m & MNLI-mm & MRPC & QNLI & QQP & RTE & SST-2 & STS-B    & Ave.\\
+\midrule
+W32A32 (Baseline)   & 59.72 & 84.94 & 85.06 & 86.27/90.57 & 92.15 & 91.51/88.56 & 72.20 & 93.23 & 90.06/89.59 & 83.95\\
+\midrule
+W8A8 (\OURSlwd No Tuning)       & 59.59 & 84.83 & 85.13 & 86.03/90.39 & 91.98 & 91.45/88.46 & 71.12 & 93.12 & 90.09/89.62 & 83.75 \\
+W8A8 (\OURSlwd Tuned) & 60.90 & 84.95 & 85.10 & 86.27/90.60 & 92.07 & 91.47/88.47 & 71.84 & 93.46 & 90.09/89.62 & 84.07 \\
+\midrule
+W4/8A32 (\OURSlwd No Tuning)     & 58.50 & 83.16 & 83.69 & 84.80/89.31 & 90.83 & 88.94/84.12 & 70.04 & 92.78 & 88.49/88.67 & 82.35 \\
+W4/8A32 (\OURSlwd Tuned) & 60.04 & 83.64 & 84.31 & 85.78/89.53 & 91.01 & 90.66/87.26 & 71.84 & 93.12 & 88.68/88.79 & 83.26 \\
+\midrule
+W4/8A8 (\OURSlwd  No Tuning)      & 58.80 & 83.09 & 83.65 & 85.78/89.90 & 90.76 & 89.32/84.85 & 71.84 & 93.00 & 88.16/88.55 & 82.71 \\
+W4/8A8 (\OURSlwd  Tuned)          & 60.30 & 83.47 & 84.03 & 85.78/89.90 & 90.87 & 90.77/87.38 & 71.84 & 93.00 & 88.38/88.70 & 83.22\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[t]
+\caption{
+Result of \bertlarge on the development set of GLUE benchmark (except WNLI). 
+Here WxAy means x-bit for weight quantization and y-bit for activation quantization.
+Particularly, for W4/8, we quantize the \mhsa's weight to INT8 and \ffc's weight to INT4. 
+Please see~\appref{sec:accuracy_reported_for_bert_on_glue} for the reported metrics.
+}
+\centering
+\label{tab:bert_large_tuned_result}
+\begin{adjustbox}{width=0.99\linewidth}
+\centering
+\begin{tabular}{lcccccccccccccc }
+\toprule
+Precision (Method)   & CoLA  & MNLI-m & MNLI-mm & MRPC & QNLI & QQP & RTE & SST-2 & STS-B    & Ave. \\
+\midrule
+W32A32 (Baseline)   & 63.35 & 86.65 & 85.91 & 87.99/91.62 & 92.24 & 91.08/88.08 & 74.01 & 93.46 & 90.34/90.11 & 85.03  \\
+\midrule
+W8A8 (\OURSlwd No Tuning)       & 63.38 & 86.52 & 85.64 & 87.75/91.50 & 92.31 & 91.09/88.05 & 72.56 & 93.35 & 90.45/90.19 & 84.81 \\
+W8A8 (\OURSlwd Tuned)           & 64.36 & 86.64 & 85.74 & 88.48/91.97 & 92.49 & 91.15/88.13 & 74.73 & 93.58 & 90.45/90.19 & 85.30 \\
+\midrule
+W4/8A32 (\OURSlwd No Tuning)     & 63.72 & 84.90 & 84.81 & 87.99/91.39 & 91.45 & 90.34/86.92 & 51.62 & 92.43 & 89.46/89.29 & 81.85 \\
+W4/8A32 (\OURSlwd Tuned)         & 64.06 & 85.02 & 84.98 & 88.73/91.99 & 91.82 & 90.45/87.12 & 52.35 & 92.78 & 89.72/89.44 & 82.19 \\
+\midrule
+W4/8A8 (\OURSlwd No Tuning)      & 63.51 & 84.70 & 84.71 & 88.73/91.99 & 91.73 & 90.25/86.74 & 49.82 & 92.09 & 89.34/89.08 & 81.62 \\
+W4/8A8 (\OURSlwd Tuned)          & 63.60 & 84.77 & 84.90 & 88.97/92.15 & 91.87 & 90.37/86.99 & 50.54 & 92.55 & 89.57/89.38 & 81.88 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+
+\section{\qat on \bertlarge}
+\label{sec:qat_for_bearlarge}
+We use four different learning rates for \qat on \bertlarge, \{5e-6, 1e-5, 2e-5, 5e-5\}. 
+The final results we reported in the paper are chosen from the best single run among those four different learning rates. 
+However, even with such tuning, we are not able to get good performance for \bertlarge on RTE.
+
+Also, note that the time cost we used in the main text is based on a single run. 
+if we consider the tuning cost, the total time will be $4\times 7181$s
+
+
+
+
+\section{Limitations and Future Work}
+\label{sec:limitations_and_future_work}
+We believe it is critical for every work to clearly state its limitations, especially in this area. 
+One limitation is that in this work we only focused on natural language models, but it would
+be interesting to see how \OURS would perform for computer vision models. 
+We leave this as a future work. 
+
+Another limitation is that we can only verify the scalability of \OURS up to 20B scale models. 
+If there are new releases of larger open-sourced models, it would be great to test \OURS on those larger models as well. 
+
+Third, in this paper, we found out that the activation input of self-attention is more sensitive for quantization for the extra-large model (\gptneox). 
+However, we are unable to verify this on other extra-large models due to the lack of open-sourced models.
+
+\section{Full Zero-shot Evaluation of \gpt-style Models}
+
+We includes all zero-shot evaluation results in this section for all \gpt-style models, inlcuding \gptneox. 
+
+\begin{table}[t]
+\caption{
+The full results of \gpttf.
+}\centering
+\label{tab:gpt3_350_full_table}
+\begin{adjustbox}{width=0.99\linewidth}
+\centering
+\begin{tabular}{lcccccccccccccccccccccccccccccccccccc}
+\toprule
+\multirow{2}{*}{Tasks}   & Baseline  & \multicolumn{4}{c}{PTQ} &  & \multicolumn{3}{c}{\OURS}  &  & \multicolumn{2}{c}{\OURSlwd}    \\
+\cline{3-6}\cline{8-10} \cline{12-13}
+                  & W32A32  & W8A32  & W32A8  & W8A8 & W4/8A32     & &W8A8 & W4/8A32 & W4/8A8   & & W4/8A32 & W4/8A8\\
+HellaSwag         & 38.6    & 38.1	  & 37.6	& 36.8	& 26.5    & & 38.4	& 30.4	& 30.5  & & 35.3	& 35.3\\
+LAMBADA           & 49.3    & 49.3	  & 44.7	& 42.9	& 0       & & 51.0	& 10.1	& 10.5  & & 39.8	& 37.4\\
+TriviaQA          & 3.00    & 2.67	  & 2.70 	& 2.32	& 0       & & 2.86	& 0.159	& 0.194 & & 1.043	& 0.23\\
+WebQs             & 1.43    & 0.935	  & 1.23	& 0.689	& 0       & & 1.378	& 0.246	& 0.394 & & 0.591	& 0.049\\
+Winogrande        & 53.2    & 52.1	  & 52.1	& 52.1	& 47.8    & & 51.4	& 52.6	& 50.7  & & 51.6	& 51.8\\
+PIQA              & 66.3    & 66.1	  & 64.8	& 64.1	& 51.4    & & 66.5	& 58.5	& 57.7  & & 63.8	& 61.8\\
+ARC (Challenge)   & 24.2    & 24.0    & 24.0    & 24.1	& 27.0    & & 24.5	& 22.0	& 21.8  & & 21.8	& 23.6\\
+ARC (Easy)        & 45.5    & 44.7	  & 44.2	& 43.9	& 25.1    & & 44.5	& 37.6	& 37.5  & & 40.5	& 40.5\\
+ANLI R1           & 31.1    & 30.0    & 31.3	& 33.2	& 33.4    & & 31.1	& 32.8	& 32.7  & & 32.4	& 33.8\\
+ANLI R2           & 34.3    & 36.0    & 36.5	& 35.9	& 33.4    & & 34.3	& 34.7	& 34.2  & & 34.1	& 33.5\\
+ANLI R3           & 34.1    & 34.0    & 33.0    & 37.2	& 33.5    & & 33.4	& 34.9	& 34.5  & & 33.1	& 33.4\\
+OpenBookQA        & 29.4    & 29.6	  & 28.2	& 28.0  & 30.2    & & 29.2	& 27.2	& 28.0  & & 29.4	& 28.2\\
+RACE-h            & 32.4    & 31.3	  & 30.3	& 30.7	& 22.4    & & 32.2	& 25.7	& 26.4  & & 29.5	& 29.7\\
+BoolQ             & 60.3    & 60.2	  & 57.0    & 56.9	& 37.8    & & 60.2	& 60.1	& 59.4  & & 61.9	& 61.9\\
+Copa              & 69.0    & 67.0    & 71.0    & 73.0  & 48.0    & & 69.0	& 63.0	& 64.0  & & 68.0	& 66.0\\
+RTE               & 53.8    & 54.2	  & 52.7	& 53.1	& 52.7    & & 53.4	& 52.0	& 52.7  & & 53.1	& 53.1\\
+WSC               & 36.5    & 36.5	  & 36.5	& 35.6	& 63.5    & & 36.5	& 36.5	& 36.5  & & 36.5	& 36.5\\
+MultiRC           & 0.839   & 0.839	  & 0.839	& 0.944	& 0.315   & & 0.839	& 1.889	& 1.889 & & 0.839	& 0.839\\
+ReCoRD            & 75.1    & 74.8	  & 69.2	& 67.5	& 16.1    & & 74.9	& 56.5	& 55.3  & & 70.1	& 68.5\\
+\wikitext      & 21.52   & 22.09	  & 24.56	& 26.20	& 1.76e5  & & 21.68	& 88.64	& 92.10 & & 30.56	& 31.13\\
+Average Acc       & 38.86   & 38.54	  & 37.78	& 37.84	& 28.9    & & 38.71	& 33.52	& 33.42 & & 37.02	& 36.64\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[t]
+\caption{
+The full results of \gptot.
+}\centering
+\label{tab:gpt3_13_full_table}
+\begin{adjustbox}{width=0.89\linewidth}
+\centering
+\begin{tabular}{lcccccccccccccccccccccccccccccccccccc}
+\toprule
+\multirow{2}{*}{Tasks}   & Baseline  & \multicolumn{2}{c}{PTQ} &  & \multicolumn{3}{c}{\OURS}  &  & \multicolumn{2}{c}{\OURSlwd}    \\
+\cline{3-4}\cline{6-8} \cline{10-11}
+                  & W32A32  & W8A8 & W4/8A32     & &W8A8 & W4/8A32 & W4/8A8   & & W4/8A32 & W4/8A8\\
+HellaSwag         & 51.4    & 47.0	& 26.1    & & 50.8	& 43.7	& 43.2  & & 48.5	& 46.7 \\
+LAMBADA           & 61.3    & 54.8	& 0       & & 62.6	& 43.9	& 46.8  & & 59.4	& 48.7 \\
+TriviaQA          & 7.37    & 4.43	& 0       & & 6.67	& 2.36	& 2.09  & & 4.28	& 2.99 \\
+WebQs             & 2.90    & 1.476 & 0       & & 2.07	& 1.132	& 1.28  & & 1.673	& 1.083 \\
+Winogrande        & 57.1    & 55.7	& 50.1    & & 57.1	& 54.6	& 54.3  & & 55.3	& 53.8 \\
+PIQA              & 71.4    & 67.7	& 50.4    & & 70.7	& 66.5	& 66.4  & & 69.5	& 68.1 \\
+ARC (Challenge)   & 27.2    & 27.1	& 26.5    & & 26.8	& 25.7	& 25.3  & & 27.8	& 26.5 \\
+ARC (Easy)        & 54.5    & 49.7	& 26.0    & & 53.8	& 48.0	& 47.0  & & 52.2	& 50.3 \\
+ANLI R1           & 32.0    & 33.1	& 33.0    & & 33.4	& 33.8	& 33.6  & & 34.2	& 33.8 \\
+ANLI R2           & 32.0    & 32.9	& 33.3    & & 33.9	& 33.0	& 33.0  & & 33.8	& 32.8 \\
+ANLI R3           & 33.8    & 33.5	& 32.3    & & 34.8	& 33.6	& 33.5  & & 33.7	& 33.0 \\
+OpenBookQA        & 33.6    & 32.6  & 27.0    & & 33.4	& 30.0	& 28.8  & & 31.6	& 29.0 \\
+RACE-h            & 33.6    & 32.6	& 22.4    & & 32.7	& 30.9	& 29.9  & & 32.7	& 33.2 \\
+BoolQ             & 62.4    & 59.2	& 37.8    & & 61.3	& 60.3	& 59.8  & & 61.7	& 61.3 \\
+Copa              & 70.0    & 70.0  & 55.0    & & 72.0	& 73.0	& 74.0  & & 72.0	& 70.0 \\
+RTE               & 53.1    & 54.5	& 50.9    & & 52.7	& 52.7	& 52.7  & & 52.7	& 52.0 \\
+WSC               & 37.5    & 36.5	& 63.5    & & 36.5	& 36.5	& 36.5  & & 36.5	& 36.5 \\
+MultiRC           & 1.05    & 0.839 & 0.315   & & 0.839	& 1.259	& 1.154 & & 0.839	& 0.839 \\
+ReCoRD            & 82.6    & 75.7	& 15.8    & & 80.9	& 77.3	& 76.2  & & 79.7	& 77.4 \\
+\wikitext      & 15.3    & 18.85 & 1.35e5  & & 15.69	& 21.9	& 24.09 & & 17.56	& 18.18 \\
+Average Acc       & 42.36   & 40.49 & 28.97   & & 42.26	& 39.38	& 39.24 & & 41.48	& 39.90 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+
+
+
+\begin{table}[t]
+\caption{
+The full results of W4/8A8 \gpttf using different data resources.
+}\centering
+\label{tab:gpt3_350_data_ablation_study_full_table}
+\begin{adjustbox}{width=0.6\linewidth}
+\centering
+\begin{tabular}{lcccccccccccccccccccccccccccccccccccc}
+\toprule
+Tasks   & Random Data  & Wikipedia  & Original Training Data \\
+                  
+HellaSwag        & 33.9  & 35.5   & 35.3  \\
+LAMBADA          & 26.1  & 33.9   & 37.4  \\
+TriviaQA         & 0.088 & 0.972  & 0.23  \\
+WebQs            & 0.049 & 0.344  & 0.049 \\ 
+Winogrande       & 50.3  & 52.4   & 51.8  \\
+PIQA             & 59.3  & 62.4   & 61.8  \\
+ARC (Challenge)  & 22.6  & 23.3   & 23.6  \\
+ARC (Easy)       & 38.3  & 40.0   & 40.5  \\
+ANLI R1          & 33.0  & 32.0   & 33.8  \\
+ANLI R2          & 34.3  & 34.7   & 33.5  \\
+ANLI R3          & 33.4  & 32.9   & 33.4  \\
+OpenBookQA       & 29.2  & 28.0   & 28.2  \\
+RACE-h           & 27.8  & 29.1   & 29.7  \\
+BoolQ            & 47.8  & 52.6   & 61.9  \\
+Copa             & 65.0  & 69.0   & 66.0  \\
+RTE              & 50.5  & 52.7   & 53.1  \\
+WSC              & 36.5  & 36.5   & 36.5  \\
+MultiRC          & 1.574 & 1.154  & 0.839 \\ 
+ReCoRD           & 64.9  & 69.5   & 68.5  \\
+\wikitext     & 40.63 & 30.36  & 31.13 \\ 
+Average Acc      & 34.45 & 36.16  & 36.64 \\ 
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+
+
+
+\begin{table}[t]
+\caption{
+The full results of \gptneox.
+}\centering
+\label{tab:gptneox_full_table}
+\begin{adjustbox}{width=0.4\linewidth}
+\centering
+\begin{tabular}{lcccccccccccccccccccccccccccccccccccc}
+\toprule
+Tasks   & W16A16  & W8A8/16 \\
+                  
+HellaSwag        & 71.4  & 71.2 \\
+LAMBADA          & 71.7  & 71.9 \\
+TriviaQA         & 25.8  & 25.9 \\
+WebQs            & 6.3   & 6.64 \\
+Winogrande       & 66.0  & 65.7 \\
+PIQA             & 77.7  & 78.3 \\
+ARC (Challenge)  & 41.0  & 42.2 \\
+ARC (Easy)       & 68.5  & 68.8 \\
+ANLI R1          & 33.1  & 33.9 \\
+ANLI R2          & 33.4  & 34.4 \\
+ANLI R3          & 35.1  & 35.4 \\
+OpenBookQA       & 39.8  & 38.8 \\
+RACE-h           & 38.5  & 37.6 \\
+BoolQ            & 69.4  & 69.9 \\
+Copa             & 84.0  & 85.0 \\
+RTE              & 54.9  & 54.9 \\
+WSC              & 50.0  & 44.2 \\
+MultiRC          & 3.57  & 4.41 \\
+ReCoRD           & 88.3  & 88.0 \\
+Average Acc      & 50.45 & 50.38 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+
+

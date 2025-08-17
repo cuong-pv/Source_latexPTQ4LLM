@@ -1,0 +1,79 @@
+
+\begin{table*}[!t]
+\begin{center}
+\resizebox{0.95\linewidth}{!}
+{
+\begin{tabular}{c|l|c|ccccccc}
+\toprule
+\multicolumn{1}{c|}{\textbf{Model}} & \multicolumn{1}{l|}{\textbf{Method}} & \multicolumn{1}{c|}{\textbf{W Quantizer}}    & \textbf{ARC-C} & \textbf{ARC-E}   & \textbf{HellaSwag}   & \textbf{LAMBADA}   & \textbf{PIQA} & \textbf{Winogrande} & \textbf{Avg}     \\ 
+\midrule
+
+\multirow{7}{*}{\textbf{2-7B}}  
+& FP16 & - & 46.16 & 74.54 & 75.98 & 73.92 & 79.05 & 69.06 & 69.79 \\
+\cmidrule{2-10}
+& QuaRot & RTN & 36.60 & 61.41 & 65.07 & 48.06 & 72.20 & 63.06 & 57.73 \\  
+& SpinQuant & RTN & 39.42 & 65.32 & 71.45 & 66.16 & 75.30 & 63.46 & 63.52 \\  
+& \cellcolor{tablecolor!50}\name & \cellcolor{tablecolor!50}RTN & \cellcolor{tablecolor!50}43.26 & \cellcolor{tablecolor!50}72.05 & \cellcolor{tablecolor!50}73.64 & \cellcolor{tablecolor!50}72.04 & \cellcolor{tablecolor!50}77.26 & \cellcolor{tablecolor!50}69.53 & \cellcolor{tablecolor!50}\textbf{67.96} \\
+\cmidrule{2-10}
+& QuaRot & GPTQ & 42.32 & 68.35 & 72.53 & 65.40 & 76.33 & 65.11 & 65.01 \\
+& SpinQuant & GPTQ & 41.72 & 69.28 & 72.90 & 71.28 & 76.17 & 66.06 & 66.23 \\
+& \cellcolor{tablecolor!50}\name & \cellcolor{tablecolor!50}GPTQ & \cellcolor{tablecolor!50}43.00 & \cellcolor{tablecolor!50}71.21 & \cellcolor{tablecolor!50}73.31 & \cellcolor{tablecolor!50}72.06 & \cellcolor{tablecolor!50}77.53 & \cellcolor{tablecolor!50}67.72 & \cellcolor{tablecolor!50}\textbf{67.47} \\
+\midrule
+
+\multirow{7}{*}{\textbf{2-13B}}  
+& FP16 & - & 49.15 & 77.44 & 79.39 & 76.73 & 80.47 & 72.14 & 72.55 \\
+\cmidrule{2-10}
+& QuaRot & RTN & 42.83 & 69.95 & 73.54 & 65.62 & 77.69 & 67.88 & 66.25 \\  
+& SpinQuant & RTN & 43.69 & 72.43 & 75.52 & 72.42 & 78.40 & 68.90 & 68.56 \\  
+& \cellcolor{tablecolor!50}\name & \cellcolor{tablecolor!50}RTN & \cellcolor{tablecolor!50}48.04 & \cellcolor{tablecolor!50}76.64 & \cellcolor{tablecolor!50}77.59 & \cellcolor{tablecolor!50}76.60 & \cellcolor{tablecolor!50}79.38 & \cellcolor{tablecolor!50}70.24 & \cellcolor{tablecolor!50}\textbf{71.42} \\
+\cmidrule{2-10}
+& QuaRot & GPTQ & 45.48 & 73.27 & 76.03 & 69.01 & 79.05 & 70.64 & 68.91 \\
+& SpinQuant & GPTQ & 49.15 & 77.19 & 76.86 & 73.86 & 78.67 & 69.85 & 70.93 \\  
+& \cellcolor{tablecolor!50}\name & \cellcolor{tablecolor!50}GPTQ  & \cellcolor{tablecolor!50}48.38 & \cellcolor{tablecolor!50}76.94 & \cellcolor{tablecolor!50}77.88 & \cellcolor{tablecolor!50}76.40 & \cellcolor{tablecolor!50}79.65 & \cellcolor{tablecolor!50}70.56 & \cellcolor{tablecolor!50}\textbf{71.64} \\
+\midrule
+
+\multirow{7}{*}{\textbf{2-70B}}  
+& FP16 & - & 57.17 & 81.02 & 83.81 & 79.60 & 82.70 & 77.98 & 77.05 \\
+\cmidrule{2-10}
+& QuaRot & RTN & 52.22 & 76.60 & 79.96 & 74.61 & 81.12 & 76.32 & 73.47 \\  
+& SpinQuant & RTN & 55.03 & 79.17 & 81.76 & 78.87 & 81.45 & 74.27 & 75.09 \\  
+& \cellcolor{tablecolor!50}\name & \cellcolor{tablecolor!50}RTN  & \cellcolor{tablecolor!50}56.14 & \cellcolor{tablecolor!50}80.30 & \cellcolor{tablecolor!50}83.01 & \cellcolor{tablecolor!50}79.60 & \cellcolor{tablecolor!50}82.75 & \cellcolor{tablecolor!50}77.90 & \cellcolor{tablecolor!50}\textbf{76.62} \\
+\cmidrule{2-10}
+& QuaRot & GPTQ & 55.46 & 79.76 & 81.58 & 79.35 & 81.83 & 76.09 & 75.68 \\
+& SpinQuant & GPTQ  & 55.38 & 79.04 & 82.57 & 78.75 & 82.37 & 78.22 & 76.06 \\
+& \cellcolor{tablecolor!50}\name & \cellcolor{tablecolor!50}GPTQ  & \cellcolor{tablecolor!50}56.40 & \cellcolor{tablecolor!50}80.09 & \cellcolor{tablecolor!50}82.91 & \cellcolor{tablecolor!50}80.01 & \cellcolor{tablecolor!50}82.92 & \cellcolor{tablecolor!50}76.87 & \cellcolor{tablecolor!50}\textbf{76.53} \\
+\midrule
+
+\multirow{7}{*}{\textbf{3-8B}}  
+& FP16 & - & 53.50 & 77.57 & 79.12 & 75.51 & 80.74 & 72.93 & 73.23 \\
+\cmidrule{2-10}
+& QuaRot                 & RTN & 38.65 & 66.54 & 68.82 & 57.20 & 71.82 & 65.04 & 61.34 \\  
+& SpinQuant                 & RTN & 45.73 & 71.38 & 74.07 & 67.67 & 76.66 & 66.38 & 66.98 \\ 
+& \cellcolor{tablecolor!50}\name & \cellcolor{tablecolor!50}RTN & \cellcolor{tablecolor!50}50.00 & \cellcolor{tablecolor!50}75.80 & \cellcolor{tablecolor!50}76.80 & \cellcolor{tablecolor!50}72.91 & \cellcolor{tablecolor!50}79.16 & \cellcolor{tablecolor!50}72.69 & \cellcolor{tablecolor!50}\textbf{71.23} \\
+\cmidrule{2-10}
+& QuaRot                 & GPTQ & 45.73 & 70.83 & 72.97 & 62.70 & 75.35 & 67.17 & 65.79 \\
+& SpinQuant                 & GPTQ & 47.27 & 74.20 & 74.55 & 70.29 & 77.37 & 68.51 & 68.70 \\
+& \cellcolor{tablecolor!50}\name & \cellcolor{tablecolor!50}GPTQ & \cellcolor{tablecolor!50}50.51 & \cellcolor{tablecolor!50}75.88 & \cellcolor{tablecolor!50}76.49 & \cellcolor{tablecolor!50}73.20 & \cellcolor{tablecolor!50}79.00 & \cellcolor{tablecolor!50}72.93 & \cellcolor{tablecolor!50}\textbf{71.33} \\
+\midrule
+
+\multirow{7}{*}{\textbf{3-70B}}  
+& FP16 & - & 64.25 & 85.94 & 84.93 & 79.37 & 84.44 & 80.74 & 79.95 \\
+\cmidrule{2-10}
+& QuaRot & RTN  & 22.18 & 34.30 & 32.15 & 13.35 & 57.67 & 52.49 & 35.36 \\  
+& SpinQuant & RTN  & 44.03 & 69.07 & 74.57 & 63.34 & 76.99 & 65.98 & 65.66 \\  
+& \cellcolor{tablecolor!50}\name & \cellcolor{tablecolor!50}RTN & \cellcolor{tablecolor!50}62.12 & \cellcolor{tablecolor!50}84.97 & \cellcolor{tablecolor!50}83.95 & \cellcolor{tablecolor!50}78.73 & \cellcolor{tablecolor!50}84.28 & \cellcolor{tablecolor!50}80.03 & \cellcolor{tablecolor!50}\textbf{79.01} \\
+\cmidrule{2-10}
+& QuaRot & GPTQ  & 49.49 & 74.37 & 77.22 & 71.69 & 78.89 & 71.03 & 70.45 \\
+& SpinQuant & GPTQ  & 51.96 & 77.40 & 77.29 & 71.90 & 79.33 & 72.06 & 71.66 \\
+& \cellcolor{tablecolor!50}\name & \cellcolor{tablecolor!50}GPTQ & \cellcolor{tablecolor!50}61.95 & \cellcolor{tablecolor!50}84.47 & \cellcolor{tablecolor!50}83.87 & \cellcolor{tablecolor!50}77.99 & \cellcolor{tablecolor!50}83.95 & \cellcolor{tablecolor!50}79.24 & \cellcolor{tablecolor!50}\textbf{78.58} \\
+\bottomrule
+\end{tabular}
+}
+\end{center}
+\vspace{-1ex}
+\caption{Zero-shot QA task results of 4-bit weight \& activation quantized LLaMA models. }
+% \syx{remove llama-2-7b and put weight-only back?}
+% \bai{move llama2-13B/70B }
+\label{tab:qa}
+\end{table*}
+

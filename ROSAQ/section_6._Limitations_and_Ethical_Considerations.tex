@@ -1,0 +1,6 @@
+\section*{Limitations}
+In ROSAQ, we focus solely on weight quantization, however, weight-activation quantization is often important, especially for retrieval-augmented generation (RAG). Additionally, while we currently use mixed precision by retaining FP16 for salient channels, it would be valuable to explore the use of fully low-precision formats, as in AWQ \cite{awq}, by further generalizing the rotational invariance applied in our approach.
+
+While ROSAQ achieve better performance by explicitly separating salient weights, but hardware inefficiencies still remain. In AWQ \cite{awq}, they fully address the mixed-precision issue by quantizing all weights to 4 bits, making the approach more hardware-friendly. Considering the use of mixed precision, we may need to explore more hardware-friendly approaches to support mixed precision, or generalize the proposed framework by quantizing all weights into low-precision formats.
+
+We explore rotational invariance to select salient features; however, further analysis is needed to understand how this saliency-aware quantization relates to other rotation-based approaches for mitigating outliers. Both theoretical and empirical investigations are required to establish a connection between saliency-aware quantization and outlier-free quantization when rotational operations are adopted.  

@@ -1,0 +1,1446 @@
+%%%%%%%% ICML 2025 EXAMPLE LATEX SUBMISSION FILE %%%%%%%%%%%%%%%%%
+
+\documentclass[]{article}
+
+% Recommended, but optional, packages for figures and better typesetting:
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{subfigure}
+\usepackage{booktabs} % for professional tables
+
+% hyperref makes hyperlinks in the resulting PDF.
+% If your build breaks (sometimes temporarily if a hyperlink spans a page)
+% please comment out the following usepackage line and replace
+% \usepackage{icml2025} with \usepackage[nohyperref]{icml2025} above.
+\usepackage{hyperref}
+\usepackage{multirow}
+
+% Attempt to make hyperref and algorithmic work together better:
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+\usepackage{algorithmic}% http://ctan.org/pkg/algorithms
+% \usepackage{algpseudocode, algorithmicx}
+% Use the following line for the initial blind version submitted for review:
+% \usepackage{icml2025}
+
+% If accepted, instead use the following line for the camera-ready submission:
+\usepackage[accepted]{icml2025}
+
+% For theorems and such
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{amsthm}
+\usepackage{adjustbox}
+
+% our packages
+\usepackage{thm-restate}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usetikzlibrary{matrix,fit,calc,arrows.meta,decorations.pathreplacing, pgfplots.groupplots}
+\tikzset{
+    axis break gap/.initial=0mm
+}
+\definecolor{gr}{RGB}{60,180,100}
+\definecolor{bl}{RGB}{70,70,240}
+\definecolor{sky}{RGB}{100,180,240}
+\definecolor{yl}{RGB}{250,170,30}
+\definecolor{or}{RGB}{200,140,80}
+\definecolor{pp}{RGB}{200,150,240}
+\definecolor{darkred}{RGB}{200,30,0}
+
+\newcommand{\overbar}[1]{\mkern 1.5mu\overline{\mkern-1.5mu#1\mkern-1.5mu}\mkern 1.5mu}
+\newcommand{\bX}{\mathbf{X}}
+\newcommand{\bZ}{\mathbf{Z}}
+\newcommand{\bz}{\mathbf{z}}
+\newcommand{\bw}{\mathbf{w}}
+\newcommand{\bW}{\mathbf{W}}
+\newcommand{\bF}{\mathbf{F}}
+\newcommand{\bH}{\mathbf{H}}
+\newcommand{\bL}{\mathbf{L}}
+\newcommand{\bP}{\mathbf{P}}
+\newcommand{\bc}{\mathbf{c}}
+\newcommand{\bS}{\mathbf{S}}
+\newcommand{\bU}{\mathbf{U}}
+\newcommand{\bB}{\mathbf{B}}
+\newcommand{\bone}{\mathbf{1}}
+\newcommand{\hbw}{\widehat{\mathbf{w}}}
+\newcommand{\hbW}{\widehat{\mathbf{W}}}
+\newcommand{\hbz}{\hat{\mathbf{z}}}
+\newcommand{\hbZ}{\widehat{\mathbf{Z}}}
+\newcommand{\diag}{\mathrm{diag}}
+\newcommand{\Diag}{\mathrm{Diag}}
+\newcommand{\blue}[1]{\textcolor{blue}{#1}}
+\newcommand*{\vertbar}{\rule[-1ex]{0.5pt}{2.5ex}}
+\newcommand*{\horzbar}{\rule[.5ex]{2.5ex}{0.5pt}}
+\DeclareMathOperator{\vect}{vec}
+\newcommand{\round}{\mathrm{Round}}
+
+
+% if you use cleveref..
+\usepackage[capitalize,noabbrev]{cleveref}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% THEOREMS
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% Todonotes is useful during development; simply uncomment the next line
+%    and comment out the line below the next line to turn off comments
+%\usepackage[disable,textsize=tiny]{todonotes}
+\usepackage[textsize=tiny]{todonotes}
+\newcommand{\mtodo}[1]{\todo[color=blue!30, inline]{\emph{Marwa}: #1}}
+
+
+% The \icmltitle you define below is probably too long as a header.
+% Therefore, a short form for the running title is supplied here:
+\icmltitlerunning{GuidedQuant: Large Language Model Quantization via Exploiting End Loss Guidance}
+
+\pgfplotsset{compat=1.16}
+\begin{document}
+
+\twocolumn[
+\icmltitle{GuidedQuant: Large Language Model Quantization via \\Exploiting End Loss Guidance}
+
+% It is OKAY to include author information, even for blind
+% submissions: the style file will automatically remove it for you
+% unless you've provided the [accepted] option to the icml2025
+% package.
+
+% List of affiliations: The first argument should be a (short)
+% identifier you will use later to specify author affiliations
+% Academic affiliations should list Department, University, City, Region, Country
+% Industry affiliations should list Company, City, Region, Country
+
+% You can specify symbols, otherwise they are numbered in order.
+% Ideally, you should not use this facility. Affiliations will be numbered
+% in order of appearance and this is the preferred way.
+\icmlsetsymbol{equal}{*}
+\icmlsetsymbol{intern}{$\dagger$}
+
+\begin{icmlauthorlist}
+\icmlauthor{Jinuk Kim}{snu,nprc,intern}
+\icmlauthor{Marwa El Halabi}{sail}
+\icmlauthor{Wonpyo Park}{google}
+\icmlauthor{Clemens JS Schaefer}{google}
+\icmlauthor{Deokjae Lee}{snu,nprc}
+\icmlauthor{Yeonhong Park}{snu}
+\icmlauthor{Jae W. Lee}{snu}
+%\icmlauthor{}{sch}
+\icmlauthor{Hyun Oh Song}{snu,nprc}
+%\icmlauthor{}{sch}
+%\icmlauthor{}{sch}
+\end{icmlauthorlist}
+
+\icmlaffiliation{snu}{Department of Computer Science and Engineering, Seoul National University}
+\icmlaffiliation{nprc}{Neural Processing Research Center}
+\icmlaffiliation{sail}{Samsung AI Lab, Montreal}
+\icmlaffiliation{google}{Google}
+
+% \icmlcorrespondingauthor{Firstname1 Lastname1}{first1.last1@xxx.edu}
+\icmlcorrespondingauthor{Hyun Oh Song}{hyunoh@snu.ac.kr}
+
+% You may provide any keywords that you
+% find helpful for describing your paper; these are used to populate
+% the "keywords" metadata in the PDF but will not be shown in the document
+\icmlkeywords{Machine Learning, ICML}
+
+\vskip 0.3in
+]
+
+% this must go after the closing bracket ] following \twocolumn[ ...
+
+% This command actually creates the footnote in the first column
+% listing the affiliations and the copyright notice.
+% The command takes one argument, which is text to display at the start of the footnote.
+% The \icmlEqualContribution command is standard text for equal contribution.
+% Remove it (just {}) if you do not need this facility.
+
+\printAffiliationsAndNotice{$^\dagger$Work partly done during an internship at Google.}  % leave blank if no need to mention equal contribution
+% \printAffiliationsAndNotice{\icmlEqualContribution} % otherwise use the standard text.
+% However, layer-wise reconstruction error treats all features equally and overlooks that each feature affects end-to-end loss differently, while optimizing independent weight errors neglects the interplay among weights, which is crucial to the end performance.
+
+\begin{abstract}
+Post-training quantization is a key technique for reducing the memory and inference latency of large language models by quantizing weights and activations without requiring retraining.
+However, existing methods either (1) fail to account for the varying importance of hidden features to the end loss or, when incorporating end loss, (2) neglect the critical interactions between model weights.
+To address these limitations, we propose GuidedQuant, a novel quantization approach that integrates gradient information from the end loss into the quantization objective while preserving cross-weight dependencies within output channels. 
+GuidedQuant consistently boosts the performance of state-of-the-art quantization methods across weight-only scalar, weight-only vector, and weight-and-activation quantization.
+Additionally, we introduce a novel non-uniform scalar quantization algorithm, which is guaranteed to monotonically decrease the quantization objective value, and outperforms existing methods in this category.
+We release the code at \url{https://github.com/snu-mllab/GuidedQuant}.
+\end{abstract}
+
+\section{Introduction}
+\label{introduction}
+
+
+\input{tables/summary}
+
+\input{figures/method_v2}
+
+
+\looseness=-1 Large language models (LLMs) have shown remarkable capabilities across a range of tasks, from text generation to complex reasoning.  However, these advancements come at the cost of substantial memory usage and inference latency. Quantization provides an effective solution to these challenges. 
+Weight-only quantization methods quantize only the model weights, reducing data transfer and thus accelerating inference in memory-bound scenarios such as small-batch inference \citep{gholami2024ai, kim2023squeezellm, tseng2024qtip}. 
+On the other hand, weight-and-activation quantization methods quantize both the model weights and activations. In addition to reducing data transfer, these methods also speed up arithmetic operations, making them particularly beneficial for large-batch scenarios such as pre-filling input tokens or generating batched samples \citep{ashkboos2024quarot, liu2024spinquant}.
+Weight-only quantization techniques have used three grid types: \emph{uniform scalar} \cite{frantar2022gptq}, \emph{non-uniform scalar} \cite{kim2023squeezellm}, and \emph{vector} quantization \citep{tseng2024qtip, van2024gptvq}, each with its own advantages (see \cref{sec:exp} for details). In contrast, weight-and-activation methods typically use a uniform scalar grid, as using a non-uniform grid would require dequantization before multiplication, preventing the use of faster arithmetic operations.
+
+Quantization benefits come at the cost of performance degradation. Quantization-Aware Training (QAT) methods rely on retraining the quantized model to mitigate this, which is prohibitively expensive at the scale of modern LLMs.
+In constrast, Post-Training Quantization (PTQ) methods quantize the pretrained model using a small calibration dataset or no data,
+\textit{without} retraining the entire model. Most existing PTQ methods for LLMs rely on a surrogate objective rather than the end loss to make quantization feasible.
+
+One common PTQ strategy, which we refer to as layer-wise output-based quantization, 
+aims to quantize each layer by minimizing the mean squared error between the layer's original output and the quantized one \citep{Nagel2020, frantar2022gptq, egiazarian2024extreme, chee2024quip, tseng2024quip, tseng2024qtip, liu2024spinquant}.
+However, this strategy treats all hidden features equally, overlooking their varying impact on the end loss.
+
+Alternatively, methods such as \citet{choi2016towards,kim2023squeezellm} leverage gradient information from the end loss to assess the impact of individual weight errors. This is done by computing the gradient of the end loss with respect to weights via a single backpropagation step on a calibration dataset. Saliency scores are then assigned to weights based on these gradients, and the model is quantized by approximately minimizing the sum of saliency-weighted weight errors.
+This objective corresponds to a quadratic approximation of the change in the end loss, based on its second-order Taylor expansion, where the Hessian is %assumed to be \emph{diagonal} (see \Cref{eq:kmeans}) and 
+approximated by the \emph{diagonal} of the empirical Fisher information matrix \cite{hassibi1992second}.
+A key limitation of this approach is that it ignores cross-weight interactions, which are crucial for overall performance.
+
+\paragraph{Contributions} In this work, we propose \textit{GuidedQuant}, a novel PTQ approach that integrates gradient information from the end loss while preserving cross-weight dependencies within output channels. In particular, GuidedQuant computes saliency scores for layer outputs using the gradients of the end loss with respect to these outputs. 
+Each layer is then quantized independently by approximately minimizing the sum of saliency-weighted output errors.
+Unlike previous methods that assume a diagonal Hessian, this objective is equivalent to a refined quadratic approximation assuming a \emph{block-diagonal} Hessian, again approximated by the empirical Fisher information matrix. While cross-layer and cross-output channel interactions are still ignored, dependencies within output channels are preserved, enabling a more accurate estimation of quantization's impact on the end loss.
+
+Computing and storing the diagonal blocks of the Fisher matrix for a given layer is too expensive for modern LLMs.
+To address this, we partition the layer's outputs into a small number of groups and average the Fisher matrix's blocks within each group (\cref{fig:qual2}).
+Other block-diagonal Fisher matrix approximations of the Hessian have been used for pruning CNNs \citep{singh2020woodfisher} and BERT LLMs \cite{kurtic2022optimal} with arbitrary blocks along the diagonal, and for quantizing CNNs \citep{li2021brecq} with diagonal blocks corresponding to the model's residual blocks (see \cref{app:blk_hess} for more details). However, our work is the first to make this approach computationally and storage-efficient at the scale of modern LLMs.
+
+GuidedQuant can be applied as a direct plug-in 
+%to a wide range of existing PTQ methods, including weight-only scalar, weight-only vector, and weight-and-activation quantization.
+to any layer-wise output-based 
+PTQ method. %which minimizes layer-wise output errors.
+We demonstrate its effectiveness by integrating it into the current state-of-the-art methods for weight-only vector quantization, QTIP \cite{tseng2024qtip}, and weight-and-activation quantization, SpinQuant \cite{liu2024spinquant}, which are both layer-wise output-based PTQ methods. GuidedQuant consistently improves their performance (\cref{tab:summary}).
+
+%Additionally, we observe that the current best layer-wise output-based non-uniform quantization method \citep{van2024gptvq} is suboptimal. 
+%adopts a suboptimal strategy in quantizing weights.
+
+For weight-only scalar quantization, the current state-of-the-art methods are SqueezeLLM \cite{kim2023squeezellm} and GPTVQ 1D \citep{van2024gptvq}. 
+%The former minimizes saliency-weighted weight errors while 
+Since GPTVQ 1D is a layer-wise output-based PTQ method, GuidedQuant can be applied to it. However, GPTVQ 1D employs a suboptimal algorithm for minimizing layer-wise output errors. To address this, we introduce a novel Layer-wise Non-uniform Quantization method, \textit{LNQ}, which minimize layer-wise output errors using an alternating minimization algorithm, where the codebook is optimized in closed-form, and assignments are optimized via a coordinate descent (CD) algorithm. 
+LNQ outperforms GPTVQ 1D and matches or surpasses SqueezeLLM. Applying GuidedQuant to LNQ further improves its performance, achieving state-of-the-art results (\cref{tab:summary}).
+
+
+
+\section{Preliminaries}
+
+\looseness=-1 Consider a neural network with $L$ linear layers, trained with a loss function $\ell$ and a calibration data of size $n$. We denote the loss computed on the $i$-th data point as $\ell_i$.
+Let $\bW^{(l)} \in \mathbb{R}^{d_{\mathrm{in}}^{(l)} \times d_{\mathrm{out}}^{(l)}}$ be the weight matrix of the $l$-th linear layer, where each column vector $\bw^{(l)}_j \in \mathbb{R}^{d_{\mathrm{in}}^{(l)}}$ corresponds to an output channel. We denote its quantized approximation as $\hbW^{(l)}$.
+%of the weight and $\hbw \in \mathbb{R}^{d_{\mathrm{out}}}$ denotes its quantized counterpart. 
+The input and output feature maps of this layer are $\bX^{(l)} \in \mathbb{R}^{n \times d_{\mathrm{in}}^{(l)}}$ and $\bZ^{(l)} \in \mathbb{R}^{n \times d_{\mathrm{out}}^{(l)}}$, respectively. The output of the linear layer is computed as $\bZ^{(l)} = \bX^{(l)} \bW^{(l)}$, and the output after quantization as $\hbZ^{(l)} = \bX^{(l)} \hbW^{(l)}$. Let $\bw = [\vect(\bW^{(1)})^\top, \cdots, \vect(\bW^{(L)})^\top]^\top$ and $\hbw =  [\vect(\hbW^{(1)})^\top, \cdots, \vect(\hbW^{(L)})^\top]^\top$ be the vectors of weights in all $L$ layers before and after quantization, where $\vect(\bW^{\ell})$ corresponds to stacking the columns of $\bW^{\ell}$.
+ 
+Most existing PTQ methods for LLMs are layer-wise output-based quantization methods, which quantize each layer by approximately minimizing the objective 
+\begin{equation}\label{eq:layerwiseObj}
+    \| \bX^{(l)} {\bW}^{(l)} - \bX^{(l)} \widehat{\bW}^{(l)}\|_F^2 = \sum_{i=1}^n \sum_{j=1}^{d_\mathrm{out}^{(l)}} \left(Z_{ij}^{(l)} - \widehat{Z}_{ij}^{(l)} \right)^2
+\end{equation}
+ ignoring the varying impact of outputs on the end loss $\ell$. %Optimizing this objective is NP-Hard for all grid types. 
+Existing methods employ various heuristics to minimize this objective, such as AdaRound \cite{Nagel2020}, CD methods \cite{nair2024cdquant, behdin2023quantease, egiazarian2024extreme, chee2024quip}, OBQ \cite{frantar2022optimal}, GPTQ\footnote{Also referred to as OPTQ.} \cite{frantar2022gptq}, GPTVQ \cite{van2024gptvq}, and AQLM \cite{egiazarian2024extreme}.
+
+%One line of work in post-training quantization uses the layer-wise reconstruction error, $\lVert \bX^{(l)} \hbw - \bX^{(l)} \bw \rVert_2^2$, as its objective and solves this quadratic optimization problem layer by layer \citep{frantar2022gptq, egiazarian2024extreme}. 
+%However, this approach minimizes the squared error of each output feature with equal importance, overlooking that each output influences the end loss $\ell$ differently.
+A more accurate proxy objective, first introduced in early pruning methods \citep{lecun1989optimal, hassibi1992second}, is the following quadratic approximation of the change in the end loss 
+\begin{equation}\label{eq:second-order}
+    \ell(\hbw) - \ell(\bw) \approx \tfrac{1}{2} (\hbw - \bw)^\top \nabla^2 \ell(\bw) (\hbw - \bw).
+\end{equation}
+This approximation is derived from the second-order Taylor approximation of $\ell$, assuming that the trained model has converged and thus the gradient is close to zero. Since computing the Hessian is infeasible even for small models, a popular approach first proposed in \citet{hassibi1992second} approximates the Hessian by the empirical Fisher information matrix $\bF = \frac{1}{n}\sum_{i=1}^n \nabla \ell_i(\mathbf{w}) \nabla \ell_i(\mathbf{w})^\top$, which yields the following quadratic approximation, $(\hbw - \bw)^\top \bF (\hbw - \bw).$
+
+SqueezeLLM \cite{kim2023squeezellm} is a weight-only non-uniform scalar PTQ method for LLMs which uses this quadratic approximation, but further approximates the Fisher information matrix by its diagonal $\diag(\bF)$, ignoring off-diagonal entries. The resulting objective is given by
+\begin{equation}
+\label{eq:kmeans}
+(\hbw - \bw)^\top \diag(\bF) (\hbw - \bw) = \sum_k F_{kk} (\widehat{w}_k - w_k)^2.\end{equation} 
+\looseness=-1 
+%For uniform scalar quantization, this objective reduces to the unweighted weight error $\|\hbw - \bw\|_2^2$, which is minimized by rounding each weight to the nearest grid point.
+For non-uniform scalar quantization, minimizing this objective corresponds to solving a weighted $k$-means problem in 1D, which can be solved exactly 
+%in $O(nk + n \log n)$ time -- decided not to include runtimes to avoid making this too lengthy
+using a dynamic programming algorithm \citep{Groenlund2017Fast}. SqueezeLLM instead employs Lloyd's algorithm  with $k$-means++ initialization \citep{lloyd1982least,arthur2007k}, 
+which is only guaranteed to achieve a $\Theta(\log k)$ approximation in expectation, where $k$ is the number of clusters, but is faster in practice \cite{Hyun2024}.
+%It can be implemented in $O(k^2 \log k \log n + T k \log n + + n \log n)$ runtime \cite{Hyun2024}. 
+However, the diagonal approximation is highly inaccurate, as both the Hessian matrix and its Fisher approximation are usually strongly non-diagonal, as observed in prior work for small CNNs \citep{hassibi1992second, singh2020woodfisher}. We also confirm this observation for the Fisher matrix of Llama-2-7B in \cref{fig:fisher1,fig:fisher2}. % \cref{app:blk_hess}.
+%A more accurate approximation is the block-diagonal approximation employed for both pruning \cite{} and quantization \cite{}, motivated by the observation that Hessians tend to be diagonally dominant. These methods don't scale..
+%ignoring off-diagonal entries of $\bF$ omits the pairwise term $\sum_{k\neq l} F_{kl} (\hat{w}_k - w_k) (\hat{w}_l - w_l)$ in the second-order error estimate (\cref{eq:second-order}), thereby neglecting the cross-weight interactions in the objective.
+%Considering these pairwise interactions are critical for preserving the performance, highlighting the need for a more comprehensive approach.
+
+
+\section{GuidedQuant}
+
+In this section, we introduce our PTQ approach \textit{GuidedQuant}. We first propose a layer-wise quantization objective that more accurately approximates the impact of quantization on the final loss compared to surrogate objectives used in existing PTQ methods. We then present a simplified version of this objective, making it computationally and memory efficient for LLMs with up to 70B parameters.
+\looseness=-1
+%We first present the 
+%, a novel post-training quantization framework that incorporates end loss guidance into the quantization objective while explicitly considering the pairwise interactions between weights (\cref{fig:obj}). 
+%We first discuss the limitation of the existing layer-wise reconstruction objective and motivate our proposed approach, which incorporates the gradient information of the output feature maps to reweight the layer-wise reconstruction error.
+%Next, we show that the proposed objective is equivalent to the second-order error estimate of the end loss while \textit{including} the pairwise term, offering a direct enhancement upon prior work.
+%Finally, we address the practical challenges associated with adopting this objective and present techniques to enhance its computational efficiency.
+
+
+\input{figures/obj_fig}
+\subsection{Objective}
+
+As discussed earlier, most existing PTQ methods treat all output features as equally important, by employing the surrogate objective in Eq. \eqref{eq:layerwiseObj}.
+In contrast, we propose to modify this objective to account for the varying impact of each output feature on the final loss.
+
+To that end, we approximate the change in the end loss $\ell$ resulting from the output feature $Z_{ij}^{(l)}$ changing to $\widehat{Z}_{ij}^{(l)}$ after quantization, using a first-order Taylor expansion, assuming independence of output features: $$\ell(\widehat{Z}_{ij}^{(l)}) - \ell(Z_{ij}^{(l)}) \approx \frac{\partial \ell}{\partial Z_{ij}^{(l)}} (\widehat{Z}_{ij}^{(l)} - Z_{ij}^{(l)}).$$ 
+
+%Recall that $\bX^{(l)} \in \mathbb{R}^{n \times d_\mathrm{in}^{(l)}}$, $\bW^{(l)} \in \mathbb{R}^{d_\mathrm{in}^{(l)} \times d_\mathrm{out}^{(l)}}$ and $\bZ^{(l)} \in \mathbb{R}^{n \times d_\mathrm{out}^{(l)}}$ denote input feature, weight, and output feature of the $l$-th linear layer, respectively. We omit the layer index $l$ for brevity throughout this section.
+
+
+%Existing approaches that use layer-wise reconstruction error as the surrogate objective minimize the following objective:
+% \begin{align} \label{eq:layerwise}
+% \lVert \bX \widehat{\bW} - \bX \bW \rVert_F^2 = \sum_{i=1}^n \sum_{j=1}^{d_\mathrm{out}} (\widehat{Z}_{ij} - Z_{ij})^2,\end{align}
+% where $\widehat{\bW} \in \mathbb{R}^{d_\mathrm{in} \times d_\mathrm{out}}$ is the quantized weight and $\widehat{\bZ} \in \mathbb{R}^{n \times d_\mathrm{out}}$ is the output feature after quantizing the weight.
+% However, this objective treats all output features to be equally important, minimizing the sum of squared differences. This approach is suboptimal as individual feature maps contribute differently to the overall end loss. Therefore, a more effective method should consider the varying impact of each feature map on the final loss.
+
+%To illustrate this, c
+% Consider a certain output neuron (i.e., hidden feature)  $z \in \mathbb{R}$ in the neural network. If the value of this neuron changes to $\hat{z}$ due to quantization, the actual impact on the end loss $\ell$ can be approximated using a first-order Taylor expansion as follows: 
+% $$\ell(\hat{z}) - \ell(z) \approx \frac{\partial \ell}{\partial z} (\hat{z} - z).$$ 
+% This approximation suggests that the change in loss is not simply proportional to the difference in neuron values but should also be weighted by the gradient of the loss with respect to that neuron \citep{molchanov2017pruning,molchanov2019importance}. 
+% \citep{molchanov2017pruning} prune channels in conv layer based on the absolute value of the inner product between the gradient wrt to the output and the output vector of this channel. When applied to neurons like in our setting their importance score becomes $(\sum_i |\frac{\partial \ell}{\partial Z_{ij}} Z_{ij} | )/n$ (see Eq 8 therein, M=1 in our case)
+
+% \cite{molchanov2019importance} uses two importance scores for the weights of a neuron (or filter), the one in Eq (7) (see also Eq. (9)) can be written as $(\sum_i (\frac{\partial \ell}{\partial Z_{ij}} Z_{ij})^2 )/n$ for the jth neuron, which is the same as our objective up to scaling by $n$ (in pruning $\hZ = 0$). The one in Eq. (8) can be written as $(\sum_i (\frac{\partial \ell}{\partial W_{ki}}}  W_{ki})^2 )/n$ which is equal to the objective of SqueezeLLM (in pruning $\hW = 0$)! 
+%This naturally motivates minimizing the sum of the $(\frac{\partial \ell}{\partial z}(\hat{z}-z))^2$ instead of the original reconstruction error. To this end, 
+Accordingly, we propose to scale each output error by the gradient of the end loss with respect to that output, leading to the following layer-wise objective:
+\begin{align} \label{eq:ours}
+%\left\lVert
+& \left\lVert \frac{\partial \ell}{\partial \bZ^{(l)}} \odot (\bX^{(l)} {\bW}^{(l)} - \bX^{(l)} \widehat{\bW}^{(l)}) \right\rVert_F^2 \nonumber \\
+%\right \rVert_F^2 
+& = \sum_{i=1}^n \sum_{j=1}^{d_\mathrm{out}^{(l)}} \left(\frac{\partial \ell}{\partial Z_{ij}^{(l)}} (Z_{ij}^{(l)} - \widehat{Z}_{ij}^{(l)} )\right)^2,
+\end{align}
+% \small
+% \begin{align} \label{eq:ours}
+% \left\lVert {\frac{\partial \ell}{\partial \bZ} \odot} (\bX \widehat{\bW} - \bX \bW) \right\rVert_F^2 = \sum_{i=1}^n \sum_{j=1}^{d_\mathrm{out}} \left({\frac{\partial \ell}{\partial Z_{ij}}}(\widehat{Z}_{ij} - Z_{ij})\right)^2,
+% \end{align}
+% \normalsize
+where $\odot$ denotes the element-wise multiplication. This criterion was previously proposed in \citet{molchanov2019importance} for pruning neurons and filters in vision models, where pruning the $j$th neuron in layer $l$ corresponds to setting $\widehat{\bw}_j^{(l)} = 0$.
+%We highlight the term that differs from the layer-wise reconstruction objective in blue.
+%This formulation incorporates the end loss directly into the layer-wise objective, more accurately capturing the impact of the quantization to the end loss by explicitly modeling the contribution of each feature map to the end loss (compare \textit{layer-wise} and \textit{GuidedQuant} in \cref{fig:obj}).
+
+%\subsection{Theoretical Analysis}
+%\label{sub:analysis}
+
+We note that the objective in Eq. \eqref{eq:ours} can be viewed as a simplification of the second-order Taylor approximation of the change in the end loss given in Eq. \eqref{eq:second-order}, where the Hessian is approximated by the empirical Fisher information matrix, and where interactions between weights belonging to different layers or output channels of the same layer are ignored. 
+In other words, we adopt a \emph{block-diagonal} approximation of the Fisher matrix $\bF$ where we only keep the $d_\mathrm{in}^{(l)} \times d_\mathrm{in}^{(l)}$ blocks $\bF^{(l)}_j= \tfrac{1}{n} \sum_{i=1}^n (\frac{\partial \ell_i}{\partial \bw^{(l)}_j})(\frac{\partial \ell_i}{\partial \bw^{(l)}_j})^\top$ corresponding to interactions within each output channel $j$ of every layer $l$, and ignore all off-block entries.
+
+
+%We further connect the aforementioned saliency-weighted output error objective, \cref{eq:ours}, to the second-order error estimate, \cref{eq:second-order}. Let $\mathbf{w}_j \in \mathbb{R}^{d_\mathrm{out}}$ and $\mathbf{z}_j \in \mathbb{R}^n$ denote the $j$-th column of $\bW$ and $\bZ$, respectively.
+%The saliency-weighted objective in \Cref{eq:ours} minimizes 
+
+% \footnotesize
+% \vspace{-2em}
+% \begin{align}
+% \label{eq:channel}
+% \left\lVert \frac{\partial \ell}{\partial \mathbf{z}_j} \odot (\bX\hbw_j - \bX\bw_j) \right\rVert_2^2
+% \end{align} 
+% \normalsize
+% for each output channel $\mathbf{w}_j$.
+
+
+% Previous work proposes to approximate the error in end-to-end loss $\ell(\hbw) - \ell(\bw)$ with the second-order error estimate
+
+% \vspace{-1.5em}
+% \normalsize
+% \begin{align}
+% \label{eq:second-order}
+% &\frac{1}{2} (\hbw - \bw)^\top \bF (\hbw - \bw),
+% % \\= &\frac{1}{2}\sum_k F_{kk} (\hat{w}_k - w_k)^2 + \frac{1}{2}\sum_{k\neq l} F_{kl} (\hat{w}_k - w_k)(\hat{w}_l - w_l)
+% \end{align} 
+% \normalsize
+% assuming that the first-order error $\nabla\ell(\bw)^\top(\hbw - \bw)$ is close to zero for a converged network and approximating the Hessian with Fisher information matrix $\bF = \frac{1}{n}\sum_{i=1}^n \nabla \ell_i(\mathbf{w}) \nabla \ell_i(\mathbf{w})^\top$ \citep{hassibi1992second,choi2016towards,kim2023squeezellm}.
+
+% Existing post-training quantization methods that use this second-order information further simplify the objective by ignoring off-diagonal entries of $\bF$, reducing it to the weighted $k$-means objective as follows:
+
+% \vspace{-1.5em}
+% \normalsize
+% \begin{align}(\hbw - \bw)^\top \mathrm{diag}(\bF) (\hbw - \bw) = \sum_k F_{kk} (\hat{w}_k - w_k)^2.\end{align} 
+% \normalsize
+
+%In \Cref{prop:chainrule}, we show that minimizing the saliency-weighted output error is equivalent to minimizing the second-order error estimate with respect to the weights in the output channel $\bw_j$ (\cref{eq:second-order}), while \textit{including} the off-diagonal entries of the Fisher information matrix. 
+
+% \mtodo{ Though both are showing that the Fisher matrix approximates the Hessian essentially. The fact that the objective with the gradients is equivalent to the objective with the Fisher matrix is trivial. I don't think this should be a proposition. Maybe call it observation.}
+
+\begin{restatable}{remark}{chainrule} \label{prop:chainrule} 
+The sum of the layer-wise objective in Eq. \eqref{eq:ours} over all layers is equal to the following quadratic approximation of the change in the end loss 
+\begin{equation}\label{eq:ours-sum}
+    n \sum_{l=1}^L  \sum_{j=1}^{d_\mathrm{out}^{(l)}} (\bw^{(l)}_j - \widehat{\bw}^{(l)}_j)^\top \bF^{(l)}_j (\bw^{(l)}_j - \widehat{\bw}^{(l)}_j).
+\end{equation}
+
+%Minimizing the saliency-weighted output error, $\left\lVert \frac{\partial \ell}{\partial \mathbf{z}_j^{(l)}} \odot \left(\bX^{(l)}\hbw_j^{(l)} - \bX^{(l)}\bw_j^{(l)}\right) \right\rVert_2^2$, is equivalent to minimizing quadratic approximation of the change in the end loss, $\frac{1}{2} (\hat{w}_{p:q} - w_{p:q})^\top F_{p:q, p:q} (\hat{w}_{p:q} - w_{p:q})$, where $ p\!=\!\sum_{u=1}^l d_\mathrm{in}^{(u)} d_\mathrm{out}^{(u)} + (j-1) d_\mathrm{in}^{(l)} + 1$, and $q=p + d_\mathrm{in}^{(l)}$. Here, $\bF$ denotes the Fisher information matrix, and $\bw$ represents the vector of concatenated weights from all linear layers.
+\end{restatable}
+The proof of \cref{prop:chainrule} follows from the chain rule, and is given in \Cref{app:proof}. A similar observation was made in \citet{molchanov2019importance}.
+
+Assuming that the quantization grid used is separable over layers, which is typically the case, minimizing the objective in Eq. \eqref{eq:ours-sum} is equivalent to independently minimizing 
+\begin{equation}\label{eq:ours-quad}
+    \sum_{j=1}^{d_\mathrm{out}^{(l)}} (\bw^{(l)}_j - \widehat{\bw}^{(l)}_j)^\top \bH^{(l)}_j (\bw^{(l)}_j - \widehat{\bw}^{(l)}_j), 
+\end{equation}
+for every layer, where $\bH^{(l)}_j = n \bF^{(l)}_j$, or equivalently the layer-wise objective in Eq. \eqref{eq:ours}. 
+
+Thus our proposed objective is a more accurate approximation of the change in the end loss than the layer-wise output error objective \eqref{eq:layerwiseObj}, which assumes 
+$ \frac{\partial \ell}{\partial \bZ^{(l)}} \propto \mathbf{I}$, as well as the weighted $k$-means objective \eqref{eq:kmeans} used in SqueezeLLM, which ignores all off-diagonal entries in the Fisher matrix including those within the blocks $\bF^{(l)}_j$. As a result, our approach achieves better performance, even with the additional approximation discussed in \cref{sec:challenge}, as highlighted in \cref{fig:obj} for non-uniform scalar quantization, and later across other formats in \cref{sec:exp}.
+
+In \cref{fig:fisher1,fig:fisher2}, we visualize a submatrix of the Fisher information matrix corresponding to the first two output channels in the linear layers of the first Transformer block of Llama-2-7B. The visualization confirms that the Fisher matrix exhibits strong off-diagonal values and a prominent block-diagonal structure, with blocks corresponding to $\bF^{(l)}_j$ for the two output channels $j \in \{1,2\}$.
+%of size $d_{\mathrm{in}} \times d_{\mathrm{in}}$. 
+
+
+%Expanding the quadratic approximation shows that our objective explicitly models the pairwise effect of the quantization within the output channel:
+
+% \vspace{-1.5em}
+% \small
+% \begin{align*}
+% &\frac{1}{2} (\hat{w}_{p:q} - w_{p:q})^\top F_{p:q, p:q} (\hat{w}_{p:q} - w_{p:q})\\
+% =~&\frac{1}{2}\sum_{k=p}^q F_{kk} (\hat{w}_k - w_k)^2 \blue{+ \sum_{k=p}^q\sum_{l=p}^{k-1} F_{kl} (\hat{w}_k - w_k)(\hat{w}_l - w_l)},
+% \end{align*} 
+% \normalsize
+% where we highlight the pairwise term in blue.
+% Since our objective independently sums the second-order error estimates across different output channels and layers, this essentially assumes that the Hessian of the end loss with respect to the full weight is block-diagonal.
+%This assumption provides a direct improvement over the weighted $k$-means objective, \cref{eq:kmeans}, which assumes a diagonal Hessian and ignores pairwise interactions. As a result, our approach achieves better performance, as shown by the comparison between \textit{weighted $k$-means} and \textit{GuidedQuant} in \cref{fig:obj}.
+
+% This contrasts with previous PTQ methods that rely on the weighted $k$-means objective, \cref{eq:kmeans}, which assume diagonal Hessian and neglect these pairwise interactions \citep{choi2016towards,kim2023squeezellm}.
+% By modeling the cross-weight interactions in the objective, our method offers a direct enhancement over the weighted $k$-means approach, resulting in a better performance (compare \textit{Weighted $k$-means} and \textit{GuidedQuant} in \cref{fig:obj}).
+
+
+% which explicitly includes the pairwise term with respect to the weights within the output channel (highlighted in blue).
+% This contrasts with previous PTQ methods that rely on the weighted $k$-means objective, \cref{eq:kmeans}, which neglect these pairwise interactions \citep{choi2016towards,kim2023squeezellm}.
+% By modeling the cross-weight interactions in the objective, our method offers a direct enhancement over the weighted $k$-means approach, resulting in a better performance (compare \textit{Weighted $k$-means} and \textit{GuidedQuant} in \cref{fig:obj}).
+
+
+
+\subsection{Averaging Approximation}
+\label{sec:challenge}
+
+The layer-wise output error objective \eqref{eq:layerwiseObj} can be  written as $$\sum_{j=1}^{d_\mathrm{out}^{(l)}} \left(\bw^{(l)}_j - \widehat{\bw}^{(l)}_j\right)^\top \bH^{(l)} \left(\bw^{(l)}_j - \widehat{\bw}^{(l)}_j\right),$$ where $\bH^{(l)} = \bX^{(l)}{}^\top \bX^{(l)} \in \mathbb{R}^{d_\mathrm{in}^{(l)} \times d_\mathrm{in}^{(l)}}$.
+%We omit the layer index $l$ for brevity throughout this section.
+% Recall that $\mathbf{w}_j \in \mathbb{R}^{d_\mathrm{out}}$ and $\mathbf{z}_j \in \mathbb{R}^n$ denote the $j$-th output channel (column) of $\bW$ and $\bZ$, respectively.
+%We begin by revisiting the layer-wise reconstruction objective, where the objective is to minimize 
+% \vspace{-1.5em}
+% \normalsize
+% \begin{align}\label{eq:layerwise-channel}\left\lVert \bX\hbw_j - \bX\bw_j \right\rVert_2^2\end{align}
+% \normalsize
+% for each $\hat{\mathbf{w}}_j \in \mathbb{R}^{d_\mathrm{out}}$.
+ %\Cref{eq:layerwise-channel}, $\bH = \bX^\top \bX \in \mathbb{R}^{d_\mathrm{in} \times d_\mathrm{in}}$, and optimize the following quadratic program:
+% \vspace{-1.5em}
+% \normalsize
+% \begin{align*}\underset{\hat{\mathbf{w}}_j}{\mathrm{minimize}}\;\;(\hbw_j - \bw_j)^\top \bH (\hbw_j - \bw_j).\end{align*}
+% \normalsize
+Most existing heuristics for optimizing this objective, such as GPTQ \cite{frantar2022gptq} and CD \cite{nair2024cdquant, behdin2023quantease},  require access  only to $\bH^{(l)}$ and not $\bX^{(l)}$. 
+Thus, the Hessian matrix $\bH^{(l)}$ is typically precomputed,  which reduces the peak memory usage during optimization,
+%by decoupling the large matrix $\bX\in \mathbb{R}^{n\times d_\mathrm{in}}$ from the quantization process, 
+since $\bX^{(l)} \in \mathbb{R}^{n\times d_\mathrm{in}^{(l)}}$ is much larger than $\bH^{(l)}$, given that $d_\mathrm{in}^{(l)} \ll n$.
+Additionally, the precomputed Hessian can be reused across multiple quantization configurations and bit-widths, amortizing the cost of its computation.
+
+
+Our proposed objective \eqref{eq:ours-quad} can be  seamlessly integrated into any layer-wise output based quantization method by replacing $\bH^{(l)}$ by $\bH^{(l)}_j = n \bF^{(l)}_j$ for each output channel $j$. 
+However, precomputing and storing $\bH^{(l)}_j$ for all $j$ incurs a memory cost of $\Theta ((d_\mathrm{in}^{(l)})^2 d_\mathrm{out}^{(l)})$ and a time complexity of $\Theta (n (d_\mathrm{in}^{(l)})^2 d_\mathrm{out}^{(l)})$ per layer $l$. This is infeasible at the scale of modern LLMs, where both $d_\mathrm{in}^{(l)}$ and $d_\mathrm{out}^{(l)}$ exceed $10^3$, and $n$ is much larger than both.
+
+%prohibitive computation and storage demands that are infeasible to manage.
+
+To address this challenge, we partition the output channels of each layer into $g$ distinct groups ($g \ll d_\mathrm{out}^{(l)}$) and %sharing a single matrix $\overbar{\bH}_k$ within each group obtained by 
+replace the individual Hessian matrices $\bH^{(l)}_j$ within each group $k$ by a shared matrix $\overbar{\bH}_k^{(l)}$, obtained by averaging $\bH^{(l)}_j$ within the group. 
+Formally, let $J_1^{(l)}, \ldots, J_g^{(l)}$ be a partition of the set $\{1, \ldots, d_\mathrm{out}^{(l)}\}$. 
+For each group $k = 1, \ldots, g$, we define %a %group-specific matrix $\overbar{\bH}_k^{(l)}$ by
+$
+    \overbar{\bH}_k^{(l)} = \tfrac{1}{| J_k^{(l)} |} \sum_{j \in J_k^{(l)}} \bH_j^{(l)}. %\\
+ %   &= \bX^\top \left( \frac{1}{| J_k |} \sum_{j \in J_k} \mathrm{diag}\left(\frac{\partial \ell}{\partial \bz_j}\right)^2 \right) \bX.
+$
+The resulting layer-wise objective then becomes
+%Then, for each output channel index $j \in J_k$, we optimize the following quadratic program, using the layer-wise quantization algorithm as a subroutine:
+%\vspace{-1.5em}
+%\normalsize
+\begin{equation}
+\label{eq:ours2}
+\sum_{k=1}^g \sum_{j \in J_k^{(l)}} \left(\bw^{(l)}_j - \widehat{\bw}^{(l)}_j\right)^\top   \overbar{\bH}_k^{(l)} \left(\bw^{(l)}_j - \widehat{\bw}^{(l)}_j\right).
+% \underset{\hat{\bw}_j}{\mathrm{minimize}}\;\;({\hbw}_j - \bw_j)^\top \overbar{\bH}_k ({\hbw}_j - \bw_j).
+\end{equation}
+%\normalsize
+
+Note that by the chain rule, we can write $$\bH_j^{(l)} = \bX^{(l)}{}^\top \Diag\left(\frac{\partial \ell}{\partial \mathbf{z}^{(l)}_j}\right)^2 \bX^{(l)},$$ where $\Diag(\frac{\partial \ell}{\partial \mathbf{z}^{(l)}_j})^2$ is the diagonal matrix whose diagonal entries %$(\frac{\partial \ell}{\partial \mathbf{z}^{(l)}_j})^2$ 
+are the element-wise square of the gradient of $\ell$ with respect to the $j$th column $\bz_j^{(l)}$ of $\bZ^{(l)}$. 
+We can thus compute $\overbar{\bH}_k^{(l)}$ by averaging the squared gradients: 
+%$$\overbar{\bH}_k^{(l)} = \bX^{(l)}{}^\top \left( \frac{1}{| J_k |} \sum_{j \in J_k} \Diag\left(\frac{\partial \ell}{\partial \bz^{(l)}_j}\right)^2 \right) \bX^{(l)}.$$
+$$\overbar{\bH}_k^{(l)} = \bX^{(l)}{}^\top \Diag\left(\frac{1}{| J_k |} \sum_{j \in J_k}\left(\frac{\partial \ell}{\partial \bz^{(l)}_j}\right)^2\right) \bX^{(l)}.$$
+
+This averaging approximation reduces the number of $d_\mathrm{in}^{(l)} \times d_\mathrm{in}^{(l)}$ Hessian matrices that need to be computed for each layer $l$ from $d_\mathrm{out}^{(l)}$ to $g$ (\cref{fig:qual2}). Computing and storing $\overbar{\bH}_k^{(l)}$  for all $k$ requires a significantly lower memory cost of $\Theta((d_\mathrm{in}^{(l)})^2 g)$ and time complexity of $\Theta(n (d_\mathrm{in}^{(l)})^2 g)$ per layer $l$ %+ n d_\mathrm{out}^{(l)}
+(assuming the squared gradients averages are already computed), making the method scalable.
+To partition the output channels, we use a simple strategy that groups every $d_\mathrm{out}^{(l)}/g$ consecutive channels into a single group.
+This simple approach works well in practice, though more sophisticated clustering algorithms may yield additional benefits.
+In our implementation, we scale the gradients by a large constant (we used 
+$10^3$ in all experiments) while computing the averaged Hessians $\overline{\bH}_k$ to prevent underflow.
+
+GuidedQuant quantizes each layer independently by approximately minimizing the layer-wise objective in Eq. \eqref{eq:ours2}.
+A complete overview of GuidedQuant is provided in \Cref{alg:gq}. As discussed, the layer-wise quantization algorithm $\mathcal{Q}$ can be any layer-wise output based quantization method. The gradient computation (Line 2) requires a single backpropagation step on the calibration dataset.
+During this step, we only store the averaged squared gradients $\mathbf{s}_k^{(l)}$, which requires $O(n g L)$ storage.
+
+\looseness=-1 The total memory cost of GuidedQuant (without the backpropagation step) is then $O(L g (d_\mathrm{in}^2 + n))$, and its total time complexity is $O\left(L g ( n d_\mathrm{in}^2 + ~T_{\mathcal{Q}}({d_\mathrm{in}, d_\mathrm{out}}/{g}))\right)$, where $d_\mathrm{in}, d_\mathrm{out}$ are the largest input and output channel dimensions across all $L$ layers and $T_{\mathcal{Q}}(d_1, d_2)$ is the time complexity of quantizing a $d_1 \times d_2$-weight matrix using $\mathcal{Q}$.
+Each step in the for loop (Lines 3-6) can be done in parallel for all groups and layers. As previously discussed, the Hessian matrices $\overline{\bH}_k$'s only need to be computed once, and can be reused for different quantization configurations and bit-widths.
+
+
+%The gradient computation (line 2) requires a single backpropagation step on the calibration dataset, with a complexity of $O(L n d_\mathrm{in} d_\mathrm{out})$, where $d_\mathrm{in}, d_\mathrm{out}$ are the largest input and output channel dimensions across all $L$ layers. We only store the averaged squared gradients $\mathbf{s}_k^{(l)}$.
+%The total memory cost of GuidedQuant is then $O(L d_\mathrm{in}^2 g)$, and its total time complexity is $O\left(L (  n d_\mathrm{in} d_\mathrm{out} + n d_\mathrm{in}^2 g + n d_\mathrm{out} + g ~T_{\mathcal{Q}}({d_\mathrm{in}, d_\mathrm{out}}/{g}))\right)$, where $T_{\mathcal{Q}}(d_1, d_2)$ is the time complexity of quantizing a $d_1 \times d_2$-weight matrix using $\mathcal{Q}$.
+
+%\paragraph{Time Complexity.}
+%Computing the gradient (Lines 1–3) requires $O(d)$ time, where $d$ is the total number of network parameters. Computing the Hessian matrix per layer (Lines 4–6) costs $O(nd_\mathrm{in}^2g)$. Finally, quantizing each layer (Lines 7–9) takes $g T_{\mathcal{Q}}\bigl(\frac{d_\mathrm{in}d_\mathrm{out}}{g}\bigr)$, where $T_{\mathcal{Q}}(N)$ is the time complexity of quantizing an $N$-sized matrix using the algorithm $\mathcal{Q}$. Refer to \cref{app:gq_detail} for further details.
+
+
+% \begin{figure}[t]
+%   \centering
+    \begin{algorithm}[tb]
+    \caption{GuidedQuant}
+    \label{alg:gq}
+    \begin{algorithmic}[1]
+    \INPUT Layer-wise quantization algorithm $\mathcal{Q}$, number of groups $g$, number of linear layers $L$\\
+% {\bf notation:} \\ 
+%   $\bullet$ $\bX^{(l)} \in \mathbb{R}^{n \times d_{\mathrm{in}}^{(l)}}$: input feature of $l$-th layer \\
+%   $\bullet$ $\bW^{(l)} \in \mathbb{R}^{d_{\mathrm{in}}^{(l)} \times d_{\mathrm{out}}^{(l)}}$: weights of the $l$-th layer \\
+%   $\bullet$ $\bZ^{(l)} = \bX^{(l)}\,\bW^{(l)}$: output feature of $l$-th layer \\
+%   $\bullet$ $\mathbf{z}^{(l)}_j \in \mathbb{R}^{d_{\mathrm{out}}^{(l)}}$: $j$-th column of the output feature $\bZ^{(l)}$ \\
+%   $\bullet$ $J_1^{(l)}, \ldots, J_g^{(l)}$: a partition of index set $\{1, \ldots d_\mathrm{out}^{(l)}\}$
+ \STATE $J_k^{(l)} \!\!\gets \{\tfrac{d_\mathrm{out}^{(l)}}{g}(k-1) + 1, \ldots, \tfrac{d_\mathrm{out}^{(l)}}{g}k\}, \forall l \in [L], k \in [g]$
+\STATE $\mathbf{s}_k^{(l)} \gets \frac{1}{| J_k |} \sum_{j \in J_k}(\frac{\partial \ell}{\partial \bz^{(l)}_j})^2, \forall l \in [L],  k \in [g]$
+
+\FORALL{$l \in [L], k \in [g]$}
+        %\STATE $\bS_k^{(l)} \leftarrow \frac{1}{| J_k |} \sum_{j \in J_k}\Diag\left(\frac{\partial \ell}{\partial \bz_j^{(l)}}\right)^2$ %for all $l \in [L], k \in [g]$
+        \STATE $\overbar{\bH}^{(l)}_k \leftarrow {\bX^{(l)}} {}^\top \Diag(\mathbf{s}_k^{(l)}) \bX^{(l)}$% for all $l \in [L], k \in [g]$
+        \STATE $\widehat{\bW}^{(l)}\!\left[:, J_k^{(l)}\right] \leftarrow \mathcal{Q}\left(\overbar{\bH}^{(l)}_k, \bW^{(l)}\!\left[:, J_k^{(l)}\right]\right)$ %for all $l \in [L], k \in [g]$
+    \ENDFOR
+    \OUTPUT $\widehat{\bW}^{(1)}, \ldots, \widehat{\bW}^{(L)}$.
+    \end{algorithmic}
+    \end{algorithm}
+%     \vspace{-2em}
+% \end{figure}
+
+
+
+
+\begin{algorithm}[tb]
+\caption{LNQ}
+\label{alg:lnq}
+\begin{algorithmic}[1]
+\INPUT Hessian of the objective $\bH \in \mathbb{R}^{d_\mathrm{in}\times d_\mathrm{in}}$, input weight $\bW \in  \mathbb{R}^{d_\mathrm{in} \times d_\mathrm{out}}$, initial %codebook $\bc^{(j)}\in \mathbb{R}^m$ and 
+assignment $\bP^{(j)}\in\mathbb{R}^{d_\mathrm{in} \times m}$ for each output channel $j$.\\
+
+\STATE $\bH = \bL \bL^\top$ \hfill \COMMENT{\textit{Cholesky decomposition}}
+\FOR{$j \in \{1, \dots, d_\mathrm{out}\}$}
+    \FOR{$t = 1$ {\bf to} $T$} 
+    \STATE $\mathbf{c}^{(j)} \leftarrow \left(\bP^{(j)}{}^\top \bL \bL^\top \bP^{(j)}\right)^{-1}\bP^{(j)}{}^\top \bL \bL^\top \bw_j$
+    \STATE $\hat{\mathbf{\bw}}_{j} \leftarrow \bP^{(j)} \bc^{(j)}$
+        \FOR{$k = 1$ {\bf to} $K$}
+        \FOR{$i = 1$ {\bf to} $d_\mathrm{in}$}
+        \STATE $c^{(j)}_{q^*} \!\! \leftarrow \!\!\!\!\!\!\!\!\!\underset{\widehat{W}_{ij} \in \{c_1^{(j)}, \ldots, c_m^{(j)}\}}{\mathrm{argmin}} \!\!\!\!\!\! (\hbw_j \!-\! \bw_j)^\top \bH (\hbw_j \!-\! \bw_j)$
+        \STATE $\widehat{W}_{ij} \leftarrow c_{q^*}^{(j)}$
+        \STATE $\forall q\in \{1, \ldots, m\}: P^{(j)}_{iq} =
+                \begin{cases} 
+                1 & \text{if } q = q^*, \\
+                0 & \text{otherwise.}
+                \end{cases}$
+        \ENDFOR
+        \ENDFOR
+    \ENDFOR
+    \STATE $\mathbf{c}^{(j)} \leftarrow \left(\bP^{(j)}{}^\top \bL \bL^\top \bP^{(j)}\right)^{-1}\bP^{(j)}{}^\top \bL \bL^\top \bw_j$
+\ENDFOR
+\OUTPUT $\widehat{\bW} = [\bP^{(1)} \bc^{(1)}, \ldots, \bP^{(d_\mathrm{out})} \bc^{(d_\mathrm{out})}]$.
+\end{algorithmic}
+\end{algorithm}
+
+
+
+\section{Layer-wise Non-uniform Quantization}
+
+% GuidedQuant leverages a layer-wise quantization algorithm to optimize our proposed objective in Problem \eqref{eq:ours2}. 
+% Consequently, the design of the underlying quantization algorithm that solves the corresponding quadratic program can largely impact the overall performance.
+% We observe that, in the context of non-uniform scalar quantization, existing layer-wise quantization algorithms address this problem in a suboptimal manner.
+% To address this gap, we introduce a novel method which overcomes these limitations, which we denote as Layer-wise Non-uniform Quantization (LNQ). LNQ achieves superior performance compared to existing non-uniform scalar quantization method based on layer-wise reconstruction error, and can be seamlessly integrated with the GuidedQuant objective.
+
+The choice of the layer-wise output based quantization method $\mathcal{Q}$ in 
+GuidedQuant is critical to its overall performance. For weight-only non-uniform scalar quantization, the current state-of-the-art layer-wise output based quantization method is the 1D variant of GPTVQ \citep{van2024gptvq}, which alternates between optimizing the codebook via gradient descent and the assignments via GPTQ algorithm \citep{frantar2022gptq}. However, both of these steps can be improved. Given fixed assignments, the codebook admits an optimal closed form solution. Also, for optimizing assignments, recent works have demonstrated that coordinate descent (CD) methods outperform GPTQ in uniform weight-only quantization \citep{behdin2023quantease,nair2024cdquant}. In this section, we introduce Layer-wise Non-uniform Quantization (LNQ), an alternating minimization algorithm which leverages the closed form solution for the codebook and employs CD to optimize the assignments. We then discuss its theoretical guarantees, as well as the memory cost and computational complexity under our efficient implementation.
+%LNQ consistently outperforms GPTVQ 1D and integrates seamlessly with the GuidedQuant framework. LNQ further ensures that the minimization objective does not increase during iterations, and guarantees convergence (\cref{prop:lnq}). 
+
+
+\subsection{Optimization Problem}
+
+%We begin by formulating the non-uniform scalar quantization problem with a layer-wise reconstruction objective and describing our method (LNQ) under this objective. It is worth noting that LNQ is fully compatible with the GuidedQuant objective, and in \cref{sec:exp-wo}, we present results for both LNQ alone and LNQ combined with GuidedQuant (\cref{tab:scalar}).
+
+We omit the layer index $l$ for notational simplicity throughout this section.
+Following prior work, we assign to each output channel a separate codebook, though LNQ can be easily adapted to finer-granularity grouping.
+Non-uniform scalar quantization maps each scalar weight in the column $\mathbf{w}_j \in \mathbb{R}^{d_\mathrm{in}}$ to one of $m=2^b$ real values $\{c^{(j)}_1, \ldots, c^{(j)}_m\}$, where $b\in \mathbb{N}$ is the target bit-width. The quantized weights $\widehat{\mathbf{w}}_j$ can then be expressed as $\widehat{\mathbf{w}}_j = \bP^{(j)} \mathbf{c}^{(j)}$, where $\mathbf{c}^{(j)} \in \mathbb{R}^m$ is the vector containing the codebook values $\{c^{(j)}_1, \ldots, c^{(j)}_m\}$, and $\bP^{(j)} \in \{0, 1\}^{d_\mathrm{in} \times m}$ is the assignment matrix such that $P^{(j)}_{iq} = 1$ if $W_{ij}$ is assigned to $c^{(j)}_q$, and $P^{(j)}_{iq} = 0$ otherwise.
+
+
+The optimization problem for layer-wise output-based non-uniform scalar quantization 
+%Minimizing the layerwise output error objective \eqref{eq:layerwiseObj}
+can then be written as follows:
+%\vspace{-1.5em}
+%\normalsize
+\begin{align}
+\label{eq:nuq-master}
+\underset{\substack{\bP^{(j)} \in \{0, 1\}^{d_\mathrm{in} \times m} \\ \mathbf{c}^{(j)} \in \mathbb{R}^m}}{\mathrm{minimize}}\;\; 
+% \min_{\underset{\mathbf{c}^{(j)} \in \mathbb{R}^m}{\bP^{(j)} \in \{0, 1\}^{d_\mathrm{in} \times m}}} ~~
+&\sum_{j=1}^{d_{\mathrm{out}}}\| \bX\mathbf{w}_j - \bX\bP^{(j)}\mathbf{c}^{(j)} \|_2^2 \nonumber \\
+%&~~~~~~~
+\mathrm{subject\;to\;}~~~~ &\bP^{(j)}\mathbf{1}_m = \mathbf{1}_{d_\mathrm{in}}, 
+\end{align}
+%\normalsize
+%where $\bX \in \mathbb{R}^{n \times d_\mathrm{in}}$ is the input feature map and the $n$ is the number of calibration data.
+where $\mathbf{1}$ is the vector of all ones.
+Note that the optimization for each column $j$ is independent of other columns, and can be done in parallel. %In what follows, we thus omit the index $j$ for notational simplicity.
+%A common strategy for optimizing the problem that involves both continuous and discrete variables (as in Problem \eqref{eq:nuq-master}) is to alternate between optimizing continuous variable $\mathbf{c}$ and discrete variable $\bP$ while fixing the other.
+%We propose an improved method in this framework, but we first discuss the suboptimal practice used in prior work and motivate our approach, highlighting the difference.
+
+
+
+\subsection{LNQ Algorithm} \label{sec:lnq_alg}
+
+%Existing methods to solve Problem \eqref{eq:nuq-master} include GPTVQ 1D, ....
+%Problem \eqref{eq:nuq-master} is NP-Hard. In fact, even optimizing the assignments $\bP^{(j)}$ for a fixed codebook $\mathbf{c}^{(j)}$ corresponds to a closest vector problem, which is NP-Hard to approximate within almost-polynomial factors \cite{Dinur1998}. %CVP is equivalent to an ILS problem where the matrix has full col rank which can be reduced to an ILS problem with invertible matrix using QR decomposition, and in turn can be reduced to the quantization problem by taking x = A^{-1} y.
+
+%corresponds to a quadratic semi-assignment problem, which is generally NP-hard \citep[Section 2.4]{silva2021quadratic}.  
+
+We propose LNQ, an alternating minimization algorithm, which iteratively updates the codebook $\mathbf{c}^{(j)}$ and assignment matrix $\bP^{(j)}$ for each $j$, optimizing one while keeping the other fixed.
+Alternating minimization is a common strategy used by most non-uniform quantization methods, including SqueezeLLM and GPTVQ.
+LNQ quantizes each layer independently.
+We present an overview of LNQ, applied to one layer with weights $\bW \in  \mathbb{R}^{d_\mathrm{in} \times d_\mathrm{out}}$ in \cref{alg:lnq}.
+
+%In the context of LLM quantization, the 1D variant of GPTVQ is the state-of-the-art algorithm that proposes an alternating algorithm to address Problem \eqref{eq:nuq-master} \citep{van2024gptvq}. Specifically, given codebook $\bc$, they first update the discrete assignment $\bP$ using GPTQ algorithm, which iteratively rounds subsets of unquantized weights to the nearest centroid in $\bc$ while correcting the remaining weights to reduce the quantization error. Once $\bP$ is determined, GPTVQ further fine-tunes the continuous codebook $\bc$ with gradient descent algorithm.
+
+% However, observe that for the fixed assignment $\bP$, Problem \eqref{eq:nuq-master} becomes least squares problem, which has a closed-form solution $\bc^*$ for $\bc$ as follows:
+
+Given fixed assignment matrices $\mathbf{P}^{(j)}$, Problem \eqref{eq:nuq-master} reduces to a standard least-squares problem, which admits a closed-form optimal solution  $\bc^{(j)*} = (\bX \bP^{(j)})^\dagger \bX \bw_j$, where $\dagger$ denotes the Moore–Penrose pseudoinverse.
+We assume that the matrix $\bP^{(j)}{}^\top \bH \bP^{(j)}$ is invertible, where recall that $\bH = \bX^\top \bX$.
+Under this assumption, the closed-form solution becomes:
+\begin{align}
+\label{eq:conti-sol}
+\mathbf{c}^{(j)*} = \left(\bP^{(j)}{}^\top \bH \bP^{(j)}\right)^{-1} \bP^{(j)}{}^\top \bH \bw_j.
+\end{align}
+In practice, $\bP^{(j)}{}^\top \bH \bP^{(j)}$ is not always invertible, even when $\bH$ is invertible (for example if no weight is assigned to a given codebook value $c^{(j)}_q$). To address this, we add a small constant $\lambda = 10^{-7}$ to the diagonal of the matrix, as commonly done in prior work \citep{frantar2022optimal, frantar2022gptq, van2024gptvq}.
+In our implementation, we use \texttt{torch.linalg.lstsq} function to compute the least squares solution in Eq. \eqref{eq:conti-sol}, which takes $\bX\bP^{(j)}$ and $\bX\bw_j$ as inputs.
+However, since $\bX$ is not explicitly stored, we compute the Cholesky decomposition of $\bH = \bX^\top \bX$, denoted as $\bH = \bL \bL^\top$, and instead provide $\bL^\top\bP^{(j)}$ and $\bL\bw_j$ to the solver.
+Because Cholesky decomposition requires $\bH$ to be positive definite, we ensure this by adding a small constant to the diagonal of $\bH$.
+
+
+
+For fixed codebooks $\bc^{(j)}$, Problem \eqref{eq:nuq-master} can be equivalently written as 
+\begin{equation}\label{eq:nuq-fixedC}
+    \underset{\widehat{\bw}_j \in \{c_1^{(j)}, \ldots, c_m^{(j)}\}^{d_\mathrm{in}}}{\mathrm{minimize}}
+    \sum_{j=1}^{d_\mathrm{out}} (\widehat{\bw}_j - \bw_j)^\top \bH (\widehat{\bw}_j - \bw_j).
+\end{equation}
+%As discussed above, 
+This problem  corresponds to a closest vector problem with box constraints, which is NP-Hard %even for $m=2$ \cite{micciancio2001hardness}, and is even NP-Hard
+to approximate within any constant factor approximation for $m\geq 2$ \citep[Theorem 1]{arora1997hardness}.  
+Existing heuristics for solving it include OBQ \cite{frantar2022optimal} which does not scale to LLMs with billions of parameters; its faster variant GPTQ \cite{frantar2022gptq};  LDLQ \cite{chee2024quip}, which is a more efficient implementation of GPTQ; greedy CD  \cite{nair2024cdquant}; and cyclic CD \citep{behdin2023quantease, chee2024quip,egiazarian2024extreme}.
+%GPTQ is the most commonly used heuristic used to solve it \citep{frantar2022gptq}.  
+Recent works show that both greedy CD  \cite{nair2024cdquant} and cyclic CD \citep{behdin2023quantease} outperform
+GPTQ on this problem when using a uniform grid.
+We thus adopt the cyclic CD algorithm, since it performs similarly to the greedy variant while being significantly less expensive \citep[Appendix D]{nair2024cdquant}.
+In \Cref{sec:abl_disc}, we present an ablation study that further support this choice, showing that cyclic CD matches or outperforms GPTQ when used within LNQ for non-uniform scalar quantization.
+
+%We prefer the coordinate descent algorithm over the GPTQ algorithm used in GPTVQ, as recent studies have shown that coordinate descent consistently achieves superior performance in minimizing layer-wise reconstruction errors \citep{behdin2023quantease, nair2024cdquant}. 
+
+
+Cyclic CD is an iterative algorithm which iterates over coordinates in a fixed order, minimizing at each iteration the objective with respect to one coordinate, while keeping all others fixed. % \cite{tseng2001convergence}. 
+The minimization for each coordinate (Line 8 in \cref{alg:lnq}) has a closed form solution, as shown in  \citet[Lemma 1]{behdin2023quantease} and \citet[Section B.2]{chee2024quip}: \looseness=-1
+\begin{equation}\label{eq:cd_closed}
+   \hspace{-10pt} \round_j\! \left(\!W_{i,j} - \frac{\bH_{i, [d_\mathrm{in}] \setminus i}}{H_{i,i}} (\widehat{\bW}_{[d_\mathrm{in}] \setminus i, j} - \bW_{[d_\mathrm{in}] \setminus i, j})\!\right),
+\end{equation}
+where $\round_j(\cdot)$ denotes rounding to the nearest point in the grid $\{c_1^{(j)}, \ldots, c_m^{(j)}\}$.
+
+CD is a descent method when initialized with a feasible solution $\widehat{\bw}_j \in \{c_1^{(j)}, \ldots, c_m^{(j)}\}^{d_\mathrm{in}}$, i.e., it monotonically decreases the objective function value. It can be used as a standalone solver for problem \eqref{eq:nuq-fixedC} initialized with the original weights $\bW$, as in \citet{nair2024cdquant, behdin2023quantease},  or  to refine the output of another quantization method, as done in the uniform quantization method QuIP, which runs CD after LDLQ \citep{chee2024quip}. %initialized with its outputted quantized weights. In the latter case, the solution is guaranteed to not deteriorate. 
+
+In LNQ,  at each iteration, we initialize CD with the quantized weights corresponding to the current assignment and codebook $\hat{\mathbf{\bw}}_{j} = \bP^{(j)} \bc^{(j)}$ for each $j$. For the first iteration, any feasible assignment matrix can be used. In our experiments, we initialize with the assignments from SqueezeLLM.  
+Since the codebooks are updated optimally and CD acts as descent method with feasible initialization, it follows that LNQ itself is a descent method and it converges. Refer to \cref{app:proof} for the proof.%as shown in \cref{prop:lnq}. 
+
+%Another key advantage of the proposed LNQ is its guarantee that the objective function value does not increase at each iteration and the algorithm converges, 
+\begin{restatable}{proposition}{lnq} \label{prop:lnq} For any $j \in [d_\mathrm{out}]$, 
+%define $f_j(\cdot, \cdot): \mathbb{R}^m \times \{0, 1\}^{d_\mathrm{in} \times m} \rightarrow \mathbb{R}$ as 
+let $f_j(\bc, \bP) = \left\lVert  \bX\mathbf{w}_j - \bX\bP\mathbf{c} \right\rVert_2^2$, and
+let $\bc_{t}^{(j)}$ and $\bP_{t}^{(j)}$ denote $\bc^{(j)}$ and $\bP^{(j)}$ at the $t$-th iteration of LNQ. Then, $f_j(\bc_{t}^{(j)}, \bP_{t}^{(j)}) \geq f_j(\bc_{{t}+1}^{(j)}, \bP_{t}^{(j)}) \geq f_j(\bc_{{t}+1}^{(j)}, \bP_{{t}+1}^{(j)})$ for all $t$, and the sequence $\{f_j(\bc_{t}^{(j)}, \bP_{t}^{(j)})\}_{t \geq 1}$ converges.
+\end{restatable}
+
+
+%This is achieved through adopting closed-form solution for optimizing $\bc$ and employing the coordinate descent algorithm for optimizing $\bP$.
+%We repeat this alternating optimization process multiple iterations, whereas GPTVQ terminates after a single iteration.
+
+%It is worth noting that both LNQ and Lloyd's algorithm \citep{lloyd1982least} alternate optimization between continuous and discrete variables, adopting optimal solutions for continuous variables. However, LNQ uses coordinate descent for discrete variables, whereas Lloyd's algorithm directly computes optimal discrete solutions. Finding the optimal solution for a discrete variable is possible for in Lloyd's algorithm as it addresses a simpler objective that does not include pairwise term.
+
+Since LNQ is a layer-wise output based method, GuidedQuant can be easily applied to it.
+%by replacing $\bH$ by $\Bar{H}_k$ for each output channel $j$ in group $k$.
+%Importantly, LNQ is fully compatible with the GuidedQuant. 
+In \cref{sec:exp-wo}, we demonstrate the efficacy of LNQ both as a standalone approach and in combination with the GuidedQuant objective. %For the initial codebook $\bc$ and assignment $\bP$, we start from the quantized result of SqueezeLLM \citep{kim2023squeezellm}, which optimizes a Hessian-weighted $k$-means objective using Lloyd’s algorithm \citep{lloyd1982least}.
+
+\paragraph{Time Complexity.} 
+%We provide a summary of the LNQ for a weight matrix $\bW \in \mathbb{R}^{d_\mathrm{in} \times d_\mathrm{out}}$ in \cref{alg:lnq}.
+Computing the Cholesky decomposition of $\bH$ (Line 1) requires $O(d_\mathrm{in}^3)$, optimizing the codebook (Line 4 and 14) requires $O(d_\mathrm{in}^2 m)$, and optimizing the codes (Lines 6-12) requires  $O(d_\mathrm{in}^2 K)$ time complexity.
+The total time complexity of LNQ algorithm is $O(d_\mathrm{in}^3 + d_\mathrm{in}^2 d_\mathrm{out} T (m + K))$. Here, $T$ and $K$ denotes the number of iterations for alternating optimization and the number of cycles in coordinate descent, respectively.
+We provide a detailed analysis of the time complexity in \cref{app:lnq_detail}. 
+We discuss in \cref{sec:CDefficient} how to significantly speedup the implementation of CD on GPU, using precomputation and lazy batch-updates. Precomputation is also used in \citet{behdin2023quantease, chee2024quip}, while lazy batch-updates is only used in \citet{chee2024quip} (though not discussed in the paper). These tricks do no change the theoretical time complexity of CD, but they yield up to $3\times$ speedups in practice.
+
+
+\section{Experiments}\label{sec:exp}
+
+
+\input{tables/speedup}
+
+\input{tables/wo_s_ppl_v3}
+
+
+\input{tables/wo_h_ppl_v3}
+
+
+% In this section, we present experimental results that underscore the versatility and effectiveness of our method across multiple quantization schemes. We begin by examining various quantization scenarios and identifying the formats best suited to each setting, ultimately focusing on three main approaches: weight-only scalar, weight-only vector, and weight-and-activation quantization. We then detail the results of weight-only quantization, demonstrating that our method achieves state-of-the-art PTQ performance, both in scalar and vector quantization.
+% Lastly, we present findings on weight-and-activation quantization, where incorporating the GuidedQuant objective into existing state-of-the-art methods further enhances overall performance.
+% Refer to \cref{sec:gq_diff_quant} for details on how we incorporate GuidedQuant objective into existing methods.
+% Additional experiments and details, including the overall cost of our method, the effect of the number of groups $g$, and the end-to-end fine-tuning results, are provided in \cref{sec:add}.
+
+In this section, we demonstrate the versatility and effectiveness of our method across various quantization schemes.
+We first explore different quantization scenarios and identify the formats best suited to each setting, ultimately focusing on three main approaches: weight-only scalar, weight-only vector, and weight-and-activation quantization.
+By integrating the GuidedQuant objective into existing methods, our results consistently achieve state-of-the-art PTQ performance. 
+Refer to \cref{sec:gq_diff_quant} for details on how we incorporate GuidedQuant objective into existing methods.
+Additional experiments and details, including the overall cost of our method, the effect of the number of groups $g$, and the end-to-end fine-tuning results, are provided in \cref{sec:add}.
+
+\subsection{Weight-only Quantization}
+
+\textbf{Experimental Setup.}
+Weight-only quantization primarily accelerates inference latency in low-batch scenarios, where memory bandwidth constitutes the main bottleneck \citep{gholami2024ai}. Among weight-only techniques, three quantization formats are commonly used: \emph{uniform scalar}, \emph{non-uniform scalar}, and \emph{vector} quantization \citep{frantar2022gptq,kim2023squeezellm,tseng2024qtip}. With fixed bit-width constraints, non-uniform scalar quantization generally outperforms uniform scalar quantization, as its search space encompasses that of uniform scalar quantization. Meanwhile, vector quantization can outperform non-uniform scalar quantization by exploiting additional redundancies across weight dimensions.
+
+
+Despite this, non-uniform scalar quantization offers advantages in inference latency. \Cref{tab:speedup} compares end-to-end single-batch inference latency across these formats using the state-of-the-art GPU kernels: LUT-GEMM \citep{park2022lut} for uniform scalar, Any-Precision-LLM \citep{park2024any} for non-uniform scalar, and QTIP \citep{tseng2024qtip} for vector quantization. Results show that vector quantization incurs higher latency due to its decoding overhead \citep{tseng2024qtip}, whereas uniform and non-uniform scalar quantization have similar latency with minimal decoding overhead. Consequently, non-uniform scalar and vector quantization remain the primary formats of interest for weight-only quantization. In this context, we apply our GuidedQuant to both formats, achieving state-of-the-art performance in each.
+
+For our experiments, we demonstrate the effectiveness of our method on the Llama-2 model family \citep{touvron2023llama}, evaluating on 7B, 13B and 70B model. We use the RedPajama dataset \citep{together2023redpajama} for calibration, following prior work \citep{egiazarian2024extreme, tseng2024quip, tseng2024qtip}, with 1024 sentences, each containing 4096 tokens. We report perplexity on the WikiText2 \citep{wikitext103} and C4 \citep{c4} validation sets.
+
+\textbf{Scalar Post-training Quantization Results.}
+We summarize the results of weight-only scalar quantization in \cref{tab:scalar}, comparing our approach with GPTQ \citep{frantar2022gptq}, SqueezeLLM without mixed precision \citep{kim2023squeezellm}, QuIP \citep{chee2024quip}, and GPTVQ 1D \citep{van2024gptvq}. For GPTQ and QuIP, we report the results from \citet{egiazarian2024extreme}, which used the same or a larger calibration dataset, while for GPTVQ 1D, we reproduce the results with the same calibration data while adjusting the group size to align with the average bit-width for a fair comparison (see \cref{app:gptvq_detail} for details).
+
+We evaluate the performance of LNQ both with and without the GuidedQuant objective. Notably, LNQ combined with GuidedQuant consistently outperforms all baselines across various bit-widths and model sizes. Additionally, LNQ with the layer-wise reconstruction objective surpasses GPTVQ 1D in all settings, demonstrating that our approach improves upon GPTVQ 1D by addressing its suboptimal optimization.
+
+\textbf{Vector Post-training Quantization Results.}
+For vector post-training quantization (PTQ), we present the results in \cref{tab:vector}. We apply GuidedQuant to the state-of-the-art vector PTQ baseline, QTIP \citep{tseng2024qtip}. We implement it on both the 1MAD and 3INST variants and report the variant that performs better among these two.
+Refer to \cref{sec:qtip_var} for results on different variants.
+We compare our approach with the following baselines: GPTVQ \citep{van2024gptvq}, QuIP\# \citep{tseng2024quip}, AQLM \citep{egiazarian2024extreme}, and QTIP \citep{tseng2024qtip}. For QuIP\#, AQLM, and QTIP, we report the results from their respective papers, as they used the same or larger calibration datasets than ours. For GPTVQ, we report the reproduced results using our calibration data.
+Our method consistently outperforms all vector quantization baselines across different bit-widths and model sizes as well.
+
+\label{sec:exp-wo}
+
+
+\subsection{Weight-and-activation Quantization}
+
+Weight-and-activation quantization methods apply uniform quantization on both weights and activations to leverage the faster matrix multiplication units in the hardware \citep{ashkboos2024quarot,liu2024spinquant}.
+% This approach becomes effective in more compute-bound scenarios, such as batched inference tasks.
+State-of-the-art methods for weight-and-activation quantization include QuaRot \citep{ashkboos2024quarot} and SpinQuant \citep{liu2024spinquant}, which use rotation matrices to reduce the activation outliers before applying the uniform quantization. We incorporate our GuidedQuant objective into the weight quantization process of these methods, guiding the model to quantize the weights  more accurately. Specifically, we implement GuidedQuant on top of the SpinQuant using GPTQ weight quantizer and present the results in \cref{tab:wa}.
+Following prior work, we use the WikiText2 dataset \citep{wikitext103} for calibration, with 128 sentences, each containing 2048 tokens \citep{ashkboos2024quarot, liu2024spinquant}.
+Our objective consistently improves the perplexity compared to the baseline methods, demonstrating its effectiveness.
+
+\input{tables/wa_ppl_tmp}
+
+\section{Additional Related Work}
+
+There’s a large body of work on neural network compression, even when considering only quantization for LLMs, making a complete overview infeasible. Instead, we focus here on the works most related to ours. 
+\paragraph{Hessian-based Compression}
+%Second-order error information has long been used to compress neural networks. 
+Neural networks compression based on the second-order Taylor approximation of the end loss (Eq \eqref{eq:second-order}) dates back to the early works of \citet{lecun1989optimal} and \citet{hassibi1992second}. 
+OBD \citep{lecun1989optimal} introduced this approach for pruning, under the assumption that the Hessian matrix is diagonal. % pruned weights using a diagonal Hessian approximation. 
+OBS \citep{hassibi1992second} improved upon this by %incorporating off-diagonal Hessian entries, 
+dropping the diagonal assumption and instead approximating the Hessian by the empirical Fisher information matrix. However, applying OBS to large neural networks remains computationally intractable. To address this, various more efficient Hessian approximations have been proposed, including the K-FAC approximation \citep{martens2015optimizing, zeng2018mlprune, wang2019eigendamage,ouderaa2024the}, block-diagonal Fisher approximation \citep{singh2020woodfisher, kurtic2022optimal, li2021brecq}, and diagonal Fisher approximation \citep{choi2016towards, theis2018faster, kim2023squeezellm, bai2024skim}. Other strategies 
+%include using layer-wise reconstruction objectives \citep{dong2017learning, frantar2022optimal, frantar2022gptq} or 
+directly estimate inverse-Hessian vector products \citep{frantar2021m}. 
+The most similar approaches to GuidedQuant are ones that employ block-diagonal Fisher approximation, which achieve a good trade-off between approximation accuracy and computation and storage cost. %\citep{li2021brecq}, which employs a saliency-weighted layer-wise error objective for CNN quantization.
+However, these methods remain intractable at the scale of modern LLMs (see \cref{app:blk_hess}). 
+%However, applying this objective directly to modern LLMs is both computationally and storage-wise intractable, thus we resolve the issue by averaging the Hessian within each group of output neurons.
+
+\paragraph{Gradient-based Compression} Various compression methods are based on a first-order Taylor approximation of the end loss, with respect to output feature maps or gates applied to them \cite{molchanov2017pruning,molchanov2019importance, you2019gate}, or weights \cite{ding2019global}. The one most similar to GuidedQuant is \cite{molchanov2019importance}, which employs the same criterion in Eq. \eqref{eq:ours} to prune filters and neurons in vision models. However, as explained in \cref{sec:challenge}, adopting this criterion for quantizing modern LLMs is infeasible, without the averaging approximation we propose.  
+
+\paragraph{Non-uniform Scalar PTQ for LLMs}
+PTQ encompasses a vast array of work, so we focus on non-uniform scalar PTQ methods for LLMs that use look-up tables (codebooks) for weight decoding, which are closely related to our LNQ algorithm. One approach is zero-shot quantization, which requires no calibration data: Dynamic Tree Quantization \citep{dettmers20218} defines a new data type with dynamic exponential bits and stores decoded values in the codebook; Quantile Quantization \citep{dettmers2023case} saves quantile values of the weight distribution; and QLoRA \citep{dettmers2023qlora} introduces the NF4 data type using quantiles of a standard normal distribution. These methods share a global codebook, with each layer maintaining its own scale parameters. HIGGS \citep{malinovskii2024pushing} further refines this by adopting MSE-optimal grids for the standard normal distribution and applying rotation matrices to approximate Gaussian weight distributions. Another line of work involves one-shot quantization methods that optimize the output quantization error using calibration data. For instance, SqueezeLLM \citep{kim2023squeezellm} optimizes separate channel-wise codebooks via the $k$-means algorithm, while a 1D variant of GPTVQ \citep{van2024gptvq} alternates between optimizing assignments with the GPTQ algorithm and refining codebooks with gradient descent. The GPTVQ 1D shows the strongest performance among this line of research.
+Although not a scalar PTQ method, the vector quantization variant of AQLM \citep{egiazarian2024extreme} also follows a similar paradigm, optimizing assignments through CD and codebooks via gradient descent. \looseness=-1
+
+\section{Conclusion}
+
+We introduced GuidedQuant, a novel PTQ approach that integrates gradient information from the end loss while preserving cross-weight dependencies within output channels. GuidedQuant improves state-of-the-art methods  across quantization formats, including weight-only scalar, weight-only vector, and weight-and-activation quantization. Furthermore, we identified inefficiencies in the current state-of-the-art methods for non-uniform scalar quantization and proposed LNQ, a new algorithm that, when combined with GuidedQuant, improves over the state-of-the-art performance. These contributions advance the efficiency and accuracy of quantization for modern LLMs.
+
+\section*{Impact Statement}
+This paper presents work whose goal is to advance the field of
+Machine Learning. There are many potential societal consequences 
+of our work, none which we feel must be specifically highlighted here.
+
+\section*{Acknowledgements}
+This work was supported by Samsung Electronics Co., Ltd. (IO250418-12669-01), % NPRC
+Mobile eXperience (MX) Business, Samsung Electronics Co., Ltd., % MX
+Institute of Information \& Communications Technology Planning \& Evaluation (IITP) grant funded by the Korea government (MSIT) [No. RS-2020-II200882, (SW STAR LAB) Development of deployable learning intelligence via self-sustainable and trustworthy machine learning, No. RS-2021-II211343, Artificial Intelligence Graduate School Program (Seoul National University), and No. 2022-0-00480, RS-2022-II220480, Development of Training and Inference Methods for Goal-Oriented Artificial Intelligence Agents], % STAR LAB, AI graduate, Goal oriented
+and Basic Science Research Program through the National Research Foundation of Korea (NRF) funded by the Ministry of Education (RS-2023-00274280). % NRF
+Hyun Oh Song is the corresponding author.
+
+% % Acknowledgements should only appear in the accepted version.
+% \section*{Acknowledgements}
+
+% \textbf{Do not} include acknowledgements in the initial version of
+% the paper submitted for blind review.
+
+% If a paper is accepted, the final camera-ready version can (and
+% usually should) include acknowledgements.  Such acknowledgements
+% should be placed at the end of the section, in an unnumbered section
+% that does not count towards the paper page limit. Typically, this will 
+% include thanks to reviewers who gave useful comments, to colleagues 
+% who contributed to the ideas, and to funding agencies and corporate 
+% sponsors that provided financial support.
+
+% \section*{Impact Statement}
+
+% Authors are \textbf{required} to include a statement of the potential 
+% broader impact of their work, including its ethical aspects and future 
+% societal consequences. This statement should be in an unnumbered 
+% section at the end of the paper (co-located with Acknowledgements -- 
+% the two may appear in either order, but both must be before References), 
+% and does not count toward the paper page limit. In many cases, where 
+% the ethical impacts and expected societal implications are those that 
+% are well established when advancing the field of Machine Learning, 
+% substantial discussion is not required, and a simple statement such 
+% as the following will suffice:
+
+% ``This paper presents work whose goal is to advance the field of 
+% Machine Learning. There are many potential societal consequences 
+% of our work, none which we feel must be specifically highlighted here.''
+
+% The above statement can be used verbatim in such cases, but we 
+% encourage authors to think about whether there is content which does 
+% warrant further discussion, as this statement will be apparent if the 
+% paper is later flagged for ethics review.
+
+
+% In the unusual situation where you want a paper to appear in the
+% references without citing it in the main text, use \nocite
+
+\bibliography{main}
+\bibliographystyle{icml2025}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% APPENDIX
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newpage
+\appendix
+\onecolumn
+\section{Proofs}
+\label{app:proof}
+Here, we prove \cref{prop:chainrule} and \cref{prop:lnq}, each restated here for convenience.
+
+\chainrule*
+% \begin{remark} \label{prop:chainrule2} 
+% Minimizing the proposed objective $\left\lVert \frac{\partial \ell}{\partial \mathbf{z}} \odot (\bX\hbw - \bX\bw) \right\rVert_2^2$ is equivalent to minimizing second-order error estimate, $\frac{1}{2} (\hbw - \bw)^\top \bF (\hbw - \bw)$, where $\bF$ is the Fisher information matrix $\frac{1}{n}\sum_{i=1}^n \nabla \ell_i(\mathbf{w}) \nabla \ell_i(\mathbf{w})^\top$.
+% \end{remark}
+\begin{proof}
+Recall that $\bZ^{(l)} = \bX^{(l)} {\bW}^{(l)}$. Then, by chain rule we have that $\frac{\partial \ell_i}{\partial \bw^{(l)}_j} = \frac{\partial \ell_i}{\partial Z_{ij}^{(l)}} (\bX^{(l)}_{i,:})^\top$. Note also that $\frac{\partial \ell}{\partial Z_{ij}^{(l)}} = \frac{\partial \ell_i}{\partial Z_{ij}^{(l)}}$. Hence, 
+\begin{align*}
+    \left\lVert \frac{\partial \ell}{\partial \bZ^{(l)}} \odot (\bX^{(l)} {\bW}^{(l)} - \bX^{(l)} \widehat{\bW}^{(l)}) \right\rVert_F^2 &=  \sum_{j=1}^{d_\mathrm{out}^{(l)}} \sum_{i=1}^n \left(\frac{\partial \ell_i}{\partial Z_{ij}^{(l)}}\bX^{(l)}_{i,:} (\bw^{(l)}_j - \widehat{\bw}^{(l)}_j)\right)^2 \\
+    &=  \sum_{j=1}^{d_\mathrm{out}^{(l)}} \sum_{i=1}^n \left(\left(\frac{\partial \ell_i}{\partial \bw^{(l)}_j}\right)^\top(\bw^{(l)}_j - \widehat{\bw}^{(l)}_j) \right)^2\\
+    &= n \sum_{j=1}^{d_\mathrm{out}^{(l)}} (\bw^{(l)}_j - \widehat{\bw}^{(l)}_j)^\top \bF^{(l)}_j (\bw^{(l)}_j - \widehat{\bw}^{(l)}_j),
+\end{align*}
+where the last equality follows from the definition of the Fisher blocks $\bF^{(l)}_j= \tfrac{1}{n} \sum_{i=1}^n (\frac{\partial \ell_i}{\partial \bw^{(l)}_j})(\frac{\partial \ell_i}{\partial \bw^{(l)}_j})^\top$.
+%=  \tfrac{1}{n} \sum_{i=1}^n (\frac{\partial \ell_i}{\partial Z_{ij}^{(l)}})^2 (\bX^{(l)}_{i,:})^\top \bX^{(l)}_{i,:} = \tfrac{1}{n} \X^\top \diag(\frac{\partial \ell_i}{\partial Z_{ij}^{(l)}})^2 \X$.
+Taking the sum over $l \in [L]$ on both sides yields the claim. 
+\iffalse
+We can derive the second-order error estimate, $\frac{1}{2} (\hbw - \bw)^\top \bF (\hbw - \bw)$, from the proposed objective as follows:
+\begin{align*}
+    \left\lVert \frac{\partial \ell}{\partial \mathbf{z}} \odot (\bX\hbw - \bX\bw) \right\rVert_2^2 &= \sum_{i=1}^n \left(\frac{\partial \ell_i}{\partial z_i}\left(X_{i,:}^\top \hbw - X_{i,:}^\top \bw\right)\right)^2 \\
+    &= \sum_{i=1}^n \left(\frac{\partial \ell_i}{\partial (X_{i,:}^\top \bw)}\left(X_{i,:}^\top \hbw - X_{i,:}^\top \bw\right)\right)^2 \\
+    &= \sum_{i=1}^n \left(\frac{\partial \ell_i}{\partial (X_{i,:}^\top \bw)}X_{i,:}^\top \left(\hbw - \bw\right)\right)^2 \\
+    &= \sum_{i=1}^n \left(\frac{\partial \ell_i}{\partial (X_{i,:}^\top \bw)}\frac{\partial \left(X_{i,:}^\top \bw\right)}{\partial \bw} \left(\hbw - \bw\right)\right)^2 \\
+    &= \sum_{i=1}^n \left(\frac{\partial \ell_i}{\partial \bw} \left(\hbw - \bw\right)\right)^2 = \sum_{i=1}^n \left(\nabla \ell_i(\bw)^\top \left(\hbw - \bw\right)\right)^2  \\
+    &= \sum_{i=1}^n \left(\hbw - \bw\right)^\top \nabla \ell_i(\bw) \nabla \ell_i(\bw)^\top \left(\hbw - \bw\right)  \\
+    &= n\left(\hbw - \bw\right)^\top \left(\frac{1}{n} \sum_{i=1}^n \nabla \ell_i(\bw) \nabla \ell_i(\bw)^\top\right) \left(\hbw - \bw\right)  \\
+    &= n\left(\hbw - \bw\right)^\top \bF \left(\hbw - \bw\right)
+\end{align*}
+Therefore, minimizing the proposed objective, $\left\lVert \frac{\partial \ell}{\partial \mathbf{z}} \odot (\bX\hbw - \bX\bw) \right\rVert_2^2$, is equivalent to minimizing second-order error estimate, $\frac{1}{2} (\hbw - \bw)^\top \bF (\hbw - \bw)$.
+\fi
+\end{proof}
+
+\lnq*
+
+\begin{proof} We first show that the objective value is non-increasing in LNQ. For all $t \geq 1$, we have $\bP_{t}^{(j)}\mathbf{1}_m = \mathbf{1}_{d_\mathrm{in}}$ and thus the corresponding quantized weights $\hat{\mathbf{\bw}}_{j} = \bP^{(j)}_{t} \bc^{(j)}_{t}$ are feasible 
+Hence, CD is initialized with a feasible solution at each iteration $t$, so it acts as a descent method. Then, 
+%By the definition of the update step for $\bc$ and $\bP$, we have: 
+\begin{align*} 
+f_j(\bc_{t}^{(j)}, \bP_{t}^{(j)}) &\geq f_j(\bc_{{t}+1}^{(j)}, \bP_{t}^{(j)}) &&\text{(since $\bc_{{t}+1}^{(j)} = \underset{\bc^{(j)} \in \mathbb{R}^m}{\mathrm{argmin}}\;\;f_j(\bc, \bP_{t})$)} \\ 
+&\geq f_j(\bc_{{t}+1}^{(j)}, \bP_{{t}+1}^{(j)}), &&\text{(since CD does not increase the objective value)} 
+\end{align*} 
+for all $t \geq 1$.
+%For a formal proof that coordinate descent is non-increasing, refer to Eq. (17) in \citep{luo1992convergence}.
+Since $f_j(\bc,\bP)$ is bounded below by $0$, the sequence $\{f_j(\bc_{t}^{(j)}, \bP_{t}^{(j)})\}$ is monotonically non-increasing and bounded below. Hence, it converges to its infimum by the monotone convergence theorem. 
+\end{proof}
+
+
+
+
+
+\section{Hyperparameters and Details}
+\label{sec:hyperparam}
+
+In this section, we clarify the hyperparameters and details of the methods discussed in the main paper.
+
+\subsection{GuidedQuant} \label{app:gq_detail}
+
+The proposed GuidedQuant method has a single hyperparameter: the number of group $g$ used to average the Hessian matrices $\overbar{\bH}_j$ (see \cref{sec:challenge}). 
+For weight-only quantization experiments, we set $g=4$ for Llama-2-7B and Llama-2-13B, and $g=2$ for Llama-2-70B. For weight-and-activation quantization experiments, we set $g=1$.
+For the hyperparameter $g$, we selected the number of groups to be as large as possible within the limits of our computational and memory constraints. Notably, GuidedQuant also maintains strong performance with smaller values of $g$ (see \cref{sec:group}).
+
+Computing the Hessian (Line 4 in \cref{alg:gq}) and running the quantization algorithm $\mathcal{Q}$ (Line 5 in \cref{alg:gq}) for each group and layer can be parallelized.
+We parallelize Hessian computation across groups. For quantization, we parallelize across groups in LNQ + GuidedQuant, while in QTIP + GuidedQuant and SpinQuant + GuidedQuant, we run this step in a sequential manner to minimally change the codebase of the original methods.
+
+
+
+\subsection{LNQ} \label{app:lnq_detail}
+
+%We first provide the summary of LNQ algorithm in \cref{alg:lnq}.
+The proposed LNQ method has two hyperparameters: (1) the number of iterations during which we alternate between optimizing $\bc$ and $\bP$ ($T$ in \cref{alg:lnq}), and (2) the number of coordinate descent iterations over the output dimensions ($K$ in \cref{alg:lnq}). For Llama-2-7B and Llama-2-13B, we use $T=2$ and $K=4$, and for Llama-2-70B, we use $T=1$ and $K=4$ in all the experiments.
+
+We further explain a derivation of the time complexity of the proposed LNQ algorithm (\cref{alg:lnq}), discussed in \cref{sec:lnq_alg}. First, the time complexity of the Cholesky decomposition for a matrix $\bH \in \mathbb{R}^{d_\mathrm{in} \times d_\mathrm{in}}$ is $O(d_\mathrm{in}^3)$ (Line 1).  
+
+For optimizing the codebook (Line 4 and 14), we analyze the computational cost within the loop as follows:  
+\vspace{-1em}
+\begin{itemize} \itemsep=0pt
+    \item Computing $\bL^\top \bP^{(j)}$ requires $O(d_\mathrm{in}^2 m)$ time.
+    \item Computing $\bL^\top \bw_j$ requires $O(d_\mathrm{in}^2)$ time.
+    \item \texttt{torch.linalg.lstsq} function uses QR decomposition of $\bL^\top \bP^{(j)}$ to compute least squares solution, which requires $O(d_\mathrm{in} m^2)$ time.
+\end{itemize}
+\vspace{-1em}
+Since $d_\mathrm{in} \gg m$, the dominant cost is $O(d_\mathrm{in}^2 m)$. 
+% Considering the loop iterations, the total complexity for optimizing codebook is $O(d_\mathrm{in}^2 d_\mathrm{out} m)$.
+
+For computing $\hat{\bw}_j = \bP^{(j)} \bc^{(j)}$ (Line 5), the cost is $O(d_\mathrm{in}m)$.
+
+
+% For optimizing the assignments using CD, the coordinate-wise solution for each coordinate $i$ (Line 8-10) can be computed as follows \citep[Lemma 1]{behdin2023quantease}, \citep[Section B.2]{chee2024quip}:
+
+% \vspace{-1em}
+% \begin{align}
+%     &\!\!\!\!\!\!\underset{\widehat{W}_{i,j} \in \{c_1^{(j)}, \ldots, c_m^{(j)}\}}{\mathrm{argmin}} \!\!\!\! (\hbw_j \!-\! \bw_j)^\top \bH (\hbw_j \!-\! \bw_j) \label{eq:cd_exhaustive}
+%  %   \\= &\!\!\!\!\underset{\widehat{W}_{i,j} \in \{c_1, \ldots, c_m\}}{\mathrm{argmin}} \!\!\!\!  H_{i,i} \left( \widehat{W}_{i,j} - W_{i,j} \right)^2 - 2  \left(\widehat{W}_{[]d_{in} \setminus i, j} - W_{d_{in} \setminus i, j} \right) H_{i, d_\mathrm{in} \setminus i}\left(\widehat{W}_{i,j} - W_{i,j}  \right) 
+%     \\= &~~~\round_j\left(W_{i,j} - \frac{\bH_{i, [d_\mathrm{in}] \setminus i}}{H_{i,i}} \left(\widehat{\bW}_{[d_\mathrm{in}] \setminus i, j} - \bW_{[d_\mathrm{in}] \setminus i, j}\right)\right), \label{eq:cd_closed}
+% \end{align}
+% where $\round_j(\cdot): \mathbb{R} \rightarrow \mathbb{R}$ denotes rounding to the nearest point in the grid $\{c_1^{(j)}, \ldots, c_m^{(j)}\}$. 
+%Evaluating all possible choices exhaustively and finding solution for Eq. \eqref{eq:cd_exhaustive} requires $O(d_\mathrm{in} m)$ per update. 
+%Using the closed-form solution (Eq. \eqref{eq:cd_closed}) reduces 
+In CD, the cost of the minimizing the objective for each coordinate $i$ (Line 8, Eq. \eqref{eq:cd_closed}) is $O(d_\mathrm{in} + m)$. Since $d_\mathrm{in} \gg m$, the dominant cost is $O(d_\mathrm{in})$. 
+% In our work, we use the parallelized exhaustive approach since the targeted bit-width and $m$ are sufficiently small. For larger bit-widths, the closed-form solution is recommended to reduce runtime. 
+Considering loop iterations, optimizing the code (Lines 6-12) takes $O(d_\mathrm{in}^2 K)$ time complexity.
+
+Therefore, the cost of Lines 4-12 is $O(d_\mathrm{in}^2 (m + K))$, and the cost of Lines 2-15 is $O(d_\mathrm{in}^2 d_\mathrm{out} T (m + K))$.
+Including the Cholesky decomposition, the total time complexity of LNQ algorithm is $O(d_\mathrm{in}^3 + d_\mathrm{in}^2 d_\mathrm{out} T (m + K))$.
+
+% \mtodo{Closed form solution update for CD is as follows for each $i$ by \citep[Lemma 1]{behdin2023quantease}: 
+% \begin{align*}
+%     \hat{W}_{i, :} &= \text{round}(W_{i, :} - \frac{H_{i, d_{in} \setminus i}}{H_{i,i}} (\hat{W}_{d_{in} \setminus i, :} - {W}_{d_{in} \setminus i, :})), \\
+%     &= \text{round}(\hat{W}_{i, :} - \frac{H_{i, :}}{H_{i,i}} (\hat{W} - {W}))
+% \end{align*}
+% where $\text{round}$ is rounding to the nearest point. The cost of this update is $O(d_{in} d_{out})$, so the cost per iteration of CD is $O(d_{in}^2 d_{out})$.
+% }
+
+
+    \begin{algorithm}[t]
+    \caption{Efficient CD algorithm with precomputation}
+    \label{alg:cd_v1}
+    \begin{algorithmic}[1]
+    \INPUT Hessian of the objective $\bH \in \mathbb{R}^{d_\mathrm{in}\times d_\mathrm{in}}$, input weight $\bW \in  \mathbb{R}^{d_\mathrm{in} \times d_\mathrm{out}}$, current codebook $\bc^{(j)}\in \mathbb{R}^m$ and current quantized weight $\hbW \in  \mathbb{R}^{d_\mathrm{in} \times d_\mathrm{out}}$. Initialize $\mathbf{Q} \in \{1, \ldots, m\}^{d_\mathrm{in} \times d_\mathrm{out}}$ (rounded indices).\\
+    \vspace{1em}
+    \STATE $\mathbf{\widetilde{H}} \gets \diag(\bH)^{-1} \bH$ , $\bU \gets \mathrm{StrictUpper}(\mathbf{\widetilde{H}})$.
+    \vspace{0.5em}
+    \FOR{$k = 1$ {\bf to} $K$}
+    \STATE $\bB \gets \bU (\hbW - \bW)$
+    \FOR{$i = 1$ {\bf to} $d_\mathrm{in}$}
+    \STATE $\hbW_{i, :} \leftarrow \round(\bW_{i, :} - \bB_{i, :})$, $\mathbf{Q}_{i, :} \gets \mathrm{RoundIdx}(\bW_{i, :} - \bB_{i, :})$
+    \STATE $\bB_{(i+1):, :} \gets \bB_{(i+1):, :} + \bU_{(i+1):, i} (\hbW_{i,:} - \bW_{i,:})$
+    \ENDFOR
+    \ENDFOR
+    \STATE $\forall i \in [d_\mathrm{in}], j \in [d_\mathrm{out}], q\in [m]: P^{(j)}_{iq} =
+            \begin{cases} 
+            1 & \text{if } q = Q_{ij}, \\
+            0 & \text{otherwise.}
+            \end{cases}$ \hfill \COMMENT{Extracting assignment matrix}
+    \OUTPUT $\bP^{(1)}, \ldots, \bP^{(d_\mathrm{out})}$.
+    \end{algorithmic}
+    \end{algorithm}
+    
+    \begin{algorithm}[t]
+    \caption{Efficient CD algorithm with precomputation and lazy batch-updates}
+    \label{alg:cd_v2}
+    \begin{algorithmic}[1]
+    \INPUT Hessian of the objective $\bH \in \mathbb{R}^{d_\mathrm{in}\times d_\mathrm{in}}$, input weight $\bW \in  \mathbb{R}^{d_\mathrm{in} \times d_\mathrm{out}}$, current codebook $\bc^{(j)}\in \mathbb{R}^m$ and current quantized weight $\hbW \in  \mathbb{R}^{d_\mathrm{in} \times d_\mathrm{out}}$. Initialize $\mathbf{Q} \in \{1, \ldots, m\}^{d_\mathrm{in} \times d_\mathrm{out}}$ (rounded indices).\\
+    \vspace{1em}
+    \STATE $\mathbf{\widetilde{H}} \gets \diag(\bH)^{-1} \bH$ , $\bU \gets \mathrm{StrictUpper}(\mathbf{\widetilde{H}})$.
+    \vspace{0.5em}
+    \FOR{$k = 1$ {\bf to} $K$}
+    \STATE $\bB \gets \bU (\hbW - \bW)$
+    \FOR{$s = 1,~ b+1, ~2b+1, \ldots, ~ d_\mathrm{in} - b + 1$ }
+    \FOR{$i = s$ {\bf to} $s + b - 1$}
+    \STATE $\hbW_{i, :} \leftarrow \round(\bW_{i, :} - \bB_{i, :})$, $\mathbf{Q}_{i, :} \gets \mathrm{RoundIdx}(\bW_{i, :} - \bB_{i, :})$
+    \STATE $\bB_{(i+1):(s+b), :} \gets \bB_{(i+1):(s+b), :} + \bU_{(i+1):(s+b), i} (\hbW_{i,:} - \bW_{i,:})$
+    \ENDFOR
+    \STATE $\bB_{(s+b):, :} \gets \bB_{(s+b):, :} + \bU_{(s+b):, s:(s+b)} (\hbW_{s:(s+b),:} - \bW_{s:(s+b),:})$
+    \ENDFOR
+    \ENDFOR
+    \STATE $\forall i \in [d_\mathrm{in}], j \in [d_\mathrm{out}], q\in [m]: P^{(j)}_{iq} =
+            \begin{cases} 
+            1 & \text{if } q = Q_{ij}, \\
+            0 & \text{otherwise.}
+            \end{cases}$ \hfill \COMMENT{Extracting assignment matrix}
+    \OUTPUT $\bP^{(1)}, \ldots, \bP^{(d_\mathrm{out})}$.
+    \end{algorithmic}
+    \end{algorithm}
+
+
+\subsection{Efficient Implementation of CD Algorithm in LNQ}\label{sec:CDefficient}
+In the LNQ algorithm (\cref{alg:lnq}), computing the solution across all output channels $j \in [d_\mathrm{out}]$ is independent and thus fully parallelizable. Therefore, we perform the coordinate descent (CD) updates for each output channel in parallel.
+
+\paragraph{Coordinate-wise Closed-form Solution.} For a given quantized weight matrix $\hbW \in \mathbb{R}^{d_\mathrm{in} \times d_\mathrm{out}}$, the CD update for the $i$-th input coordinate can be computed in parallel using the coordinate-wise closed-form solution as follows \citep[Lemma 1]{behdin2023quantease}:
+\begin{align} \hbW_{i,:} \gets \round\left(\bW_{i,:} - \frac{\bH_{i, [d_\mathrm{in}] \setminus i}}{H_{i,i}} \left(\hbW_{[d_\mathrm{in}] \setminus i, :} - \bW_{[d_\mathrm{in}] \setminus i, :}\right)\right), \label{eq:cd_closed_par} \end{align}
+where $\round(\cdot): \mathbb{R}^{1 \times d_\mathrm{out}} \rightarrow \mathbb{R}^{1 \times d_\mathrm{out}}$ rounds $j$-th element to the nearest point in the grid $\{c_1^{(j)}, \ldots, c_m^{(j)}\}$.
+We adopt this coordinate-wise closed-form solution within the CD loop.
+
+\paragraph{Precomputation Trick.}
+
+On GPUs, the coordinate-wise CD update in Eq.~\eqref{eq:cd_closed_par} can be accelerated by precomputing parts of the update that remain unchanged during previous coordinate updates.
+Specifically, when updating the $i$-th coordinate, the components of $\hbW$ corresponding to coordinates $(i+1)$ to $d_\mathrm{in}$ remain fixed and can therefore be precomputed before entering the CD loop:
+\begin{align*}
+\bB \coloneqq \frac{\bH_{i, [d_\mathrm{in}] \setminus i}}{H_{i,i}} \left(\hbW_{[d_\mathrm{in}] \setminus i, :} - \bW_{[d_\mathrm{in}] \setminus i, :}\right) = \underbrace{\frac{\bH_{i, 1:i}}{H_{i,i}} \left(\hbW_{1:i, :} - \bW_{1:i, :}\right)}_{\text{Cannot be precomputed before the CD loop}} + \underbrace{\frac{\bH_{i, (i+1):}}{H_{i,i}} \left(\hbW_{(i+1):, :} - \bW_{(i+1):, :}\right)}_{\text{Can be precomputed before the CD loop}}.
+\end{align*}
+
+To take advantage of this, we precompute the second term (which corresponds to future coordinates) for all $i \in [d_\mathrm{in}]$ in parallel using matrix operations before entering the CD loop:
+\begin{align*} \bB \gets \mathrm{StrictUpper}(\widetilde{\bH}) (\hbW - \bW), \end{align*}
+where $\widetilde{\bH}$ is obtained by dividing each row of $\bH$ by the corresponding diagonal entry $H_{i,i}$, and $\mathrm{StrictUpper}(\cdot)$ extracts the strictly upper triangular part of the matrix.
+
+During the CD loop, we use the precomputed $\bB$ to compute the coordinate-wise update in Eq.~\eqref{eq:cd_closed_par}, and after updating the $i$-th coordinate, we incrementally update $\bB$ to reflect the new value of $\hbW_{i,:}$:
+\begin{align*}
+&\hbW_{i, :} \leftarrow \round(\bW_{i, :} - \bB_{i, :})\\
+&\bB_{(i+1):, :} \gets\bB_{(i+1):, :} +  \mathrm{StrictUpper}(\mathbf{\widetilde{H}})_{(i+1):,i} (\hbW_{i,:} - \bW_{i,:}).
+\end{align*}
+The full CD algorithm incorporating this precomputation strategy is provided in \cref{alg:cd_v1}.
+
+This acceleration trick has been proposed in QuIP \citep[Appendix B.2.] {chee2024quip} and QuantEase \citep{behdin2023quantease}. It is worth noting that this precomputation trick does not change the theoretical time complexity, but improves practical performance by exploiting the GPU parallelization. In particular, the CD update for the $i$-th coordinate in \cref{eq:cd_closed_par} requires $2 d_\mathrm{out}(d_\mathrm{in} - 1)$ FLOPs without precomputation, while with precomputation, the cost is reduced to $2 d_\mathrm{out}(d_\mathrm{in} - i)$ FLOPs.
+
+\paragraph{Lazy Batch-updates.}
+
+After incorporating the precomputation trick, we observe that the update steps within the CD loop (Lines 4–7 in \cref{alg:cd_v1}) resemble the OBQ update scheme used in the GPTQ method \citep{frantar2022optimal,frantar2022gptq}. In OBQ, each iteration involves rounding a single coordinate and adjusts the not-yet-rounded coordinates accordingly. Analogously, our CD update with precomputation rounds $\bW_{i, :} - \bB_{i, :}$ for the $i$-th coordinate and incrementally updates $\bB_{(i+1):, :}$ to reflect the new values of $\hbW_{i, :}$.
+
+Both OBQ and our CD update suffer from a low compute-to-memory ratio: although each iteration involves relatively few FLOPs, it requires frequent reading and writing to large matrices. As a result, these updates tend to be memory-bound and suffer from poor GPU utilization.
+To mitigate this, GPTQ introduces \textit{lazy batch-updates}, in which a batch of coordinates (with batch size $b = 128$) is processed together. Within each batch, updates are applied sequentially to each coordinate, while corrections are made only for the remaining unprocessed coordinates within the batch. Once all $b$ coordinates in the batch are updated, a global correction step is performed for the rest of the matrix. This strategy improves memory efficiency by reducing the frequency of global updates.
+
+We adopt this lazy batch-updates approach in our CD implementation with precomputation trick. Specifically, we restrict updates to the relevant portion of $\bB$ within each block of $b$ coordinates, and defer global updates to $\bB$ until the entire block has been processed. This significantly reduces memory-bound operations and enhances GPU utilization. The final efficient CD algorithm incorporating both precomputation trick and lazy batch-updates is given in \cref{alg:cd_v2}.
+
+QuIP \citep{chee2024quip} also supports lazy batch-updates in their open-source code, though it is not mentioned in their paper. QuantEase \citep{behdin2023quantease} does not use this approach in their implementation.
+As with the precomputation trick, lazy batch-updates do not change the theoretical time complexity. However, they substantially accelerate the overall algorithm in practice by better utilizing GPU resources.
+
+
+\paragraph{Speedup Factor}
+
+To demonstrate the speedup achieved by our optimization techniques for the CD algorithm, we report the quantization time for quantizing the Llama-2-7B model into 4-bit precision on a single RTX 6000 Ada GPU.
+Without any optimizations, adopting the naive strategy of exhaustively evaluating the objective function for all coordinate choices and selecting the option with the lowest value takes 3.9 hours to quantize the entire model. Applying the coordinate-wise closed-form solution described in Eq. \eqref{eq:cd_closed_par} reduces this time to 2.7 hours. Incorporating the precomputation trick further lowers it to 1.2 hours. Finally, applying lazy batch-updates brings the total quantization time down to just 0.9 hours.
+Overall, these optimizations yield more than a 4$\times$ speedup in end-to-end quantization time on GPU.
+
+
+\subsection{GPTVQ} \label{app:gptvq_detail}
+In the original GPTVQ paper \citep{van2024gptvq}, the authors used 128 sentences from the WikiText2 dataset \citep{wikitext103}, each containing 2048 tokens, as a calibration data.
+For a fair comparison, we reproduced their method using their open-sourced code but used 1024 sentences of RedPajama dataset \citep{together2023redpajama}, each containing 4096 tokens.
+We adopted their default hyperparameters except for the group size and block size, which we adjusted to match the average bit width when comparing with different methods in \cref{tab:scalar}.
+We provide a complete list of GPTVQ hyperparameters for each table in \cref{tab:hp_gptvq}.
+
+\input{tables/hp_gptvq}
+
+
+\section{Details on Experimental Setup}
+\label{sec:details}
+
+This section provides a detailed explanation of the experimental settings used.
+
+% \subsection{Quantization Objectives Comparison (\cref{fig:obj})}\label{sec:objComparisonSetup}
+
+% In \cref{fig:obj}, we evaluate the effects of different quantization objectives on perplexity, in the setting of weight-only non-uniform scalar quantization. We measure the perplexity on WikiText2 with the context size of 4096. 
+% For the \textit{Layer-wise} output error (Eq. \eqref{eq:layerwiseObj}) and \textit{GuidedQuant} approximated (Eq. \eqref{eq:ours2}) objectives, we use the proposed LNQ algorithm (\cref{alg:lnq}) to optimize them. For the \textit{weighted $k$-means} objective (Eq. \eqref{eq:kmeans}), we use the SqueezeLLM method, which employs Lloyd's algorithm to optimize it.
+% %the $k$-means clustering objective 
+% \citep{kim2023squeezellm,lloyd1982least}.
+% These results are taken from \cref{tab:scalar} and thus they follow the same experimental setup therein.
+% It is worth noting that both LNQ and Lloyd’s algorithm alternate between optimizing continuous and discrete variables, adopting the optimal solution for the continuous variable. The difference lies in how they handle the discrete variables: LNQ relies on coordinate descent, whereas Lloyd’s algorithm directly finds the optimal discrete solution. Finding the optimal solution for a discrete variable is possible for in Lloyd's algorithm as it addresses a simpler objective that does not include pairwise term.
+
+\subsection{End-to-end Inference Throughput Experiments (\cref{tab:speedup})}\label{sec:inferSetup}
+
+
+\input{tables/speedup_full}
+
+In \cref{tab:speedup}, we measure each model’s inference throughput in generating 100 tokens on RTX 4090 GPU, after integrating the kernels with into a PyTorch-based inference pipeline optimized with the \texttt{torch.compile} function \citep{ansel2024pytorch,nvidia2019cuda}. For QTIP, our chosen vector quantization kernel, we adopt the HYB variant of it as its GPU kernel is publicly available, though it is possible to implement fast GPU kernels with other variants as well \citep{tseng2024qtip}.
+
+For the base model and for models quantized using uniform or non-uniform scalar formats, we fuse the query/key/value projection matrices into one linear layer and the up/gate projection matrices into another when measuring the throughput. This fusion trick can be applied to QTIP as well, provided the matrices are fused before quantization and the scale parameters are shared across layers. However, in the main paper, we present QTIP results without fusion to match the original experimental setup (and reported numbers) from their work, in which they quantize the layers independently without fusing them. Meanwhile, scalar quantization methods quantize the layer in an output channel-wise manner, and this allows fusing matrices even when layers are quantized separately.
+
+For completeness, we include \cref{tab:speedup_full}, which also shows QTIP’s fused end-to-end throughput (measured using dummy values) to illustrate the impact of fusion, restating the relevant results from \cref{tab:speedup}. Although the fusion boosts the throughput, it does not change the conclusion that QTIP still runs more slowly than the scalar quantization methods.
+
+
+
+\subsection{Implementation Details for Different Quantization Types} \label{sec:gq_diff_quant}
+
+GuidedQuant employs a quantization algorithm $\mathcal{Q}$ as a subroutine (Line 8 in \cref{alg:gq}). In this section, we clarify which specific quantization algorithm $\mathcal{Q}$ each method uses, which GuidedQuant builds upon in \cref{alg:gq}. We integrate GuidedQuant with three different quantization methods: (1) LNQ for weight-only scalar quantization, (2) QTIP for weight-only vector quantization, and (3) SpinQuant for weight-and-activation quantization. LNQ adopts the algorithm shown in \cref{alg:lnq}, QTIP uses the BlockLDLQ algorithm proposed in \citet{tseng2024quip}, and SpinQuant employs the GPTQ algorithm introduced in \citet{frantar2022gptq}.
+
+
+
+
+
+\input{tables/cost_quant}
+\input{tables/cost_hess}
+
+
+% \paragraph{Weight-only PTQ experiments (\cref{tab:scalar} and \cref{tab:vector})}
+
+% \paragraph{Weight-and-activation PTQ experiments (\cref{tab:wa})}
+
+
+\section{Additional Results and Discussions}
+
+\label{sec:add}
+
+\subsection{Quantization Cost} In this section, we present a detailed breakdown of the computational costs associated with our method, as summarized in \cref{tab:cost_quant} and \cref{tab:cost_hess}. The layer-wise quantization methods on which we build typically require two phases: (1) caching the Hessian matrices to disk, and (2) loading them to quantize weights based on these cached Hessian matrices. It is worth noting that the cost of the first phase (caching) can be amortized if one needs to quantize the same model multiple times at different bit-widths or configurations, as the Hessian matrices can be reused. We report the weight quantization cost in \cref{tab:cost_quant}, and the Hessian-caching cost in \cref{tab:cost_hess}.
+
+From \cref{tab:cost_quant}, observe that for $g=1$, the quantization is identical to standard layer-wise quantization, since the Hessian size is the same. 
+Even for $g=2$ or $g=4$, the quantization cost does not increase by more than 50\%. This is because while more Hessian matrices are employed, each weight block to be quantized becomes correspondingly smaller, leaving the total computation unchanged.
+All these steps can be performed in an embarrassingly parallel manner; for example, quantizing Llama-2-70B using our LNQ algorithm takes less than three hours when using 8 RTX 6000 Ada GPUs.
+
+We further report the cost of caching Hessian matrices in \cref{tab:cost_hess}, along with the number of GPU used and the disk size requirements. Note that while we used 4 GPUs for caching, this process is also fully parallelizable; using fewer GPUs will simply take longer (it can run on a single GPU), whereas additional GPUs can shorten the total time. Finally, our method’s disk-space requirement is proportional to the number of groups $g$. However, we highlight that for constrained disk space, choosing a smaller number of groups can still capture most of the performance benefits (\cref{tab:group}).
+
+
+
+\subsection{Results on Llama-3 Models}
+
+\input{tables/wo_s_llama3}
+In this section, we present the results of evaluating LNQ and LNQ combined with GuidedQuant on Llama-3-8B and Llama-3-70B models, comparing with SqueezeLLM under a weight-only scalar quantization setting. We present the results in \cref{tab:scalar-llama3}.
+We use RedPajama dataset \citep{together2023redpajama} for calibration with 1024 sentences, each containing 4096 tokens.
+We set the number of groups to be $g=1$ for Llama-3-8B and Llama-3-70B, and set the hyperparameters for LNQ (and LNQ + GuidedQuant) to be $T=2, K=4$ for Llama-3-8B and $T=1, K=4$ for Llama-3-70B model.
+LNQ with GuidedQuant consistently outperforms the baselines, demonstrating the robustness and effectiveness of our approach.
+
+
+
+\subsection{Additional Inference Throughput Results}
+
+\input{tables/wo_s_llama2_speedup}
+GuidedQuant leverages existing CUDA kernels (Any-Precision-LLM kernel \citep{park2024any} for weight-only scalar and QTIP kernel \citep{tseng2024qtip} for weight-only vector quantization) and optimizes assignment and codebook values, thus achieving improved performance without sacrificing inference throughput. To validate this, we compare weight-only scalar PTQ results on Llama-2 models across methods using the same CUDA kernel, as shown in \cref{tab:scalar-llama2-speedup}. Specifically, we report perplexity and end-to-end throughput for SqueezeLLM, LNQ, and LNQ + GuidedQuant, all using the Any-Precision Kernel \citep{park2024any}. Throughput is measured on an RTX 3090 GPU as the average of 5 runs, with standard deviation in parentheses. Results confirm that our methods (LNQ and LNQ + GuidedQuant) achieve better perplexity while maintaining the same throughput as other method using the identical kernel.
+
+
+\subsection{Evaluations on Zero-shot and Few-shot Downstream Benchmarks}
+
+In this section, we provide the evaluations on zero-shot and few-shot downstream tasks of our methods (LNQ and LNQ + GuidedQuant) alongside baselines (SqueezeLLM and GPTVQ 1D) under the weight-only scalar quantization settings, using Llama-2-7B and Llama-2-13B models, in \cref{tab:wo_downstream}. The evaluation includes eight zero-shot tasks: BoolQ \citep{clark2019boolq}, PIQA \citep{bisk2020piqa}, SIQA \citep{sap2019siqa}, HellaSwag \citep{zellers2019hellaswag}, WinoGrande \citep{sakaguchi2019winogrande}, ARC-easy \citep{clark2018think}, ARC-challenge \citep{clark2018think}, and OBQA \citep{mihaylov2018can}. For a few-shot benchmark, we include results on the MMLU \citep{hendrycks2021measuring} benchmark in a 5-shot setting.
+We evaluate on these tasks using version 0.4.3 of the \texttt{lm-evaluation-harness} library \citep{eval-harness}.
+
+\cref{tab:wo_downstream} reports both accuracy and standard error for all methods. We highlight the best-performing results, as well as those whose accuracy falls within the top score $\pm$ standard error, under the same bit width constraint. The results show that LNQ combined with GuidedQuant consistently matches or surpasses baseline performance, with notable improvements in extreme quantization scenarios, such as 2-bit quantization.
+
+\input{tables/wo_downstream}
+
+\subsection{Results on Varying the Number of Groups $g$}
+\label{sec:group}
+In this section, we present results on how varying the number of groups $g$ (introduced in \cref{sec:challenge}) affects performance, focusing on whether fewer groups preserve accuracy or introduce trade-offs when averaging the Hessian within each group. \cref{tab:group} summarizes the impact of changing $g$ under a non-uniform scalar quantization scheme. 
+While increasing $g$ can moderately improve results in extreme cases (e.g., quantizing models into 2 bits), performance differences across the number of groups remain minimal in other scenarios.
+Note that for weight-only quantization experiments, we chose $g=4$ for Llama-2-7B and Llama-2-13B, and $g=2$ for Llama-2-70B. Still, smaller number of groups are sufficient for achieving most of the performance gains, making them a practical choice for resource-constrained scenarios.
+
+
+
+\input{tables/group}
+
+
+
+
+\subsection{Ablation Study on Assignments Optimization in LNQ}
+\label{sec:abl_disc}
+
+In this section, we evaluate our choice of using cyclic CD algorithm instead of GPTQ to solve Problem \eqref{eq:nuq-master} for a fixed codebook $\bc^{(j)}$ in LNQ. In particular, we compare two variants of LNQ with the GuidedQuant objective:  the variant described in \cref{sec:lnq_alg}, which updates the assignments using cyclic CD, and alternative variant that uses GPTQ for assignments updates. Both variants update the codebook using the closed-form solution in \eqref{eq:conti-sol}. We report the results on Llama-2-7B model, evaluated on  WikiText2 and C4 datasets, in \cref{tab:abl_cd}.
+Our experiments show that CD consistently outperforms or matches GPTQ, validating our choice of using CD to  optimize the assignment matrix $\bP^{(j)}$.
+
+%In \cref{tab:abl_cd}, we report the results of the ablation experiments evaluating our choice to optimize $\bP$ (with a fixed $\bc$) using the coordinate descent algorithm for Problem \eqref{eq:nuq-master}.
+%We compare the coordinate descent algorithm with the GPTQ algorithm, which is previously employed for discrete assignment optimization in GPTVQ \citep{van2024gptvq}, with both methods optimizing the codebook via the solution of least squares problem.
+%We present results obtained using the GuidedQuant objective together with the LNQ algorithm in Llama-2-7B model, evaluated in WikiText2 and C4 dataset.
+
+
+\input{tables/disc_abl}
+
+
+\subsection{End-to-end Fine-tuning Results}
+\label{sec:e2e}
+Recent weight-only quantization methods have explored fine-tuning quantized models using extensive data and compute to improve performance for low-bit models \citep{tseng2024quip, tseng2024qtip, malinovskii2024pvtuning}. In \cref{tab:scalar_ft}, we summarize the performance of quantized models after further fine-tuning on end loss using more data and compute for scalar weight-only quantization. 
+We implement PV-Tuning \citep{malinovskii2024pvtuning} in non-uniform scalar quantization setting and report the performance of both our model and SqueezeLLM after fine-tuning with it.
+For SqueezeLLM and LNQ + GuidedQuant, we obtain the results using the official open-source implementation of PV-Tuning.
+Our fine-tuning setup uses training data from RedPajama dataset \citep{together2023redpajama}, with a context size of 4096 tokens, a batch size of 128 sentences, and fine-tuning for 128 steps in 2-bit quantization and 32 steps in 3-bit quantization.
+For GPTQ (uniform scalar quantization), we report the results from the PV-Tuning paper \citep{malinovskii2024pvtuning}.
+
+The results in \cref{tab:scalar_ft} show that our method remains superior, though the gap narrows at larger bit-widths. We hypothesize that existing PTQ methods, which rely on less accurate surrogate objectives, have smaller gaps at higher bit-widths, allowing fine-tuning to narrow the difference. However, in more extreme compression settings, where the gap is wider, our method maintains its advantage even after fine-tuning.
+
+% For QTIP, the authors reported their own fine-tuned results using the fine-tuning algorithm from QuIP\# \citep{tseng2024quip, tseng2024qtip}. We follow their fine-tuning procedure while using the same calibration and fine-tuning data, applying the process to both our model and QTIP. We report the HYB variant of QTIP for here, following the original paper \citep{tseng2024qtip}.
+% The results in \cref{tab:scalar_ft} show that our method remains superior, though the gap narrows at larger bit-widths. We hypothesize that existing PTQ methods, which rely on less accurate surrogate objectives, have smaller gaps at higher bit-widths, allowing fine-tuning to narrow the difference. However, in more extreme compression settings, where the gap is wider, our method maintains its advantage even after fine-tuning.
+
+
+\input{tables/wo_s_ppl_ft_v1}
+
+
+
+\subsection{Results on Smaller Bit-width in Weight-and-activation Quantization}
+
+In weight-and-activation quantization, we further conduct an additional experiments with lower bit-widths for weights, specifically 2-bit and 3-bit, while keeping activations and KV caches at 4-bit precision (denoted as W2A4KV4 and W3A4KV4, respectively), on Llama-2-7B model. The results, shown in \cref{tab:wa_extreme}, demonstrate that GuidedQuant outperforms baseline methods by larger margin in these more extreme scenarios, highlighting the strength of our approach under stricter bit-width constraints. 
+
+\input{tables/wa_extreme}
+
+
+
+
+\subsection{Comparison with mixed-precision variant of SqueezeLLM}
+
+The dense-and-sparse variant of SqueezeLLM \citep{kim2023squeezellm}, which preserves a small fraction of weights in 16-bit precision to maintain accuracy, is orthogonal to our method and can be combined with it. 
+Accordingly, in \cref{tab:wo_dns}, we report results for SqueezeLLM, LNQ, and LNQ + GuidedQuant methods, with the dense-and-sparse approach applied to all of them, using the identical experimental setting with \cref{tab:scalar}.
+Following the original SqueezeLLM paper, we retain 0.45\% of the weights in 16-bit and evaluate with 2-, 3-, and 4-bit quantization on the Llama-2-7B model. 
+The results show that LNQ with GuidedQuant consistently outperforms the baselines in the dense-and-sparse setting as well, demonstrating the superiority and robustness of our method.
+
+\input{tables/wo_s_dns}
+
+\subsection{Results on Different QTIP Variants (1MAD, 3INST, HYB)}
+\label{sec:qtip_var}
+\input{tables/qtip_vars}
+
+The original QTIP paper introduced three variants of their method: 1MAD, 3INST, and HYB \citep{tseng2024qtip}. Both 1MAD and 3INST are look-up table-free methods, while HYB incorporates a small look-up table that fits within the L1 cache of modern GPUs.
+The authors reported post-training quantization results without fine-tuning for the 1MAD and 3INST formats, while quantization with fine-tuning was reported for the HYB format. To maintain consistency, we report the better-performing variant between 1MAD and 3INST in \cref{tab:vector} for both QTIP and our method (QTIP + GuidedQuant). For completeness, the full performance results across 1MAD and 3INST are provided in \cref{tab:qtip}.
+
+It is worth noting that QTIP has only open-sourced the CUDA acceleration kernel for HYB, although it is theoretically possible to implement kernels for 1MAD and 3INST. Therefore, we also include the post-training quantization results (without fine-tuning) for the HYB format as well, summarized in \cref{tab:qtip}. The results show that the variations among QTIP methods have minimal impact on the results, and our method consistently outperforms all others in \cref{tab:vector}, regardless of the QTIP variant chosen.
+
+\subsection{Discussion on Block-diagonal Fisher Approximation}\label{app:blk_hess}
+
+
+% \begin{figure}[t]
+%   \centering
+%   \includegraphics[width=1.0\textwidth]{figures/fisher_approx.pdf}
+%   \caption{Visualization result of the Fisher information matrix for the first two output channels in the \texttt{self\_attn.o\_proj} layer of the first Transformer block in Llama-2-7B model ($8192 \times 8192$ size matrix). Left: the original Fisher matrix; Middle: the WoodFisher style block-diagonal approximation (block size $B=4$); Right: the GuidedQuant approximation (group size $g=4$). Each output channel in this layer has $4096$ weights, thus the matrix represents the components that correspond to two output channels. Both approximations are compared under an equal storage budget.}
+%   \label{fig:fisher_approx}
+% \end{figure}
+
+% \mtodo{I'm commenting out these figures for now to avoid slow compilation}
+% \iffalse
+
+\begin{figure}[t]
+    \centering
+    % Column Titles
+    \makebox[0.06\textwidth]{} % Empty space for row labels
+    \makebox[0.28\textwidth]{{Fisher (Original)}} \hfill
+    \makebox[0.28\textwidth]{{WoodFisher}} \hfill
+    \makebox[0.28\textwidth]{{GuidedQuant (Ours)}} 
+
+   % \vspace{0.5em} % Small space before images
+
+    \makebox[0.06\textwidth][c]{\raisebox{0.5\height}{\rotatebox{90}{ \shortstack{\texttt{self\_attn}\\\texttt{q\_proj}}}}} % Right-aligned row label
+   % \hfill
+    \begin{minipage}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{hessian_figures/000_self_attn_q_proj.png}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{hessian_figures/000_self_attn_q_proj_block_diag_4.png}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{hessian_figures/000_self_attn_q_proj_ours.png}
+    \end{minipage}
+
+    \vspace{1em} % Space between rows
+
+    \makebox[0.06\textwidth][c]{\raisebox{0.5\height}{\rotatebox{90}{\shortstack{\texttt{self\_attn}\\\texttt{k\_proj}}}}} % Right-aligned row label
+    %\hfill
+    \begin{minipage}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{hessian_figures/001_self_attn_k_proj.png}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{hessian_figures/001_self_attn_k_proj_block_diag_4.png}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{hessian_figures/001_self_attn_k_proj_ours.png}
+    \end{minipage}
+
+    \vspace{1em} % Space between rows
+
+    \makebox[0.06\textwidth][c]{\raisebox{0.5\height}{\rotatebox{90}{\shortstack{\texttt{self\_attn}\\\texttt{v\_proj}}}}} % Right-aligned row label
+   % \hfill
+    \begin{minipage}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{hessian_figures/002_self_attn_v_proj.png}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{hessian_figures/002_self_attn_v_proj_block_diag_4.png}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{hessian_figures/002_self_attn_v_proj_ours.png}
+    \end{minipage}
+
+    \vspace{1em} % Space between rows
+    
+    \makebox[0.06\textwidth][c]{\raisebox{0.5\height}{\rotatebox{90}{\shortstack{\texttt{self\_attn}\\\texttt{o\_proj}}}}} % Right-aligned row label
+    %\hfill
+    \begin{minipage}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{hessian_figures/003_self_attn_o_proj.png}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{hessian_figures/003_self_attn_o_proj_block_diag_4.png}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{hessian_figures/003_self_attn_o_proj_ours.png}
+    \end{minipage}
+
+    \caption{Visualization of the scaled Fisher information matrix, $n\bF_j^{(l)} \times 10^6$, for the first two output channels in the \texttt{self\_attn.q\_proj}, \texttt{self\_attn.k\_proj}, \texttt{self\_attn.v\_proj}, and \texttt{self\_attn.o\_proj} layer of the first Transformer block in Llama-2-7B model. Left: the original Fisher matrices; Middle: the WoodFisher style block-diagonal approximation (block size $B=4$ for all of the layers); Right: the GuidedQuant approximation (the number of groups $g=4$). Both approximations are compared under an equal storage budget.}
+    \label{fig:fisher1}
+\end{figure}
+
+
+
+
+\begin{figure}[t]
+    \centering
+    % Column Titles
+    \makebox[0.06\textwidth]{} % Empty space for row labels
+    \makebox[0.3\textwidth]{{Fisher (Original)}} \hfill
+    \makebox[0.3\textwidth]{{WoodFisher}} \hfill
+    \makebox[0.3\textwidth]{{GuidedQuant (Ours)}} 
+
+    %\vspace{0.5em} % Small space before images
+
+    \makebox[0.06\textwidth][c]{\raisebox{0.5\height}{\rotatebox{90}{\shortstack{\texttt{mlp}\\\texttt{gate\_proj}}}}}% Right-aligned row label
+    \hfill
+    \begin{minipage}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{hessian_figures/004_mlp_gate_proj.png}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{hessian_figures/004_mlp_gate_proj_block_diag_2.png}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{hessian_figures/004_mlp_gate_proj_ours.png}
+    \end{minipage}
+
+    \vspace{1em} % Space between rows
+
+    \makebox[0.06\textwidth][c]{\raisebox{0.5\height}{\rotatebox{90}{\shortstack{\texttt{mlp}\\\texttt{up\_proj}}}}} % Right-aligned row label
+    \hfill
+    \begin{minipage}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{hessian_figures/005_mlp_up_proj.png}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{hessian_figures/005_mlp_up_proj_block_diag_2.png}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{hessian_figures/005_mlp_up_proj_ours.png}
+    \end{minipage}
+
+    \vspace{1em} % Space between rows
+
+    \makebox[0.06\textwidth][c]{\raisebox{0.5\height}{\rotatebox{90}{\shortstack{\texttt{mlp}\\\texttt{up\_proj}}}}}  % Right-aligned row label
+    \hfill
+    \begin{minipage}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{hessian_figures/006_mlp_down_proj.png}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{hessian_figures/006_mlp_down_proj_block_diag_11.png}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{hessian_figures/006_mlp_down_proj_ours.png}
+    \end{minipage}
+
+    \caption{Visualization of the scaled Fisher information matrix, $n\bF_j^{(l)} \times 10^6$, for the first two output channels in the \texttt{mlp.gate\_proj}, \texttt{mlp.up\_proj}, and \texttt{mlp.down\_proj} layer of the first Transformer block in Llama-2-7B model. Left: the original Fisher matrices; Middle: the WoodFisher style block-diagonal approximation (block size $B=2$, $B=2$, and $B=11$, respectively); Right: the GuidedQuant approximation (the number of groups $g=4$). Both approximations are compared under an equal storage budget.}
+    \label{fig:fisher2}
+\end{figure}
+
+% \fi
+
+
+In this section, we review existing neural network compression methods that use a block-diagonal Fisher matrix approximation of the Hessian and highlight their differences from GuidedQuant.
+In particular, we discuss WoodFisher \citep{singh2020woodfisher} for pruning CNNs, Optimal BERT Surgeon \citep{kurtic2022optimal} for pruning BERT models, and BRECQ \citep{li2021brecq} for quantizing CNNs.
+
+%We denote by $B \in \mathbb{N}$ the size of the row and the column of each block.
+%, following the notation of \citep{kurtic2022optimal}.
+
+WoodFisher and Optimal BERT Surgeon use blocks of arbitrary size $B \times B$ along the diagonal to reduce the storage cost. 
+WoodFisher explores $B$ size of $\{20, 100, 1000, 5000, 12288, 37000\}$ in ResNet-20 \citep{he2015deep}, while Optimal BERT Surgeon uses $B=50$, since the larger block size does not fit in the memory.
+BRECQ leaves the blocks that correspond to the parameters within each residual block in CNNs, and further uses a first-order Taylor approximation on the residual block's outputs to estimate the second-order error for each block to avoid the need to handle prohibitively large matrices.
+
+The proposed GuidedQuant maintains the blocks corresponding to each output channel, resulting the $B$ size to be $4096$ to $11008$ for Llama-2-7B model. Directly computing these block-diagonal matrices would be infeasible, requiring over $110$ TB for and more than $13,000$ GPU hours on RTX 6000 Ada GPU for Llama-2-7B. To address this, GuidedQuant averages the Fisher diagonal blocks within each group, approximately preserving dependencies within each output channel at the scale of modern LLMs. We present the theoretical complexity of GuidedQuant in \cref{sec:challenge}, report its practical cost in \cref{tab:cost_hess}, and report the performance of approximating more (opting for smaller number of groups) in \cref{sec:group}.
+
+% In \cref{fig:fisher1,fig:fisher2}, we visualize a submatrix of the Fisher information matrix for the \texttt{self\_attn.o\_proj} layer within the first Transformer block of the Llama-2-7B model, along with corresponding approximation results.
+% Since the \texttt{self\_attn.o\_proj} layer contains $4096^2$ weights, fully visualizing its Fisher information matrix would result in a matrix of size $4096^2 \times 4096^2$, which is computationally infeasible. Therefore, we restrict our visualization to the Fisher information matrix corresponding to first two output channels within this layer, producing an $8192 \times 8192$ matrix (each output channel has $4096$ weights).
+% The visualization demonstrates that the original Fisher information matrix has a prominent block-diagonal structure, with blocks of size $4096$. This pattern suggests stronger interactions between weights within the same output channel compared to interactions across different channels.
+% Notably, our GuidedQuant approximation captures significantly more structural detail than the WoodFisher-style block-diagonal approximation. The WoodFisher approach selects arbitrary-sized blocks along the diagonal and retains them, limiting its representation capability.
+% Both approximation methods were evaluated using an equal storage budget, specifically with a block size of $B=4$ for WoodFisher and a group size of $g=4$ for GuidedQuant.
+
+% In \cref{fig:fisher1,fig:fisher2}, we visualize a submatrix of the Fisher information matrix for the linear layers within the first Transformer block of the Llama-2-7B model, along with corresponding approximation results, computed on full calibration data, which consists of 1024 sentences with 4096 tokens each of RedPajama dataset.
+% Since the each linear layer contains $d_\mathrm{in} d_\mathrm{out}$ weights, fully visualizing its Fisher information matrix would result in a matrix of size $d_\mathrm{in} d_\mathrm{out} \times d_\mathrm{in} d_\mathrm{out}$, which is computationally infeasible. Therefore, we restrict our visualization to the Fisher information matrix corresponding to first two output channels within this layer, producing an $2 d_\mathrm{in} \times 2d_\mathrm{in}$ matrices (each output channel has $d_\mathrm{in}$ weights).
+% There are 7 linear layers inside the Transformer block of Llama-2-7B model, which are \texttt{self\_attn.q\_proj}, \texttt{self\_attn.k\_proj}, \texttt{self\_attn.v\_proj}, \texttt{self\_attn.o\_proj}, \texttt{mlp.gate\_proj}, \texttt{mlp.up\_proj}, and \texttt{mlp.down\_proj}.
+% For first six layers, the $d_\mathrm{in}=4096$, thus $8192 \times 8192$ matrix is visualized, while for the last layer (\texttt{mlp.down\_proj}), the layers are $d_\mathrm{in}=11008$, thus $22016 \times 22016$ is visualized.
+
+% We visualize the approximation strategy of WoodFisher-style block-diagonal approximation (choosing arbitrary size $B$ along the diagonal), and our proposed GuidedQuant strategy (choosing block size to be $d_\mathrm{in} \times d_\mathrm{in}$ and averaging them within the group).
+% WoodFisher with block size of $B$ requires $B d_\mathrm{in} d_\mathrm{out}$ storage in total, while GuidedQuant with $g$ number of groups requires $g d_\mathrm{in}^2$ storage in total.
+% For fair comparison, we choose block size to be $B = g d_\mathrm{out}/d_\mathrm{in}$ for WoodFisher, and round it up in case it would not result in natural number, giving them a favor. This results in $B=4$ for \texttt{self\_attn.q\_proj}, \texttt{self\_attn.k\_proj}, \texttt{self\_attn.v\_proj}, \texttt{self\_attn.o\_proj}, $B=2$ for \texttt{mlp.gate\_proj}, \texttt{mlp.up\_proj}, and $B=11$ for \texttt{mlp.down\_proj}.
+% The visualization demonstrates that the original Fisher information matrix has strong non-diagonal values, whith some of them having a prominent block-diagonal structure, with blocks size of $d_\mathrm{in} \times d_\mathrm{in}$. This pattern suggests stronger interactions between weights within the same output channel compared to interactions across different channels.
+% Our GuidedQuant approximation in general captures significantly more structural detail than the WoodFisher-style block-diagonal approximation. The WoodFisher approach selects arbitrary-sized blocks along the diagonal and retains them, limiting its representation capability.
+
+
+
+In \cref{fig:fisher1,fig:fisher2}, we illustrate submatrices of the scaled Fisher information matrix, $n\bF_j^{(l)} \times 10^6$, for the linear layers in the first Transformer block of the Llama-2-7B model, alongside corresponding approximation results. 
+Here, $n$ denotes the number of calibration data, and the results are computed using calibration data from the RedPajama dataset, which consists of 1024 sentences with 4096 tokens each.
+Since each linear layer in the model contains $d_{\mathrm{in}} \times d_{\mathrm{out}}$ weights, fully visualizing its Fisher information matrix would yield a matrix of size $d_{\mathrm{in}} d_{\mathrm{out}} \times d_{\mathrm{in}} d_{\mathrm{out}}$, which is computationally prohibitive. Therefore, we restrict our visualization to the submatrix corresponding to the first two output channels of each layer. Since each output channel has $d_{\mathrm{in}}$ weights, this results in visualizing a $2 d_{\mathrm{in}} \times 2 d_{\mathrm{in}}$ matrix.
+Within the Transformer block of the Llama-2-7B model, there are seven linear layers: \texttt{self\_attn.q\_proj}, \texttt{self\_attn.k\_proj}, \texttt{self\_attn.v\_proj}, \texttt{self\_attn.o\_proj}, \texttt{mlp.gate\_proj}, \texttt{mlp.up\_proj}, and \texttt{mlp.down\_proj}.
+For the first six layers, $d_{\mathrm{in}} = 4096$, so we visualize an $8192 \times 8192$ matrix, while for the final layer (\texttt{mlp.down\_proj}) with $d_{\mathrm{in}} = 11008$, an $22016 \times 22016$ matrix is visualized.
+
+We compare two approximation strategies:
+\vspace{-1em}
+\begin{itemize} \itemsep=0pt
+    \item WoodFisher: This approach retains the blocks size of $B \times B$ along the diagonal. The storage requirement for this method is $B \, d_{\mathrm{in}} \, d_{\mathrm{out}}$.
+    \item GuidedQuant: Here, the block size is set to $d_{\mathrm{in}} \times d_{\mathrm{in}}$ and blocks are averaged within groups. This strategy requires $g \, d_{\mathrm{in}}^2$ storage, where $g$ is the number of groups.
+\end{itemize}
+To ensure a fair comparison, we choose the WoodFisher block size as $B = \lceil g\, d_{\mathrm{out}} / d_{\mathrm{in}} \rceil$. Specifically, we choose $g = 4$ for the GuidedQuant, which results in $B = 4$ for the self-attention projection layers, $B = 2$ for the \texttt{mlp.gate\_proj} and \texttt{mlp.up\_proj} layers, and $B = 11$ for the \texttt{mlp.down\_proj} layer.
+
+The visualizations reveal that the original Fisher information matrix exhibits strong off-diagonal values and a prominent block-diagonal structure with blocks of size $d_{\mathrm{in}} \times d_{\mathrm{in}}$. This indicates stronger interactions among weights within the same output channel compared to those across different channels. Overall, the GuidedQuant approximation captures significantly more of this structural detail than the WoodFisher-style block-diagonal approximation, which retains only arbitrarily sized diagonal blocks.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\end{document}
+
+
+% This document was modified from the file originally made available by
+% Pat Langley and Andrea Danyluk for ICML-2K. This version was created
+% by Iain Murray in 2018, and modified by Alexandre Bouchard in
+% 2019 and 2021 and by Csaba Szepesvari, Gang Niu and Sivan Sabato in 2022.
+% Modified again in 2023 and 2024 by Sivan Sabato and Jonathan Scarlett.
+% Previous contributors include Dan Roy, Lise Getoor and Tobias
+% Scheffer, which was slightly modified from the 2010 version by
+% Thorsten Joachims & Johannes Fuernkranz, slightly modified from the
+% 2009 version by Kiri Wagstaff and Sam Roweis's 2008 version, which is
+% slightly modified from Prasad Tadepalli's 2007 version which is a
+% lightly changed version of the previous year's version by Andrew
+% Moore, which was in turn edited from those of Kristian Kersting and
+% Codrina Lauth. Alex Smola contributed to the algorithmic style files.

@@ -1,0 +1,86 @@
+\section{Introduction}
+
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth]{fig/header.pdf}
+\vspace{-0.2cm}
+\caption{\qss offers unprecedented quantization quality at extreme compression ratios. \qss 3-bit models also scale better than theoretically lossless 4-bit models, a previously unseen result.}
+\vspace{-0.1cm}
+\label{fig:llama2scale}
+\end{figure}
+
+\begin{figure*}
+\centering
+\includegraphics[width=0.9\linewidth]{fig/overview.pdf}
+\caption{\qss performs incoherence processing with a Randomized Hadamard Transform and uses lattice codebooks to achieve \sota quantized models.}
+\end{figure*}
+
+% Large language models (LLMs) have enabled advancements in language processing \cite{llama2}, scientific modeling \cite{hyenadna}, and many other tasks \cite{codellama}.
+% However, their massive size presents significant challenges when deploying them at scale.
+% Modern LLMs have billions of parameters that can require hundreds of gigabytes of memory to run.
+% For example, Llama 2 70B \cite{llama2} has 70 billion parameters that need 140GB of memory to load in native 16 bit precision. 
+% This memory footprint directly impacts the cost of using a LLM, motivating approaches that can compress models without sacrificing quality.
+
+Large language models (LLMs) have driven rapid advances across diverse fields such as natural language processing \cite{llama2}, scientific modeling \cite{hyenadna}, and program synthesis \cite{codellama}.
+However, the massive size of these models poses significant challenges to their deployment. For example, the largest model in the Llama 2 family has 70B parameters, and requires 140GB of GPU memory in native 16-bit precision \cite{llama2}. 
+This massive memory footprint motivates research into lossless LLM compression methods.
+
+Post-training quantization (PTQ) linearly reduces the memory footprint of models by storing trained weights with less precision.
+For example, Llama 2 70B only requires $<20$GB of memory when quantized to 2 bits. 
+This not only lets large models fit on smaller devices, but also enables faster throughput in memory bound settings such as autoregressive decoding.
+However, existing quantization methods either do not scale to extreme compression ratios \cite{omniquant} or have expensive decoding schemes \cite{aqlm}, motivating the development of both good \textit{and} fast PTQ methods.
+% One class of methods, post-training quantization (PTQ), converts trained model weights to lower precision formats.
+% For example, quantizing a model from 16 bits to 2 bits per weight would reduce the size of the model by 8$\times$, meaning that even Llama 2 70B would fit on a single consumer-class 24GB GPU.
+% Smaller models not only reduce hardware requirements, but also bring benefits such as increased inference throughput \cite{medusa}.
+
+% In this work, we introduce \qs, a \textit{weight-only} PTQ method that uses incoherence processing, lattice codebooks, and fine-tuning to achieve \sota quantized models (Algorithm \ref{alg:qsnoft}).
+In this work, we introduce \qs, a \textit{weight-only} PTQ method that achieves a new \sota in model quantization.
+% and makes 2-bit quantization practical for the first time. 
+\qs~improves over existing work via three techniques: incoherence processing, lattice codebooks, and fine-tuning.
+% Incoherence processing is a reversible transformation that produces approximately Gaussian-distributed weight matrices.
+Incoherence processing is a principled form of outlier suppression that produces approximately Gaussian distributed weight matrices \cite{chee2023quip}.
+\qss performs incoherence processing with the computationally-efficient randomized Hadamard transform \cite{halko2011finding} (Section \ref{sec:RHT}).
+To quantize incoherent matrices, \qss uses the BlockLDLQ block adaptive rounding algorithm with compressible codebooks based on the $E_8$ lattice, which achieves the highest density 8 dimensional unit-ball packing \cite{maryna} (Section \ref{sec:blockround}). 
+The $E_8$ lattice is highly structured and symmetric, allowing our codebooks to be hardware-friendly and admit fast inference.
+Finally, \qss includes an inter-layer fine-tuning algorithm that further improves quantization quality (Section \ref{sec:ftorig}).
+
+\qss significantly outperforms existing PTQ methods including OmniQuant \cite{omniquant}, QuIP \cite{chee2023quip} (a previous, separate work), and AQLM \cite{aqlm}.
+To the best of our knowledge, \qss is also the first PTQ method where 3-bit models scale better than 4-bit models.
+This directly refutes \citet{dettmers2022scaling}'s claim that 4-bit models are ``optimal'' and indicates that as the field of PTQ develops, 2-bit models are likely to scale better than 3-bit models in the near future.
+Moreover, \qss was designed from the ground up to be fast.
+Algorithm \ref{alg:qsinf} describes fast inference with a \qs-quantized linear layer.
+Our ``proof of concept'' CUDA implementation of \qss achieves over 50\% of peak memory bandwidth on a NVIDIA RTX 4090, validating our design choices.
+
+\textbf{In summary}, we introduce \qs, a post-training quantization method that achieves \sota results by
+\begin{enumerate}[nosep]
+\item Performing incoherence processing with the Randomized Hadamard Transform, which has better incoherence properties and faster runtime than the Kronecker factorization in QuIP.
+\item Rounding incoherence-processed weight matrices with block adaptive rounding and codebooks based on the $E_8$ lattice, which achieves the highest 8-dimension unit ball packing density (kissing number).
+\item Introducing an inter-layer fine-tuning algorithm that further improves quantization quality.
+\end{enumerate}
+
+\begin{algorithm}
+\caption{\qss without Fine-Tuning (\qs-NoFT)}
+\begin{algorithmic}
+\INPUT Weight $W \in \mathbb{R}^{m \times n}$, hessians $H\in\mathbb{R}^{n\times n}$, $g$-dim. $k$-bit codebook $C$
+\STATE $\hat W, \hat H, S_U, S_V \gets \mbox{IP-RHT}(W, H)$ (Alg. \ref{alg:RHT})
+\STATE $\hat W \gets \mbox{BlockLDLQ}(\hat W, \hat H, C)$ (Sec. \ref{sec:blockldlq})
+\OUTPUT $\hat W, S_U, S_V$
+\end{algorithmic}
+\label{alg:qsnoft}
+\end{algorithm}
+
+\begin{algorithm}
+\caption{\qss Inference (for a Linear Layer)}
+\begin{algorithmic}
+\INPUT $\hat W$, $S_U, S_V$ from Alg. \ref{alg:qsnoft}, $g$-dim. $k$-bit codebook $C$, input $x \in \mathbb{R}^n$.
+% activations $x\in \mathbb{R}^{n}$.
+%\STATE $H_n \gets H_{2^{p_n}} \otimes H_{n/2^{p_n}}$
+%\STATE $H_m \gets H_{2^{p_m}} \otimes H_{n/2^{p_m}}$
+\STATE $y \gets \texttt{Had}(S_V \odot x)$ where $\texttt{Had}$ performs \\ \hspace{2em} an orthogonal Hadamard transform (Sec. \ref{sec:RHT})
+\STATE $y \gets \texttt{decompress_multiply}(\hat W, C, y)$
+\STATE $y \gets \texttt{Had}(S_U \odot y)$
+\OUTPUT $y$ 
+\end{algorithmic}
+\label{alg:qsinf}
+\end{algorithm}
+

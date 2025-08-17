@@ -1,0 +1,121 @@
+\section{Introduction}
+
+The rapid development of large language models (LLMs) has increased the demand of efficient deployment in various environments~\cite{achiam2023gpt,bai2023qwen,jiang2023mistral,touvron2023llama}. However, the parameter size poses significant challenges for GPU memory requirements. Quantization, which reduces the bit-width of model parameters, has emerged as a solution to alleviate memory constraints of LLM deployment~\cite{kim2023squeezellm,krishnamoorthi2018quantizing,liu2023llm,wei2022outlier,xiao2023smoothquant}.
+
+\iffalse
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/llama2-7b-param.pdf}
+        \caption{LLaMA2 7B \\ {\tt layers.15.self\_attn.v\_proj}}
+        \label{fig:param_heterogeneity:llama7b}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.315\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/llama2-13b-param.pdf}
+        \caption{LLaMA2 13B \\ {\tt layers.15.self\_attn.v\_proj}}
+        \label{fig:param_heterogeneity:llama13b}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.335\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/mistral-7b-param.pdf}
+        \caption{Mistral 7B \\ {\tt layers.15.self\_attn.q\_proj}}
+        \label{fig:param_heterogeneity:mistral7b}
+    \end{subfigure}    \\
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/gemma-7b-param.pdf}
+        \caption{Gemma 7B \\ {\tt layers.25.mlp.down\_proj}}
+        \label{fig:param_heterogeneity:gemma7b}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/vicuna-7b-param.pdf}
+        \caption{Vicuna-1.5 7B \\ {\tt layers.15.self\_attn.v\_proj}}
+        \label{fig:param_heterogeneity:vicuna7b}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.315\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/vicuna-13b-param.pdf}
+        \caption{Vicuna-1.5 13B \\ {\tt layers.16.self\_attn.v\_proj}}
+        \label{fig:param_heterogeneity:vicuna13b}
+    \end{subfigure}    
+    \caption{Scatter plot of parameter impacts in different LLMs. We randomly sampled 4096 parameters from the corresponding parameter matrix. Each point represents the impact of an individual parameter. Insets show the zoomed-in y-axis.  
+    The heterogeneity is found in different model scales (\ref{fig:param_heterogeneity:llama7b},\ref{fig:param_heterogeneity:llama13b}), different model families (\ref{fig:param_heterogeneity:mistral7b}, \ref{fig:param_heterogeneity:gemma7b}), and both base models and chat models (\ref{fig:param_heterogeneity:vicuna7b}, \ref{fig:param_heterogeneity:vicuna13b}).}
+    \label{fig:param_heterogeneity}
+\end{figure}
+\fi
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/llama2-7b-param.png}
+        \caption{LLaMA2 7B \\ {\tt layers.15.self\_attn.v\_proj}}
+        \label{fig:param_heterogeneity:llama7b}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.315\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/llama2-13b-param.png}
+        \caption{LLaMA2 13B \\ {\tt layers.15.self\_attn.v\_proj}}
+        \label{fig:param_heterogeneity:llama13b}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.335\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/mistral-7b-param.png}
+        \caption{Mistral 7B \\ {\tt layers.15.self\_attn.q\_proj}}
+        \label{fig:param_heterogeneity:mistral7b}
+    \end{subfigure}    \\
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/gemma-7b-param.png}
+        \caption{Gemma 7B \\ {\tt layers.25.mlp.down\_proj}}
+        \label{fig:param_heterogeneity:gemma7b}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/vicuna-7b-param.png}
+        \caption{Vicuna-1.5 7B \\ {\tt layers.15.self\_attn.v\_proj}}
+        \label{fig:param_heterogeneity:vicuna7b}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.315\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/vicuna-13b-param.png}
+        \caption{Vicuna-1.5 13B \\ {\tt layers.16.self\_attn.v\_proj}}
+        \label{fig:param_heterogeneity:vicuna13b}
+    \end{subfigure}    
+    \caption{Scatter plot of parameter impacts in different LLMs. We randomly sampled 4096 parameters from the corresponding parameter matrix. Each point represents the impact of an individual parameter. Insets show the zoomed-in y-axis.  
+    The heterogeneity is found across different model scales (\ref{fig:param_heterogeneity:llama7b},\ref{fig:param_heterogeneity:llama13b}), different model families (\ref{fig:param_heterogeneity:mistral7b}, \ref{fig:param_heterogeneity:gemma7b}), and both base models and chat models (\ref{fig:param_heterogeneity:vicuna7b}, \ref{fig:param_heterogeneity:vicuna13b}).}
+    \label{fig:param_heterogeneity}
+\end{figure}
+
+Low-precision parameter representation leads to quantization errors. Surprisingly, existing research has shown that LLMs exhibit a high robustness for quantization errors even for low-bit settings. For example, although 4-bit quantization can only represent 16 distinct values, even the simplest round-to-nearest strategy does not significantly degrade performance~\cite{lin2023awq}. This raises the question: {\it what causes LLMs to be robust to quantization}?
+
+We explore the parameters and answer this question via {\bf Parameter Heterogeneity}, which refers to the significant variation in the influence of quantization on different parameters. We reveal that for the vast majority ($>99\%$) of normal parameters, the effect of their quantization to the model are minimal and can thus be alleviated or ignored. However, there exists a small subset ($<1\%$) of ``cherry'' parameters for which the effect are substantial and hard to mitigate. %This parameter heterogeneity, where the impact of quantization is unevenly distributed among parameters, explains the high tolerance of LLMs to quantization.
+
+Consider Figure~\ref{fig:param_heterogeneity:llama7b} as an example. We show a scatter plot of the impacts on the model loss when perturbing each individual parameter in a parameter matrix from LLaMA2-7b~\cite{touvron2023llama}. The derivation of impacts is detailed in \S~\ref{sec:measure}. While 99\% of the parameters fall within the range of (0, 0.1), a small subset of ``cherry'' parameters exhibits  values ranging from (5, 30), which is 50-300 times higher than the {\it maximum} value of the remaining 99\% of parameters. Moreover, this phenomenon is not an isolated case. We observed similar patterns across different scales of LLMs (Figure~\ref{fig:param_heterogeneity:llama7b}\ref{fig:param_heterogeneity:llama13b}), different families of LLMs, including Mistral~\cite{jiang2023mistral} (Figure~\ref{fig:param_heterogeneity:mistral7b}) and Gemma~\cite{team2024gemma} (Figure~\ref{fig:param_heterogeneity:gemma7b}), and both base models and chat models (Vicuna-1.5~\cite{chiang2023vicuna} Figure~\ref{fig:param_heterogeneity:vicuna7b}\ref{fig:param_heterogeneity:vicuna13b}). The consistent presence of this phenomenon suggests that parameter heterogeneity is an inherent characteristic of LLMs.
+
+Therefore, 99\% of normal parameters explain the high robustness of LLMs to quantization errors. However, the small number of cherry parameters still leads to performance degradation under quantization. Consequently, the key to reducing quantization errors lies in addressing the quantization of cherry parameters.
+
+The parameter heterogeneity also explains the previously discovered effectiveness of mixed-precision quantization strategies~\cite{dettmers2022gpt3,kim2023squeezellm,lin2023awq,liu2023llm}. By preserving a small proportion of parameters with high precision, the quantization performance can be effectively improved. Based on the heterogeneity, this strategy alleviates the impact of cherry parameters on model performance by maintaining their precision.
+
+Indeed, mixed-precision strategies can effectively address the quantization error issue of cherry parameters. However, the core challenge lies in identifying cherry parameters based on specific metrics. Different metrics of parameter effects include weights~\cite{dettmers2022gpt3,kovaleva2021bert,liu2023llm}, activations~\cite{lin2023awq,wei2023outlier}, output changes~\cite{dettmers2023spqr}, as well as the impact of parameters on model loss used in this paper. Based on the parameter heterogeneity, we argue that effective cherry parameter identification metrics should exhibit high heterogeneity, clearly distinguishing between cherry parameters and normal parameters. Accordingly, we compare three different metrics in Sec~\ref{sec:phenomenon} and find that the impact best distinguishes cherry parameters from normal parameters. The experimental results in Sec~\ref{sec:exp:criteria} verify that choosing metrics with higher discriminative capability indeed leads to better performance.
+
+Based on the above analysis, we design the CherryQ quantization algorithm, which selects cherry parameters based on the impact metric and end-to-end optimizes parameters with mixed precisions. Extensive experiments on various models and benchmarks demonstrate the effectiveness of CherryQ. It consistently yields the lowest perplexity in most settings. Notably, our 3-bit Vicuna-1.5 model exhibits performance on par with the 16-bit counterpart on Vicuna-bench~\cite{chiang2023vicuna}. Our 2-bit quantization method significantly outperforms the SOTA approaches.
+
+In summary, by systematically revealing parameter heterogeneity in LLMs, we answer the following questions: 
+\begin{enumerate}
+    \item {\it What causes the high robustness of LLMs to quantization?} It is due to the 99\% of normal parameters in parameter heterogeneity.
+    \item {\it Why is mixed-precision quantization effective?} This strategy addresses the quantization problem of the very few cherry parameters in parameter heterogeneity. 
+    \item {\it How to find the optimal mixed-parameter selection strategy?} Based on heterogeneity that distinguishes normal parameters from cherry parameters, the impact-based metric demonstrates the highest discriminative capability.
+    \item {\it How to quantize parameters according to parameter heterogeneity?} We propose CherryQ based on these findings. Extensive empirical results verify its effectiveness in 2-, 3-, 4-bit quantization.
+\end{enumerate}

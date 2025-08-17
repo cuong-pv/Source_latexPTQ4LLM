@@ -1,0 +1,1360 @@
+\documentclass{article}
+\PassOptionsToPackage{dvipsnames}{xcolor}
+\usepackage{graphicx}
+\usepackage{subfig}
+% \usepackage{subfigure}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{array}
+\usepackage{arydshln}
+\usepackage[hyperfootnotes=false]{hyperref}
+%\usepackage{cleveref}
+\usepackage[capitalize,noabbrev]{cleveref}
+\usepackage{graphicx, color}
+\usepackage{mathtools}
+\usepackage{enumerate,enumitem}
+\usepackage{bbm}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algorithmicx}
+\usepackage{algpseudocode}
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage{float}
+\usepackage{tikz}
+\usepackage{tcolorbox}
+\algrenewcommand\algorithmicindent{0.7em}
+\usetikzlibrary{positioning, arrows.meta}
+\DeclareMathOperator*{\argmin}{arg\ min}
+%\newcommand{\theHalgorithm}{\arabic{algorithm}}
+\newcommand{\Q}{\mathcal{Q}}
+\newcommand{\R}{\mathbb{R}}
+\usepackage[accsupp]{axessibility}  % Improves PDF readability
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{examples}[theorem]{Examples}
+\newtheorem{problem}[theorem]{Problem}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{question}[theorem]{Question}
+\newtheorem{assumption}{Assumption}
+
+
+\usepackage[dvipsnames]{xcolor}
+\usepackage{colortbl}      % Ensure colortbl is loaded for table coloring commands  
+
+
+\newcommand{\RSnote}[1]{\textcolor{OliveGreen}{[{\em {\bf **RS:} #1}]}}
+\newcommand{\HZnote}[1]{\textcolor{red}{[{\em {\bf HZ:} #1}]}}
+\newcommand{\SZnote}[1]{\textcolor{blue}{[{\em {\bf **SZ:} #1}]}}
+\newcommand{\ICnote}[1]{\textcolor{BurntOrange}{[{\em {\bf **IC:} #1}]}}
+\newcommand{\ICnew}[1]{\textcolor{black}{#1}}
+\newcommand{\RSnew}[1]{\textcolor{black}{#1}}
+\newcommand{\SZnew}[1]{\textcolor{black}{#1}}
+
+\newcommand{\BiDQ}{Qronos}
+
+% if you need to pass options to natbib, use, e.g.:
+%     \PassOptionsToPackage{numbers, compress}{natbib}
+% before loading neurips_2025
+
+
+% ready for submission
+\usepackage[preprint]{neurips_2025}
+
+
+% to compile a preprint version, e.g., for submission to arXiv, add add the
+% [preprint] option:
+%     \usepackage[preprint]{neurips_2025}
+
+
+% to compile a camera-ready version, add the [final] option, e.g.:
+%     \usepackage[final]{neurips_2025}
+
+
+% to avoid loading the natbib package, add option nonatbib:
+%    \usepackage[nonatbib]{neurips_2025}
+
+
+\usepackage[utf8]{inputenc} % allow utf-8 input
+\usepackage[T1]{fontenc}    % use 8-bit T1 fonts
+\usepackage{hyperref}       % hyperlinks
+\usepackage{url}            % simple URL typesetting
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{amsfonts}       % blackboard math symbols
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+\usepackage{xcolor}         % colors
+
+
+\title{Qronos: Correcting the Past by Shaping the Future... in Post-Training Quantization}
+%\title{Qronos: A Path-Following Quantization Algorithm that Corrects and Diffuses Error}
+
+% \title{Qronos: Correcting the Past by Shaping the Future \\ An Algorithm for Post-Training Quantization}
+
+% \title{Qronos: Pushing the limit of post training quantization via layerwise reconstruction}
+
+% More ideas ---
+% Qronos: An improved rounding algorithm that corrects and diffuses quantization error
+% Qronos: An improved post-training quantization algorithm that corrects and diffuses error
+% Qronos: Correcting past error by adjusting future weights in LLM quantization
+
+% The \author macro works with any number of authors. There are two commands
+% used to separate the names and addresses of multiple authors: \And and \AND.
+%
+% Using \And between authors leaves it to LaTeX to determine where to break the
+% lines. Using \AND forces a line break at that point. So, if LaTeX puts 3 of 4
+% authors names on the first line, and the last on the second line, try using
+% \AND instead of \And before the third author name.
+
+% \author{Shihao Zhang\(^{1,\dagger}\), Haoyu Zhang\(^{1,\dagger}\), Ian Colbert\(^{2}\), Rayan Saab\(^{1}\)}
+
+\author{%
+  Shihao Zhang\thanks{Equal contribution.} \\
+  Department of Mathematics\\
+  University of California, San Diego\\
+  \texttt{shz051@ucsd.edu}
+  \And
+  Haoyu Zhang\footnotemark[1] \\
+  Department of Mathematics\\
+  University of California, San Diego\\
+  \texttt{haz053@ucsd.edu}
+  \AND
+  Ian Colbert \\
+  Software Architecture \\
+  Advanced Micro Devices \\
+  \texttt{icolbert@amd.com}
+  \And
+  Rayan Saab \\
+  Department of Mathematics \& HDSI\\
+  University of California, San Diego\\
+  \texttt{rsaab@ucsd.edu}
+}
+
+\begin{document}
+
+
+\maketitle 
+
+\begin{abstract}
+We introduce Qronos---a new state-of-the-art post-training quantization algorithm that sequentially rounds {and updates} neural network weights.
+Qronos not only explicitly corrects errors due to both weight and activation quantization, but also errors resulting from quantizing previous layers. 
+Our iterative algorithm is based on an interpretable and disciplined optimization framework that subsumes and surpasses existing data-driven approaches.
+At each step, Qronos alternates between error correction and diffusion via optimal update rules.
+Importantly, we prove that Qronos admits an efficient implementation that uses the Cholesky decomposition for solving least-squares problems. We also demonstrate that Qronos is compatible with existing transformation techniques such as Hadamard-based incoherence processing and weight-activation scaling equalization, among others. 
+We evaluate Qronos using recent autoregressive language generation models in the Llama3 family; Qronos consistently outperforms previous state-of-the-art adaptive rounding methods when quantizing the weights, activations, and/or KV caches. 
+
+\end{abstract}
+
+\section{Introduction}
+
+Recent advances in post-training quantization (PTQ) have enabled the practical use of few-bit weights and activations for large language model (LLM) inference, typically by focusing on one or both aspects of the quantization pipeline, visualized in Figure~\ref{fig:quantization pipeline}. The first aspect involves modifying the weights and activations of a model to make them more amenable to quantization, often through transformations that exploit invariances within the compute graph. The second aspect more directly concerns the design of the quantization mapping itself; it involves using data to minimize quantization error by either calibrating the quantization grid---defined by a bit width, scaling factor, and zero point---or adaptively rounding the (potentially transformed) weights.
+
+The latest innovations in PTQ, including \citep{quarot, spinquant}, among many others, are skewed towards proposing and improving transformations that address the quantization challenges exacerbated in LLMs. These studies often only consider round-to-nearest (RTN) and OPTQ \citep{frantar2022gptq}, also known as GPTQ. 
+Meanwhile, our work explicitly focuses on improving the rounding method while remaining compatible with these transformations to collectively improve the quantization pipeline.
+We are in part motivated by the latest data-driven rounding algorithms, namely OPTQ \citep{frantar2022gptq} and GPFQ \citep{lybrand2021greedy}. OPTQ,~which is widely used in the literature, %regarded as the state-of-the-art\RSnote{I moved the "state-of-the-art" comment to here to improve flow, but I don't love this sentence: "regarded" by whom (and why do we want to advertise their algorithm for them)? How about "OPTQ, widely used as the rounding algorithm of choice,..."}\SZnote{what about: widely used as a baseline method since its proposal}\HZnote{Maybe we can just say that it is one of the most popular (widely-used) algorithms.}, 
+is a sequential algorithm that alternates between rounding the current weight and adjusting future unquantized weights to reduce error, a process we refer to as diffusion. However, OPTQ does not correct for quantization error in the activations or for error introduced by quantizing previous layers. In contrast, GPFQ explicitly corrects for quantization error in both the weights and activations in each rounding iteration, as well as error from previous layers, but does not adjust the future unquantized weights.
+
+{\bf Contributions. }We introduce Qronos---a new state-of-the-art post-training quantization algorithm that sequentially rounds {and updates} neural network weights.
+ \BiDQ~\RSnew{demonstrably} subsumes and surpasses OPTQ and GPFQ, explicitly correcting quantization error in both the weights and activations of previous layers  while diffusing error into future weights. In \cref{sec:QronosMain}, we start by presenting \BiDQ~in a well-disciplined and mathematically interpretable form, then rigorously derive an equivalent computationally efficient implementation. Our implementation exploits existing optimizations for OPTQ and GPFQ, such as Cholesky decomposition and block-level error diffusion. 
+Indeed, in \cref{sec:runtime_analysis}, we show our reductions significantly improve algorithm scaling, yielding up to a 13.8$\times$ improvement in algorithm runtime for a single-layer microbenchmark.
+As a theoretical by-product, we also derive a novel interpretation of OPTQ in \cref{sec:OPTQ new interpretation}, which shows that it greedily corrects the cumulative quantization error incurred over previous iterations. 
+
+We empirically evaluate \BiDQ~using the Llama3 model family \citep{grattafiori2024llama} and compare against RTN, OPTQ, and GPFQ while demonstrating compatibility with notable transformations for both weight-only quantization (\textit{e.g.}, SmoothQuant \citep{smoothquant} and incoherence processing \cite{quip}) and weight-activation quantization (\textit{e.g.,} QuaRot \citep{quarot} and SpinQuant \citep{spinquant}). To our knowledge, our work is the first to isolate the impact of the rounding algorithm using a fixed quantization grid for each transformation method (or lack thereof). 
+
+Our experiments show that \BiDQ ~consistently yields marked improvement {over existing rounding methods}; for example, when quantizing the weights of Llama3 models to 2 bits or fewer, as shown in \cref{tbl:2b_and_below}, \BiDQ ~provides massive improvements in perplexity over RTN, OPTQ, and GPFQ. 
+
+\begin{table*}[h]
+\centering
+\caption{\textbf{Weight-only quantization of Llama3 models.} We jointly apply Hadamard-based incoherence processing \citep{quarot} and weight magnitude reduction \citep{zhang2024magr} as quantization transforms (stage 1) and compare different rounding functions (stage 2).}
+\resizebox{0.58\textwidth}{!}
+{\begin{tabular}{clccc!{\vrule width 0.5pt}ccc}
+\toprule
+ &  & \multicolumn{3}{c}{\textbf{WikiText2} ($\downarrow$)} & \multicolumn{3}{c}{\textbf{0-shot} ($\uparrow$)} \\
+ &  & 1B & 3B & 8B & 1B & 3B & 8B \\ %\cmidrule(l){3-10}
+ \midrule
+BF16 & - & 8.9 & 7.1 & 5.9 & 59.4 & 67.5 & 74.4 \\  
+\midrule
+\multirow{4}{*}{2-bit} & RTN & 1e4 & 1e4 & 1e4 & 32.2 & 32.1 & 32.9 \\
+& OPTQ & 42.5 & 20.4 & 19.0 & 35.4 & 40.6 & 40.7 \\
+& GPFQ & 48.3 & 22.8 & 18.0 & 34.4 & 38.3 & 39.8 \\
+& \BiDQ & \textbf{24.6} & \textbf{14.9} & \textbf{12.4} & \textbf{37.8} & \textbf{42.0} & \textbf{45.3} \\
+\midrule
+\multirow{4}{*}{1.58-bit} & RTN & 2e5 & 3e5 & 6e5 & 32.0 & 32.0 & 31.9 \\
+& OPTQ & 4e3 & 6e2 & 3e2 & 32.0 & 32.2 & 32.4 \\
+& GPFQ & 7e2 & 8e2 & 6e2 & 32.4 & 32.6 & 32.3 \\
+& \BiDQ & \textbf{79.5} & \textbf{48.3} & \textbf{34.8} & \textbf{32.7} & \textbf{32.9} & \textbf{33.5} \\
+\bottomrule
+\end{tabular}}
+\label{tbl:2b_and_below}
+\end{table*}
+
+%%
+
+\section{Background and Related Work}
+\label{sec:background}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{Quantization_Process.pdf}
+    \caption{The modern quantization pipeline is typically a two-stage process consisting of (1) transformations that make weights and/or activations more amenable to quantization, followed by (2) rounding functions that map weights and/or activations onto a quantization grid.}
+    \label{fig:quantization pipeline}
+\end{figure}
+
+
+Before presenting the details of our approach, we first provide a short review of prior works that focus on the two key aspects of quantization we have mentioned: transformation techniques and rounding schemes. Figure~\ref{fig:quantization pipeline} illustrates how these two categories interact within the quantization pipeline.
+% \ICnote{need to update this sentence}
+
+
+\textbf{Methods based on transformations.} Many recent works propose transformations of weights and/or activations to facilitate quantization. One line of work, initially proposed for MobileNets \citep{nagel2019data}, exploits scaling invariance in neural network compute graphs to equalize the range or precision of weights and activations before quantization. 
+Recent variants leverage scale invariance to redistribute quantization difficulty between weights and activations, with various proposals for learning scales or ranges based on custom objective functions \citep{smoothquant, omniquant, awq}.
+Another line of work uses rotations within a compute graph to normalize weight and activation distributions, initially leveraging random orthogonal rotations to promote weight incoherence \citep{quip}.
+Recent variants employ efficient Hadamard rotations \citep{quip2, quarot}, Stiefel manifold optimizations \citep{spinquant, hu2025ostquant}, and rotation expansion techniques \citep{adepu2024framequant, franco2025improving}. 
+% FlatQuant \citep{sun2024flatquant} adopts affine transformations with Kronecker-structured decompositions to improve weight and activation flatness, while OSTQuant \citep{hu2025ostquant} combines scaling and rotation techniques.
+Finally, distinct from these invariance-based approaches, MagR \citep{zhang2024magr} directly minimizes the $\ell_\infty$ norm of weights via proximal gradient descent to reduce dynamic range before quantization. While we do not introduce novel transformations of this type in this work, we demonstrate that existing transformations can be combined with our proposed method. % \ICnote{Add CDQuant and QuantEase?}
+
+
+\textbf{Methods based on rounding.}
+The earliest line of work on rounding relies on continuous optimization strategies based on gradient descent \citep{adaround}.
+Although more recent methods exist \citep{adaquant, li2021brecq}, they are not commonly evaluated on LLMs due to computational cost.
+Early work on LLMs focused on grid scaling or shifting to reduce weight quantization error; for example, LLM.int8() \citep{dettmers2022gpt3} and ZeroQuant \citep{zeroquant} directly round to nearest after heuristically selecting the quantization grid, \textit{i.e.}, bit width, scaling factors and zero points.
+Recent variants have explored more intricate quantization grids, \textit{e.g.}, vector quantization \citep{quip2} or trellis codes \citep{qtip}, that exploit knowledge or assumptions of the data.
+The most relevant line of work to ours adopts principled discrete optimization using greedy, sequential rounding strategies to select quantized weights to minimize the layer-wise reconstruction error, and includes OBQ \citep{obq}, OPTQ \citep{frantar2022gptq}, GPFQ \citep{lybrand2021greedy, zhang2023post}, and LDLQ \citep{quip}. \BiDQ~falls within this category.
+
+
+
+{\bf Notation.} Throughout the paper, $\mathcal{A}$ denotes the discrete quantization grid (or alphabet) used for weight quantization, and  $\mathcal{Q}$ denotes the corresponding RTN operator associated with $\mathcal{A}$. The weight matrix of a layer is denoted by $W \in \mathbb{R}^{N \times N'}$, where each of the $N'$ columns represents a $N$-dimensional channel. Depending on the setting, different channels (\textit{i.e.}, columns) of the weight matrix may have different quantization grids and RTN operators due to scaling factor granularity (\textit{e.g.}, per-channel or per-group quantization).
+% \ICnote{Do you mean because of scaling factor granularities? per-channel or per-group quantization?}
+With a slight abuse of notation, we use the same symbols $\mathcal{A}$ and $\mathcal{Q}$ for all entries.  When quantizing $W$, we use $X \in \mathbb{R}^{m \times N}$ to denote the input calibration dataset of $m$ samples (\textit{e.g.}, tokens) for the layer, resulting from the original pre-trained model, and $\widetilde{X} \in \mathbb{R}^{m \times N}$ to denote the input calibration dataset coming from the partially quantized model.
+% \ICnote{Should we define $m, N, N'$ here, or elsewhere?}
+
+Given a vector $v \in \mathbb{R}^n$, we use $v_i$ for its $i$-th entry, $v_{\geq j}$ for the subvector $(v_j, \dots, v_n)^\top$, and we define $v_{\leq j}$ analogously. $\|v\|$ is the Euclidean norm of $v$. Given a matrix $A \in \mathbb{R}^{m \times n}$, we use $A_i$ to denote its $i$-th column. We use $A_{\geq j}$ to denote the submatrix $(A_j, \dots, A_n)$. %Let $I$ and $J$ be two index sets. We use the notation 
+Similarly, we use $A_{\mathcal{I}, \mathcal{J}}$ to represent the submatrix of $A$ consisting of rows indexed by $\mathcal{I}$ and columns indexed by $\mathcal{J}$. 
+For example, $A_{\geq 2, \geq 2}$ will denote the submatrix of $A$ obtained by removing the first row and the first column. 
+$\|A\|_{F}$ denotes the Frobenius norm of $A$.  We use $\text{col}(A)$ to denote the column space of $A$. $P_A$ is the orthogonal projection onto $\text{col}(A)$, and $P_{A^\perp}$ the projection onto its orthogonal complement. 
+Throughout this paper, all indices start from 1, following the standard mathematical convention. 
+
+\textbf{Layer-wise reconstruction and error correction.}
+Data-driven weight quantization methods typically aim to approximately minimize\footnote{\cref{eq:quant_err} is an instance of integer least-squares problems, which are known to be NP-hard \citep{hassibi2002expected}. Thus, the best that one can hope for are approximate solutions.} the layer-wise reconstruction error given by 
+%
+\begin{gather}\label{eq:quant_err}
+    \min_{Q \in \mathcal{A}^{N \times N'}} \|XW - XQ\|_F^2.
+\end{gather}
+At an arbitrary layer
+the goal is to compute a quantized weight matrix $Q \in \mathcal{A}^{N \times N'}$
+by approximately solving \eqref{eq:quant_err} to preserve the output activations $XW$ under quantization.
+In practice, however, quantizing weights in earlier layers affects the input to subsequent layers. Let $\widetilde{X} \in \mathbb{R}^{m \times N}$ denote the  activation matrix produced by a partially quantized model, where earlier layers have already been quantized.
+To account for the propagation of quantization error, we  use a modified formulation, instead of \eqref{eq:quant_err}, that targets the mismatch between the original output $XW$ and $\widetilde{X}Q$ by approximately solving
+$\min_{Q \in \mathcal{A}^{N \times N'}} \|XW - \widetilde{X}Q\|_F^2.$ The type of mismatch in this formulation is typically not addressed in the literature but arises naturally in both weight-only and weight-activation quantization settings. For instance, in weight-only quantization, $\widetilde{X}$ arises as the output of previously quantized layers, while in weight-activation quantization, one may encounter $\Q(\widetilde{X})$ rather than $\widetilde{X}$ if activations are quantized. Throughout this paper, we use the notation $(X, \widetilde{X})$ to refer generically to mismatched input pairs.
+
+
+\section{\BiDQ}\label{sec:QronosMain}
+We begin by describing the iterations associated with {{\BiDQ}} in \cref{sec:kronos}. The iterations follow a disciplined and mathematically interpretable framework that alternates between error correction and diffusion using optimal update rules. We then prove that the explicit solutions to these minimization problems admit {the efficient implementation detailed} in \cref{Qronos++}. In \cref{sec:theo inter and int}, we provide deeper intuition behind Qronos in the context of previous state-of-the-art rounding algorithms, namely GPFQ and OPTQ. Meanwhile, we also derive a novel interpretation of OPTQ in \cref{sec:OPTQ new interpretation}, which shows that it corrects the cumulative quantization error incurred over all the previous iterations. 
+
+
+%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%
+\if{
+\begin{figure}[b]
+\centering
+\begin{tikzpicture}[
+    node distance=1.5cm,
+    alg/.style={inner sep=0pt, outer sep=0pt, anchor=center},
+    %doublearrow/.style={<->, double, double distance=1.5pt, },
+     doublearrow/.style={<->,double, double distance=1.5pt, 
+     %-{Latex[draw=black,fill=none]}-{Latex[draw=black, fill=none]}
+      %-{open triangle 60[length=5pt, width=6pt]}-
+      %-{angle 60[length=6pt, width=6pt]}-
+     },
+    >=Latex
+]
+
+% Algo 1 (Top Center)
+\node[alg] (A1) at (0,0) {
+\begin{minipage}{0.48\textwidth}
+\begin{algorithm}[H]
+\caption{Qronos}
+\label{Qronos}
+\begin{algorithmic}
+\For{every $w$ in $W$ (in parallel)}%$j = 1$ to $N$} 
+\State  \( q = \mathbf{0}^{N} \)
+\State $\widetilde{w}\leftarrow \text{copy}(w)$
+\For{$j = 1$ to $N$} 
+
+    %\State 
+    
+    % \begin{aligned}
+    % q_{j}=\mathcal{Q}\left( \langle \frac{\widetilde{X}_j}{\|\widetilde{X}_j\|^2}, &Xw - \widetilde{X}_{\leq j - 1}\widetilde{w}_{\leq j-1} \\
+    % - & \widetilde{X}_{\geq j+1 }\widetilde{w}_{\geq j+1}\rangle\right)
+    % \end{aligned} 
+
+    \State 
+    \begin{equation*}
+    \begin{aligned}
+    q_{j} = \mathcal{Q} \Big( \langle \frac{\widetilde{X}_j}{\|\widetilde{X}_j\|^2}, & \; Xw - \widetilde{X}_{\leq j - 1} q_{\leq j-1} \\
+    & \quad - \widetilde{X}_{\geq j+1} \widetilde{w}_{\geq j+1} \rangle \Big)
+    \end{aligned}
+    \end{equation*}
+
+    \State $\widetilde{w}_{\geq j+1}=\widetilde{X}_{\geq j+1}^{\dagger}\left(Xw - \widetilde{X}_{\leq j}q_{\leq j}\right)$      
+\EndFor
+
+\EndFor
+\State \Return \( Q \)
+\end{algorithmic}
+\end{algorithm}
+\end{minipage}
+};
+
+
+
+% Algo 3 (Bottom Right, slightly closer)
+\node[alg, right=1.4cm of A1] (A3) {
+\begin{minipage}{0.42\textwidth}
+\begin{algorithm}[H]
+\caption{Qronos (Efficient Ver.)}
+\label{Qronos++}
+\begin{algorithmic}
+\State $H^{-1} = (\widetilde{X}^\top \widetilde{X})^{-1} = LL^\top $ 
+\For{every $w$ in $W$ (in parallel)}%$j = 1$ to $N$} 
+\State  \( q = \mathbf{0}^{N} \)
+\State $\widetilde{w}\leftarrow \text{copy}(w)$
+\State %$q_{1}=\mathcal{Q}\left([\widetilde{X}_1^{\top} (Xw - \widetilde{X}_{\geq2}\widetilde{w}_{\geq 2})]/\|\widetilde{X}_1\|^2\right)$
+$q_{1}=\mathcal{Q}\left(\dfrac{\widetilde{X}_1^{\top} (Xw - \widetilde{X}_{\geq2}\widetilde{w}_{\geq 2})}{\|\widetilde{X}_1\|^2}\right)$
+
+    \State $\widetilde{w}_{\geq 2}=\widetilde{X}_{\geq2}^{\dagger}\left(Xw - \widetilde{X}_{1}q_{1}\right)$
+\For{$j = 2$ to $N$} 
+
+    \State $q_{j}= \Q(\widetilde{w}_{j})$ 
+    \State \( \widetilde{w}_{\geq j} %\gets \widetilde{w}_{\geq j} 
+    -= L_{\geq j,j}\cdot (\widetilde{w}_{j} - q_{j})/L_{jj}  \)
+%\EndIf
+\EndFor
+\EndFor
+\State \Return \( Q \)
+\end{algorithmic}
+\end{algorithm}
+\end{minipage}
+};
+
+
+\draw[doublearrow] ([yshift=-1pt]A1.east) -- node[below=3pt] {\ref{thm:bidq_equivalence}+\ref{thm:GPTQ1}} ([yshift=-1pt]A3.west);
+
+
+\end{tikzpicture}
+\caption{Mathematically Equivalent Formulations of Qronos}
+\label{equivalence figure}
+\end{figure}
+
+}\fi
+
+\begin{algorithm}[t]
+\caption{Qronos}
+\label{Qronos++}
+\begin{algorithmic}
+\State $H^{-1} = (\widetilde{X}^\top \widetilde{X})^{-1} = LL^\top $ 
+%\State $G = \widetilde{X}^T X$
+\For{every $w$ in $W$ (in parallel)}%$j = 1$ to $N$} 
+\State  \( q = \mathbf{0}^{N} \)
+\State $w^{(0)}\leftarrow \text{copy}(w)$
+\State %$q_{1}=\mathcal{Q}\left([\widetilde{X}_1^{\top} (Xw - \widetilde{X}_{\geq2}\widetilde{w}_{\geq 2})]/\|\widetilde{X}_1\|^2\right)$
+$q_{1}=\mathcal{Q}\left(\dfrac{\widetilde{X}_1^{\top} (Xw - \widetilde{X}_{\geq2}w^{(0)}_{\geq 2})}{\|\widetilde{X}_1\|^2}\right)$
+\Comment{Calc. $q_{1}$ from \eqref{bidq_fast_first_q}, use \eqref{memory_eff_q} for a memory efficient ver.}
+    \State $w^{(1)}_{\geq 2}=\widetilde{X}_{\geq2}^{\dagger}\left(Xw - \widetilde{X}_{1}q_{1}\right)$
+\Comment{Calc. $w^{(1)}_{\geq 2}$ from \eqref{bidq_fast_first_w}, see \eqref{memory_eff_w} for a memory efficient ver.}
+
+\For{$t = 2$ to $N$} 
+\Comment{Efficient implementation (\cref{thm:GPTQ1})}
+    \State $q_{t}= \Q(w^{(t-1)}_{t})$ 
+    \State \( w^{(t)}_{\geq t+1} %\gets \widetilde{w}_{\geq j} 
+    = w^{(t-1)}_{\geq t+1}- L_{\geq t+1,t}\cdot (w^{(t-1)}_{t} - q_{t})/L_{tt}  \)
+%\EndIf
+\EndFor
+\EndFor
+\State \Return \( Q \)
+\end{algorithmic}
+\end{algorithm}
+
+
+\subsection{Algorithm and Efficient Implementation}\label{sec:kronos}
+% \ICnote{Can we check this? Don't we process columns sequentially and rows in parallel?}\HZnote{I think it depends on the notation we use, in this notation, where neurons are in columns, columns are processed in parallel. We need to unify this if there is discrepancy} \ICnote{Maybe we use "output neuron" then?}
+Let us first note that \BiDQ~can process each column $w \in \mathbb{R}^N$ of $W \in \mathbb{R}^{N \times N'}$ independently and in parallel to produce each column $q \in \mathcal{A}^{N}$ of $Q \in \mathcal{A}^{N \times N'}$. Ideally, the goal is to find $q$ that minimizes
+\(
+\frac{1}{2}\|X w - \widetilde{X} q\|^2
+\).
+Since this problem is NP-hard, we propose an efficient sequential algorithm to approximate its solution. 
+At each iteration, {Qronos} first selects the quantized weight  that optimally corrects the current approximation error, holding the remaining weights fixed; see~\eqref{original_bidq_update_q} below.
+It then updates the unquantized weights to optimally compensate for the rounding error, a process we refer to as {error diffusion}; see~\eqref{original_bidq_update_w}.
+
+Let $w$, without superscripts or subscripts, denote the original unquantized neuron. After determining $q_{t-1}$, let $w^{(t-1)}_{\geq t}$ represent the updated unquantized weights corresponding to indices $t$ through $N$. The full state of the algorithm after step $t-1$ is thus given by the vector
+\(
+w^{(t-1)} = (q_{\leq t-1}, w^{(t-1)}_{\geq t}),
+\)
+with the initialization $w^{(0)} = w$. At  step $t$, the algorithm alternates between selecting $q_t$ through error correction and updating the remaining weights through error diffusion. The update rules are given by
+\begin{align}
+    q_t &= \underset{p \in \mathcal{A}}{\mathrm{argmin}} \, \frac{1}{2} \| Xw - \sum_{j=1}^{t-1} q_j \widetilde{X}_j - p \widetilde{X}_t - \sum_{j=t+1}^{N} w^{(t-1)}_j \widetilde{X}_j \|^2, \label{original_bidq_update_q} \\
+    w^{(t)}_{\geq t+1} &= \underset{(v_{t+1}, \dots, v_N) \in \mathbb{R}^{N - t}}{\mathrm{argmin}} \, \frac{1}{2} \| Xw - \sum_{j=1}^{t} q_j \widetilde{X}_j - \sum_{j=t+1}^{N} v_j \widetilde{X}_j \|^2. \label{original_bidq_update_w}
+\end{align}
+These optimization problems admit the following closed-form solutions (see \cref{prop:qw update}):
+\begin{align}
+    q_t & = \mathcal{Q}\left(\frac{\left\langle Xw - \sum_{j=1}^{t-1} q_j \widetilde{X}_j - \sum_{j=t+1}^{N} w^{(t-1)}_j \widetilde{X}_j, \widetilde{X}_t \right\rangle}{\|\widetilde{X}_t\|^2}\right), \label{bidq:closed-form q} \\
+    w^{(t)}_{\geq t+1} & = \widetilde{X}_{\geq t+1}^{\dagger} \left( Xw - \widetilde{X}_{\leq t} q_{\leq t} \right). \label{bidq:closed-form w}
+\end{align}
+
+% \ICnote{Feedback from Brevitas folks: this is a bit rushed, we present the optimized version without saying what is so slow and why we need to optimize. Maybe we add a sentence or two here?}\HZnote{Shall we briefly mention some numbers from the runtime analysis section?}
+
+While these expressions follow directly from the optimization problems, computing $q_t$ and $w^{(t)}_{\geq t+1}$ in this form is not computationally efficient and scales poorly, as we will show in \cref{sec:runtime_analysis}. 
+To address this, we present \cref{thm:bidq_equivalence}, which shows that for all $t \geq 2$, $q_t$ can be computed via RTN, enabling a simpler implementation. In \cref{thm:GPTQ1}, we further show that the update for $w^{(t)}_{\geq t+1}$ also admits an efficient implementation using Cholesky decomposition to solve the associated least-squares problem. Together, these results yield {the practical and scalable implementation summarized} in \cref{Qronos++}.
+
+
+
+%\begin{theorem}\label{thm:bidq_equivalence} Let $\{(q_t,w^{(t-1)}_{\geq t})\}_{t=1}^{N}$ denote the trajectory generated from iterations \eqref{original_bidq_update_q} \& \eqref{original_bidq_update_w} with initialization $w^{(0)}_{\geq 1}=w$. Then this trajectory coincides with $\{(\hat{q}_t,\hat{w}^{(t-1)}_{\geq t})\}_{t=1}^{N}$ obtained from the  following iterations (with the same initialization $\hat{w}^{(0)}_{\geq 1}=w$): 
+%    \begin{itemize}
+ %       \item For $t = 1$: 
+  %      \begin{align}     \hat{q}_1&=\underset{p\in\mathcal{A}}{\mathrm{argmin}}\frac{1}{2}\|Xw-p\widetilde{X}_{1}-\sum_{j=2}^{N}w_{j}\widetilde{X}_{j}\|^2,\label{bidq_fast_first_q}\\       \hat{w}^{(1)}_{\geq 2}&=\underset{(v_{2},...,v_{N})\in\mathbb{R}^{N-1}}{\mathrm{argmin}}\frac{1}{2}\|Xw-\hat{q}_{1}\widetilde{X}_{1}-\sum_{j=2}^{N}v_j\widetilde{X}_j\|^2.\label{bidq_fast_first_w}
+   % \end{align}
+   % \item For $t=2,...,N$: \begin{align} \hat{q}_{t}&=\mathcal{Q}(\hat{w}^{(t-1)}_t), \label{bidq_fast_rest_q}\\ \hat{w}^{(t)}_{\geq t}&=\underset{(v_{t+1},...,v_{N})\in\mathbb{R}^{N-t}}{\mathrm{argmin}}\frac{1}{2}\|(\hat{q}_t-\hat{w}^{(t-1)}_t)\widetilde{X}_t+\sum_{j=t+1}^{N}(v_j-\hat{w}^{(t-1)}_j)\widetilde{X}_j\|^2.\label{bidq_fast_rest_w} \end{align}
+    %\end{itemize}  
+    %In other words, $\{(\hat{q}_t,\hat{w}^{(t-1)}_{\geq t})\}_{t=1}^{N} =\{(q_t,w^{(t-1)}_{\geq t})\}_{t=1}^{N}$.
+%\end{theorem}
+
+
+\begin{theorem}\label{thm:bidq_equivalence}
+Let $(q_t, w^{(t-1)}_{\geq t})$ be the iterates generated by \eqref{original_bidq_update_q} and \eqref{original_bidq_update_w}, with initialization $w^{(0)}_{\geq 1} = w$. Define an alternative sequence $(\hat{q}_t, \hat{w}^{(t-1)}_{\geq t})$ using the same initialization $\hat{w}^{(0)}_{\geq 1} = w$, by setting
+\begin{align}
+    \hat{q}_1 &= \underset{p \in \mathcal{A}}{\arg\min}\, \frac{1}{2} \| Xw - p\widetilde{X}_1 - \sum_{j=2}^{N} w_j \widetilde{X}_j \|^2, \label{bidq_fast_first_q} \\
+    \hat{w}^{(1)}_{\geq 2} &= \underset{(v_2, \dots, v_N) \in \mathbb{R}^{N-1}}{\arg\min}\, \frac{1}{2} \| Xw - \hat{q}_1 \widetilde{X}_1 - \sum_{j=2}^{N} v_j \widetilde{X}_j\|^2, \label{bidq_fast_first_w}
+\end{align}
+and, for $t = 2, \dots, N$, define
+\begin{align}
+    \hat{q}_t &= \mathcal{Q}(\hat{w}^{(t-1)}_t), \label{bidq_fast_rest_q} \\
+    \hat{w}^{(t)}_{\geq t+1} &= \underset{(v_{t+1}, \dots, v_N) \in \mathbb{R}^{N - t}}{\arg\min}\, \frac{1}{2} \| (\hat{q}_t - \hat{w}^{(t-1)}_t)\widetilde{X}_t + \sum_{j = t+1}^{N} (v_j - \hat{w}^{(t-1)}_j)\widetilde{X}_j \|^2. \label{bidq_fast_rest_w}
+\end{align}
+Then for $t = 1, \dots, N$, the two procedures yield identical iterates:  $(q_t, w^{(t-1)}_{\geq t}) = (\hat{q}_t, \hat{w}^{(t-1)}_{\geq t})$.
+\end{theorem}
+
+
+
+
+
+Starting from the second iteration, \cref{thm:bidq_equivalence} shows that the updates in \eqref{original_bidq_update_q} and \eqref{original_bidq_update_w} can be equivalently reformulated as \eqref{bidq_fast_rest_q} and \eqref{bidq_fast_rest_w}, respectively.
+This reformulation allows $q_t$ to be obtained via RTN for $t \geq 2$, followed by an adjustment of the remaining weights using a single activation matrix $\widetilde{X}$ to compensate for the one-step quantization error $(q_t - w^{(t-1)}_t)\widetilde{X}_t$.
+
+To further accelerate this adjustment step, we now present \cref{thm:GPTQ1}, which establishes the equivalence of the update in \eqref{bidq_fast_rest_w} (for $t \geq 2$) with a Cholesky-based least-squares solution\footnote{We do not claim that \cref{thm:GPTQ1} is novel, though we were unable to find it stated explicitly in the literature.}. For notational simplicity, we slightly abuse the indexing by treating $t = 2$ as a `restart.'
+
+\begin{lemma}[Equivalence of Least-Squares Formulation and Cholesky Formulation]\label{thm:GPTQ1}
+Assume that $H = X^\top X$ is invertible, and let $H^{-1} = LL^\top$ denote its Cholesky decomposition, with $L$ lower triangular.  Then, starting from $w^{(0)} = w$, the update rules
+\begin{align}
+    q_t &= \mathcal{Q}(w^{(t-1)}_t), \label{eq3} \\
+    w^{(t)}_{\geq t+1} &= \underset{(v_{t+1}, \dots, v_N) \in \mathbb{R}^{N - t}}{\arg\min} \, \frac{1}{2} \| (q_t - w^{(t-1)}_t) X_t + \sum_{j = t+1}^{N} (v_j - w^{(t-1)}_j) X_j \|^2 \label{eq4}
+\end{align}
+are equivalent to the Cholesky-based iterations
+\begin{align}
+    q_t &= \mathcal{Q}(w^{(t-1)}_t), \label{eq1} \\
+    w^{(t)}_{\geq t+1} &= w^{(t-1)}_{\geq t+1} + \Delta^{(t)}, \label{eq2}
+\end{align}
+where
+\[
+\Delta^{(t)} = - (w^{(t-1)}_t - q_t) \frac{L_{\geq t+1,\, t}}{L_{tt}} \in \mathbb{R}^{N - t}.
+\]
+\end{lemma}
+
+
+\if{\begin{lemma}[Equivalence of Least-Squares Formulation and Cholesky Formulation]\label{thm:GPTQ1}
+Assume that $H = X^\top X$ is invertible, and let $H^{-1} = LL^\top$ be its Cholesky decomposition, with $L$ lower triangular. Superscripts are used to track the weights as they are updated at each iteration. Then the below update rule with $w^{(0)} = w$
+\begin{align}
+    q_t &= \mathcal{Q}(w^{(t-1)}_t), \label{eq3} \\
+    w^{(t)}_{\geq t+1} &= \underset{(v_{t+1}, \dots, v_N) \in \mathbb{R}^{N - t}}{\arg\min} \, \frac{1}{2} \| (q_t - w^{(t-1)}_t) X_t + \sum_{j = t+1}^{N} (v_j - w^{(t-1)}_j) X_j \|^2, \label{eq4}
+\end{align}
+
+ are equivalent to the following iterations based on the Cholesky decomposition with $w^{(0)} = w$ and
+
+\begin{align}
+    q_t &= \mathcal{Q}(w^{(t-1)}_t), \label{eq1} \\
+    w^{(t)}_{\geq t+1} &= w^{(t-1)}_{\geq t+1} + \Delta^{(t)}, \label{eq2}
+\end{align}
+where
+\[
+\Delta^{(t)} = - (w^{(t-1)}_t - q_t) \frac{L_{\geq t+1,\, t}}{L_{tt}} \in \mathbb{R}^{N - t}.
+\]
+
+\end{lemma}}\fi
+
+
+\cref{thm:GPTQ1} completes our reduction of the original updates \eqref{original_bidq_update_q} and \eqref{original_bidq_update_w} to the equivalent  \cref{Qronos++}. A runtime analysis comparing this efficient implementation (Algorithm~\ref{Qronos++}) with a direct evaluation of the closed-form solutions in \eqref{bidq:closed-form q} and \eqref{bidq:closed-form w} is presented in \cref{sec:runtime_analysis}.
+
+
+At iteration 1 of \cref{Qronos++}, both $q_1$ and $w^{(1)}_{\geq2}$ depend on $\widetilde{X}, X \in \mathbb{R}^{m \times N}$, yielding memory requirements of $\mathcal{O}(m N)$, often where $m \gg N$; for example, Llama3.1-8B requires over 30 GB just to store  128 samples of 2048-token sequences at \texttt{float32}, not including weight storage.
+Observing that OPTQ has memory requirements of $\mathcal{O}(N^2)$, we can rewrite the first iteration of \cref{Qronos++} using only square matrices as below{, where $G = \widetilde{X}^T X \in \mathbb{R}^{N\times N}$ and $H = \widetilde{X}^T \widetilde{X} \in \mathbb{R}^{N \times N}$;} see \cref{prop:bidq_first_step} for a justification.
+\begin{align}
+    q_1 & = \mathcal{Q} \left( \frac{G_{1,\geq 1} w - H_{1, \geq 2} w^{(0)}_{\geq 2}}{H_{11}} \right) \label{memory_eff_q} \\
+   w^{(1)}_{\geq 2} & = (H_{\geq2, \geq2})^{-1} \left( G_{\geq2,\geq1}w - H_{\geq2,1}q_1 \right)\label{memory_eff_w}
+\end{align}
+Note that calculating $G$ and $H$ does not require storing $\widetilde{X},X$, as one can sequentially accumulate the outer products of each of the $m$ samples.
+Thus, this square matrix formulation reduces peak memory requirements to $\mathcal{O}(N^2)$, yielding an 18$\times$ reduction in the case of Llama3.1-8B.
+We note that \cite{colbert2024accumulator} similarly identify a memory optimization for GPFQ, but use singular value decompositions that may not scale well with $N$. 
+
+
+
+\subsection{Theoretical Interpretation and Intuition}\label{sec:theo inter and int}
+
+
+
+\cref{thm:bidq_equivalence} and \cref{thm:GPTQ1} connect the initial disciplined optimization formulation of Qronos, which alternates between \eqref{original_bidq_update_q} and \eqref{original_bidq_update_w}, with its efficient practical implementation, described in \cref{Qronos++}. These results guarantee that Qronos is simultaneously interpretable and scalable, explicitly correcting error from the mismatched input pairs {$X$ and $\widetilde{X}$}. Here, we provide deeper intuition in the context of previous state-of-the-art rounding algorithms, namely GPFQ and OPTQ.
+
+ GPFQ is a data-driven error-correcting PTQ method proposed in \citet{lybrand2021greedy} and further analyzed in \citet{zhang2023post, zhang2023spfq}. When quantizing $w$, it interprets $Xw$ as the endpoint of the path $\sum_{j=1}^t w_j X_j$ for $t=1,...,N$, and handles mismatched inputs by aiming to match  $\sum_{j=1}^{t} w_j X_j $ and  $\sum_{j=1}^{t} q_j \widetilde{X}_j $ for all $t$. More precisely, $q_t$ is selected as $\arg\min_{p \in \mathcal{A}}\|\sum_{j=1}^{t} w_j X_j-\sum_{j=1}^{t-1} q_j \widetilde{X}_j-p\widetilde{X}_t\|_2^2
+$, as its name (\textbf{g}reedy \textbf{p}ath \textbf{f}ollowing \textbf{q}uantization) suggests. 
+
+Although path following handles the case when $X = \widetilde{X}$ well, additional considerations are required when $X \neq \widetilde{X}$ {since, in such a case,} the tails of the two paths generally do not align {when} $\sum_{i=t+1}^N w_i (X_i -\widetilde{X}_i) \neq 0$. Qronos handles this drawback by adopting a natural remedy to replace the unquantized weights $w_i, i \geq t+1$ by auxiliary weights $w^{(t)}_i, i \geq t+1$ so that
+\[\sum_{i=1}^t q_i \widetilde{X}_i \ + \sum_{i=t+1}^N w^{(t)}_i\widetilde{X}_i \ \approx \ Xw = \sum_{i=1}^N w_i X_i.\] 
+In fact, OPTQ \citep{frantar2022gptq} explores a similar weight update idea, but only in the case where $X=\widetilde{X}$, by modifying the remaining unquantized weights after $q_t$ is selected. The Cholesky reformulation used in \cref{Qronos++} also resembles the key mechanism in OPTQ (\cref{OPTQ_vanilla}, omitting lazy batch updates and dampening, for simplicity). In this way, the {runtime} of Qronos scales similarly to OPTQ while also explicitly addressing the mismatch between $X$ and $\widetilde{X}$; see \cref{sec:runtime_analysis} for details. This unexpected connection of {{Qronos}} to OPTQ also allows us to derive a novel interpretation of OPTQ in \cref{sec:OPTQ new interpretation}, which shows that it corrects the cumulative quantization error incurred over all the previous iterations. We believe this result is of independent interest, due to the widespread use of OPTQ. The proofs for all results are presented in the appendix.
+
+
+
+
+\section{Experiments}\label{sec:exp}
+
+The core contribution of this work is Qronos---our principled data-driven rounding algorithm that alternates between (1) explicitly correcting quantization error due to both the weights and activations, and (2) diffusing excess error into future weights yet to be quantized. 
+Thus, our primary comparison metric is preserving model quality in challenging quantization scenarios.
+We design our experiments to isolate the impact of the rounding function (stage 2 in \cref{fig:quantization pipeline}), while varying the quantization transforms (stage 1 in \cref{fig:quantization pipeline}). 
+
+\textbf{Models \& Datasets.} We conduct experiments on the Llama3 \citep{grattafiori2024llama} model family using WikiText2 \citep{merity2016pointer} for evaluation. We leverage the unmodified implementations and checkpoints made publicly available via the Huggingface libraries \citep{wolf2020transformers}. We use LightEval \citep{lighteval} to evaluate generalization via 5 zero-shot reasoning tasks: ARC (challenge and easy) \citep{clark2018think}, HellaSwag \citep{zellers2019hellaswag}, PIQA \citep{bisk2020piqa}, and Winogrande \citep{sakaguchi2021winogrande}, and report the normalized average accuracy.
+
+\textbf{Setup.} We implement \BiDQ ~in PyTorch \citep{paszke2019pytorch} using the Brevitas quantization library \citep{brevitas}, and quantize all models using a single AMD MI210 GPU with 64 GB of memory. 
+Unless otherwise specified, we construct our calibration dataset using 128 random sequences of 2048 tokens sampled from the WikiText2 dataset for all data-driven PTQ algorithms. We compare \BiDQ ~against RTN and the unmodified Brevitas implementations of OPTQ and GPFQ, also leveraging the unmodified Brevitas implementations of the various quantization transforms. % We discuss notable differences between these implementations and their original works in Appendix~\ref{app:differences}, as well as their implications.
+
+\textbf{Baselines.} Our primary baselines are RTN, OPTQ, and GPFQ.
+% We remark that LDLQ is proven to be equivalent to OPTQ \citep{quip}, which succeeded OBQ \citep{obq}.
+For OPTQ, we use the standard dampened covariance matrix $\widetilde{H} = H + \lambda I$, where $\lambda$ is 1\% of the average diagonal of $H$. We similarly use a dampened covariance matrix for \BiDQ, but instead choose $\lambda$ to be based on the maximum singular value of $H$ such that $\lambda = \alpha \cdot \sigma_1$, which limits the condition number of $\widetilde{H}$ to be less than $\alpha^{-1}$. We select $\alpha=1e^{-6}$ for weight-only quantization and $\alpha=1e^{-3}$ for weight-activation quantization. Additionally, we apply error correction block-by-block for OPTQ, GPFQ, and \BiDQ, such that $X = \widetilde{X}$ at the beginning of each block. Note that this corresponds precisely to the original OPTQ proposal \citep{frantar2022gptq}, and has become common practice for GPFQ \citep{colbert2024accumulator}. Finally, when quantizing weights sequentially, we do so in descending order of the diagonals of $H$, as is also now common practice~\citep{ist2022gptq, brevitas}.
+
+
+% \SZnote{apply damping to $H$, which is a common practice; Our new choice of damping based on $\sigma_1$; Error correction strategy (`restart' every few blocks); per channel, no group; some condensed details of how we implement those existing transformations}
+
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Weight-only quantization of Llama3 models.} We individually apply various quantization transforms (stage 1) to isolate the impact of different rounding functions (stage 2) across bit widths.} %\RSnote{Can we please add the baseline figures (for comparison)? And also for the next table :)}} %\ICnote{I added to Table 1, and they are all the same baselines. Would you want to copy-paste them here?}}\RSnote{I think so. It's more convenient for the readers (I just put them in).}
+\resizebox{\textwidth}{!}{\begin{tabular}{cl!{\vrule width 0.5pt}ccc!{\vrule width 0.5pt}ccc!{\vrule width 0.5pt}ccc!{\vrule width 0.5pt}ccc}
+\toprule
+&  & \multicolumn{6}{c|}{\textbf{W4}} &  \multicolumn{6}{c|}{\textbf{W3}} \\ %\cmidrule(l){3-10} 
+ &  & \multicolumn{3}{c}{\textbf{WikiText2 ($\downarrow$)}} & \multicolumn{3}{c|}{\textbf{0-shot ($\uparrow$)}} & \multicolumn{3}{c}{\textbf{WikiText2 ($\downarrow$)}} & \multicolumn{3}{c}{\textbf{0-shot ($\uparrow$)}} \\ \midrule 
+Stage 1 & Stage 2 & 1B & 3B & 8B & 1B & 3B & 8B & 1B & 3B & 8B & 1B & 3B & 8B \\ \midrule %\cmidrule(l){3-10} 
+% - & \textbf{BF16} & 15.4 & 11.3 & 8.0 &  & 11.8 & 9.1 & 6.5 \\ \midrule
+%\midrule
+BF16 & - & 8.9 & 7.1 & 5.9 & 59.4 & 67.5 & 74.4 & 8.9 & 7.1 & 5.9 & 59.4 & 67.5 & 74.4 \\  
+\midrule
+\multirow{4}{*}{\textbf{None}} & RTN & 18.0 & 10.1 & 8.4 & 49.1 & 60.8 & 67.4 & 2e4 & 1e4 & 3e4 & 32.3 & 32.4 & 32.6 \\
+ & OPTQ & 10.4 & 7.8 & 6.5 & 54.3 & 63.4 & 70.2 & 42.5 & 13.8 & 11.4 & 37.5 & 48.1 & 53.8 \\
+ & GPFQ & 10.4 & 7.8 & 6.5 & \textbf{56.0} & \textbf{65.2} & 71.2 & 35.3 & 13.4 & 11.1 & 35.7 & 49.9 & 53.5 \\
+ & \BiDQ & \textbf{10.1} & \textbf{7.6} & \textbf{6.4} & 54.8 & 64.5 & \textbf{71.3} & \textbf{21.4} & \textbf{11.3} & \textbf{9.3} & \textbf{40.4} & \textbf{53.3} & \textbf{58.1} \\
+  \midrule
+ \multirow{4}{*}{\thead{\textbf{Smooth} \\ \textbf{Quant}}} & RTN & 15.2 & 9.6 & 8.1 & 51.4 & 61.5 & 67.5 & 6e3 & 9e3 & 5e4 & 32.7 & 32.9 & 31.4 \\
+ & OPTQ & 10.4 & 7.9 & 6.6 & 56.2 & \textbf{65.3} & 70.2 & 29.6 & 13.6 & 12.6 & 37.0 & 46.9 &  47.3 \\
+ & GPFQ & 10.8 & 7.9 & 6.7 & 53.9 & 64.4 & 69.9 & 30.1 & 14.7 & 12.9 & 36.5 & 44.8 & 45.4 \\
+ & \BiDQ & \textbf{10.3} & \textbf{7.8} & \textbf{6.5} & \textbf{56.8} & {64.8} & \textbf{71.8} & \textbf{19.1} & \textbf{11.6} & \textbf{10.3} & \textbf{40.9} & \textbf{48.5} & \textbf{51.5} \\
+  \midrule
+ % \multirow{4}{*}{\textbf{AWQ}} & RTN &  &  &   &  &  &  &  &  &  &  &  & \\
+ % & OPTQ &  &  &  &  &  &  &  &  &  &  &  & \\
+ % & GPFQ &  &  &  &  &  &  &  &  &  &  &  & \\
+ % & \BiDQ &  &  &  &  &  &  &  &  &  &  &  & \\
+ % \midrule
+ \multirow{4}{*}{\textbf{MagR}} & RTN & 13.8 & 10.3 & 7.2 & 53.3 & 57.9 & 69.5 & 2e3 & 2e3 & 5e4 & 33.7 & 33.4 & 35.2 \\
+ & OPTQ & 10.3 & \textbf{8.0} & 6.5 & \textbf{56.2} & 60.3 & 69.7 & 19.8 & 13.2 & 8.3 & 45.5 & 49.7 & 59.2 \\
+ & GPFQ & 10.4 & 8.5 & 6.5 & 55.8 & 58.9 & \textbf{70.6} & 25.0 & 14.4 & 8.3 & 42.3 & 47.7 & \textbf{60.6} \\
+ & \BiDQ & \textbf{10.1} & \textbf{8.0} & \textbf{6.4} & \textbf{56.2} & \textbf{62.0} & 68.8 & \textbf{17.1} & \textbf{12.0} & \textbf{7.8} & \textbf{45.9} & \textbf{49.9} & 60.2 \\
+\midrule
+ \multirow{4}{*}{\textbf{HIP}} & RTN & 13.8 & 8.8 & 7.2 & 52.0 & 62.8 & 70.0 & 7e2 & 3e2 & 1e2 & 34.2 & 33.3 & 36.3 \\
+ & OPTQ & 9.9 & 7.6 & 6.3 & 56.8 & 66.1 & 72.1 & 16.1 & 10.3 & 8.8 & 44.1 & 56.6 & 59.2 \\
+ & GPFQ & 9.9 & 7.6 & 6.3 & 56.5 & 65.7 & 72.0 & 16.6 & 10.4 & 8.6 & 44.9 & 54.8 & 60.5 \\
+ & \BiDQ & \textbf{9.6} & \textbf{7.5} & \textbf{6.2} & \textbf{57.0} & \textbf{67.1} & \textbf{72.2} & \textbf{12.9} & \textbf{9.3} & \textbf{7.9} & \textbf{46.6} & \textbf{58.5} & \textbf{63.7} \\
+\bottomrule
+\end{tabular}}
+\label{tbl:preproc}
+\end{table*}
+
+
+\subsection{Weight-Only Quantization}
+\label{experiments:weight_only_quant}
+
+We first present state-of-the-art 2-bit and 1.58-bit results for weight-only PTQ on Llama3, controlling for the quantization transform and grid selection while varying the rounding function.
+We quantize weights using the standard asymmetric weight quantizer~\citep{frantar2022gptq}, where scaling factors and zero points are defined per-channel on the min-max grid.
+% We remark that, on such a grid, RTN without a quantization transform precisely corresponds to LLM.int8() \citep{dettmers2022gpt3}. %, FrameQuant with redundancy factor $r=1$ is known to effectively be QuIP \citep{adepu2024framequant}, and QuIP without incoherence processing is known to effectively be OPTQ \citep{quip}.
+We combine Hadamard-based incoherence processing (HIP) \citep{quip2, quarot} with weight magnitude reduction (MagR) \citep{zhang2024magr} to jointly act as our quantization transform, as they are both known to be effective at 2-bit weight quantization \citep{quip, adepu2024framequant}. We present our results in \cref{tbl:2b_and_below}, as well as the BF16 baselines, and highlight that
+\BiDQ ~consistently outperforms existing rounding methods. For example, when compared to OPTQ, \BiDQ~provides a 1.8$\times$ reduction in WikiText2 perplexity and $+$2.4\% increase in average zero-shot accuracy for Llama3.2-1B at 2 bits, and an order of magnitude improvement in perplexity (45.3$\times$) at 1.58 bits.
+
+% \ICnote{Double check that we get all of these results into the tables.}
+Next, we present state-of-the-art 4-bit and 3-bit weight-only PTQ results (denoted W4 and W3, respectively) while independently demonstrating compatibility with 3 notable quantization transforms: SmoothQuant \citep{smoothquant}, MagR, and HIP.
+Table~\ref{tbl:preproc} shows the results across three models in the Llama3 family.
+\BiDQ ~consistently provides higher quality quantized models than RTN, OPTQ, and GPFQ, as measured in both WikiText2 perplexity and average zero-shot accuracy.
+% Recall that RTN is precisely LLM.int8() in this context.
+Consistent with emerging work on rotation-based quantization transforms \citep{quip, quip2}, incoherence processing outperforms other transforms, with HIP + \BiDQ ~providing the best overall results. Note that HIP + OPTQ is similar in spirit to QuIP by Theorem 6 in \citep{quip}, which equates LDLQ to OPTQ, with the notable difference that QuIP proposed random orthogonal matrices instead of Hadamard matrices. %, and FrameQuant with redundancy factor $r=1$ is known to effectively be QuIP \citep{adepu2024framequant}. %\RSnote{very uncomfortable with this, since the proof may be wrong}\HZnote{We can cite Theorem 6 in the quip paper if it is correct. I walked through the proof and tested numerically, it seems that this theorem is correct}
+
+% \ICnote{We should talk about the 2-bit results here. I use HIP+MagR.}
+
+\subsection{Weight-Activation Quantization}
+
+% \ICnote{Double check that we get all of these results into the tables.}
+We present 4-bit weight-activation quantization results with and without 4-bit KV cache quantization (denoted W4A4KV16 and W4A4KV4, respectively) while demonstrating compatibility with QuaRot \citep{quarot} and SpinQuant \citep{spinquant}.
+Here, we quantize weights using the standard symmetric weight quantizer with per-channel scaling factors optimized via linear search over the mean square error loss between the full-precision and quantized weights. 
+We quantize activations and KV caches using the standard dynamic asymmetric activation quantizer with per-token scaling factors and zero points defined on the min-max grid, as is common practice \citep{spinquant}.
+When learning the rotations for SpinQuant, we do so via 100 iterations of Cayley SGD \citep{li2020efficient} using 128 random samples from the C4 dataset \citep{raffel2020exploring}.
+
+Table \ref{tbl:preproc_weight_activation} shows the results across three models in the Llama3 family. \BiDQ ~again consistently outperforms RTN, OPTQ, and GPFQ as measured in both WikiText2 perplexity and average zero-shot accuracy.
+Consistent with emerging work on learned rotations \citep{spinquant, hu2025ostquant, franco2025improving}, SpinQuant outperforms QuaRot, with SpinQuant + \BiDQ ~providing the best overall results with and without KV cache quantization. We remark that our experiments use per-token quantization for both the activations and KV caches, while \cite{quarot} and \cite{spinquant} use per-group scaling for KV cache quantization.
+% \ICnote{Offer some commentary on the results.}
+
+% \SZnote{Some purely aesthetic suggestions: maybe vertical lines to separate different 1B3B8B groups. Besides that, I've seen many papers put a down arrow by wiki2 and a up arrow by 0-shot to indicate 'the smaller the better' and 'the bigger the better' separately. Do you think we also add this?}
+% \ICnote{Yes please! I also tried to color the Qronos rows, but couldn't figure it out just yet... please do formatting as you see fit. I gave up to focus on the experiments and writing.}
+
+
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Weight-activation quantization of Llama3 models.} We individually apply various quantization transforms (stage 1) to isolate the impact of different rounding functions (stage 2).}
+\resizebox{\textwidth}{!}
+{\begin{tabular}{cl!{\vrule width 0.5pt}ccc!{\vrule width 0.5pt}ccc!{\vrule width 0.5pt}ccc!{\vrule width 0.5pt}ccc}
+
+\toprule
+&  & \multicolumn{6}{c}{\textbf{W4A4KV16}} &  \multicolumn{6}{c}{\textbf{W4A4KV4}} \\ %\cmidrule(l){3-10}
+
+
+ &  & \multicolumn{3}{c}{\textbf{WikiText2 ($\downarrow$)}} & \multicolumn{3}{c}{\textbf{0-shot ($\uparrow$)}} & \multicolumn{3}{c}{\textbf{WikiText2 ($\downarrow$)}} & \multicolumn{3}{c}{\textbf{0-shot ($\uparrow$)}} \\ \midrule 
+ 
+Stage 1 & Stage 2 & 1B & 3B & 8B & 1B & 3B & 8B & 1B & 3B & 8B & 1B & 3B & 8B \\ \midrule %\cmidrule(l){3-10} 
+% - & \textbf{BF16} & 15.4 & 11.3 & 8.0 &  & 11.8 & 9.1 & 6.5 \\ \midrule
+BF16 & - & 8.9 & 7.1 & 5.9 & 59.4 & 67.5 & 74.4 & 8.9 & 7.1 & 5.9 & 59.4 & 67.5 & 74.4 \\  \midrule
+ \multirow{4}{*}{\textbf{QuaRot}} & RTN & 22.0 & 12.6 & 9.6 & 45.4 & 55.0 & 62.6 & 41.8 & 22.0 & 15.9 & 41.5 & 49.8 & 57.4 \\ 
+ & OPTQ & 14.3 & 9.8 & 8.0 &  50.4 & 59.9 & 66.7 & 19.8 & 14.3 & 10.3 & 45.8 & 56.2 & 64.1 \\
+ & GPFQ & 13.6 & 9.3 & 7.6 & 50.9 & 60.9 & 67.6 & 22.0 & 14.7 & 11.4 & 43.3 & 53.9 & 59.8 \\
+ & \BiDQ &\textbf{12.9} & \textbf{9.2} &\textbf{7.4} & \textbf{51.0} & \textbf{61.7} & \textbf{68.0} & \textbf{18.0} & \textbf{11.6} & \textbf{9.3} & \textbf{47.1} & \textbf{57.3} & \textbf{65.1} \\
+ \midrule
+ \multirow{4}{*}{\textbf{SpinQuant}} & RTN & 13.8 & 9.7 & 7.9 & 50.4 & \textbf{61.9} & 67.8 & 17.5 & 12.2 & 9.8 & \textbf{49.3} & 58.5 & 64.8 \\
+ & OPTQ & 13.5 & 9.3 & 7.7 & 52.2 & 61.1 & 68.3 & 17.4 & 11.8 & 9.3 & 48.8 & 58.6 & 64.9 \\
+ & GPFQ & 13.4 & 9.2 & 7.6 & 51.1 & 61.7 & 66.8 & 21.1 & 14.3 & 10.9 & 44.7 & 53.3 & 60.9 \\
+ & \BiDQ & \textbf{12.3} & \textbf{8.7} & \textbf{7.2} & \textbf{52.7} & 61.5 & \textbf{68.8} & \textbf{16.0} & \textbf{11.0} & \textbf{8.7} & 48.3 & \textbf{59.1} & \textbf{65.2} \\
+ % \midrule
+ % \multirow{4}{*}{\textbf{PTX-1.1}} & RTN &  &  &  &  &  &  &  &  &  &  &  & \\
+ % & OPTQ &  &  &  &  &  &  &  &  &  &  &  &\\
+ % & GPFQ &  &  &  &  &  &  &  &  &  &  &  & \\
+ % & \BiDQ &  &  &  &  &  &  &  &  &  &  &  &\\
+\bottomrule
+\end{tabular}}
+\label{tbl:preproc_weight_activation}
+\end{table*}
+
+
+
+% \subsection{$\text{Qronos}^2$}
+% \SZnote{Can remove this if not enough space left}
+% After getting a quantized weight matrix $Q$, we can extend the idea to efficiently fine-tune $Q$. The details are summarized in \cref{Qronos2}. This training-free update, named \emph{\textbf{$\text{Qronos}^2$}}, further improves generalization by drawing another independent batch of data to generate new $X, \widetilde{X}$.
+
+% \begin{algorithm}[H]
+% \caption{$\text{Qronos}^2$}
+% \label{Qronos2}
+% \begin{algorithmic}
+% \State \textbf{Input:} $X, \widetilde{X}, W, Q$
+% \For{every corresponding column pair $(w, q)$ in $(W, Q)$ in parallel} 
+% \State $y=Xw$
+% \For{$j = 1$ to $N$} 
+%     \State $q_{j}\gets \mathcal{Q}\left( \langle\widetilde{X}_j, y - \widetilde{X}_{\leq j - 1}q_{\leq j-1} - \widetilde{X}_{\geq j+1 }q_{\geq j+1} \rangle/\|\widetilde{X}_j\|^2\right)$ 
+    
+% \EndFor
+% \EndFor
+% \State \Return \( Q \)
+% \end{algorithmic}
+% \end{algorithm}
+
+\begin{figure}[t]
+    \centering
+    \subfloat[Runtime of Rounding Algorithm]{\includegraphics[width=0.4\linewidth]{rel_update_runtime.pdf}}
+    \subfloat[Runtime of Quantization Pipeline]{\includegraphics[width=0.4\linewidth]{rel_total_runtime.pdf}}
+    \caption{We compare the runtime of (a) the rounding algorithm and (b) the overall quantization pipeline as we scale the input features $N$, as measured on an AMD MI210. We average all measurements over 3 seeds and normalize to the runtime of OPTQ where $N=32$.}
+    \label{fig:runtime_analysis}
+\end{figure}
+
+\subsection{Runtime Analysis}
+\label{sec:runtime_analysis}
+
+Qronos acts as a drop-in replacement at stage 2 of the quantization pipeline shown in Figure~\ref{fig:quantization pipeline}.
+We remark that \BiDQ ~(and rounding algorithms in general) leave the compute graph unaltered, thus there is no inference overhead on top of that introduced by the quantization transform in stage 1.
+Since prior works already profile the downstream inference overhead of various compute graph alteration (\textit{e.g.}, \cite{quarot} conclude that optimized Hadamard transforms add at most 7\% overhead to Llama2 models), we focus our runtime analysis on the quantization pipeline.
+% Table \ref{tbl:runtime} shows the runtime results across three models in the Llama3 family as measured on an AMD MI210 GPU, averaged over 10 runs and normalized to the runtime of OPTQ.
+% Compared with OPTQ, which only needs to collect $X$, GPFQ and \BiDQ ~requires collecting both $\widetilde{X}$ and $X$ at each layer.
+% As such, the improvements \BiDQ ~yields in model quality come at the cost of additional algorithm runtime, which is up to 3$\times$ longer for Llama3.1-8B.
+% \ICnote{Will try to benchmark against the other variants of Qronos after other experiments finish up.}\RSnote{Need to comment about how this is not a big deal, since you quantize once then can use the model forever...}
+
+We perform our runtime analysis using a single linear layer as our microbenchmark.
+We use a calibration set of $m=$10,000 random data sampled from a normal $K$-dimensional Gaussian distribution.
+The linear layer has $K \in [ 32, 1024 ]$ inputs with $K/4$ outputs.
+\cref{fig:runtime_analysis} shows how the runtime of OPTQ, GPFQ, and Qronos scale with $K$, where (a) isolates the algorithm runtime and (b) aggregates the quantization pipeline runtime.
+To highlight the benefits of our equivalent formulation, we implement a base version of \BiDQ~that uses the iterates for $q_t$ and $w_{\geq t + 1}^{(t)}$ from \eqref{bidq:closed-form q} and \eqref{bidq:closed-form w}.
+Note that via Theorem \ref{thm:bidq_equivalence} and Lemma \ref{thm:GPTQ1}, \cref{Qronos++} significantly improves the runtime scaling over the base version to match that of OPTQ, with a 13.8$\times$ reduction in algorithm runtime and a 3.6$\times$ reduction in overall runtime when $K=1024$.
+Compared with OPTQ, which only needs to collect $X$, GPFQ and \BiDQ ~require collecting both $\widetilde{X}$ and $X$ at each layer, which requires two forward passes (with and without quantization) and increases the overall quantization pipeline runtime.
+In practice, we observe that \BiDQ ~take 2$\times$ longer to quantize Llama3.2-1B when compared to OPTQ; however, from \cite{meta_llama_3_2_1B}, quantization-aware training via QLoRA \citep{dettmers2023qlora} took 1,300 GPU hours for Llama3.2-1B, while \BiDQ ~took 45 minutes on average.% than quantization-aware training (QAT) via QLoRA \citep{meta_llama_3_2_1B}. % and 
+
+% however, \BiDQ ~still requires roughly 1,700$\times$ less GPU hours\footnote{From \cite{meta_llama_3_2_1B}, Llama3.2-1B took 1300 GPU hours, while \BiDQ ~took 45 minutes on average.} than quantization-aware training (QAT) via QLoRA \citep{meta_llama_3_2_1B}. % and 120,000$\times$ less GPU hours than the latest quantization-aware training (QAT) strategies\footnote{\cite{liu2025paretoq} recommend dedicating 10\% of the training budget to QAT. From \cite{meta_llama_3_2_1B}, Llama3.2-1B took 916k GPU hours, requiring 92k GPU hours for QAT, while \BiDQ ~took 45 minutes on average.}.
+
+% \ICnote{Planting a flag here as a reminder to: (1) inline the iterates for Alg 1 and (2) inline the footnote.}
+
+% \begin{table*}[h]
+% \centering
+% \caption{Average algorithm runtime, normalized to OPTQ.}
+% \resizebox{0.26\textwidth}{!}
+% {\begin{tabular}{lccc}
+% \toprule
+% & 1B & 3B & 8B \\ %\cmidrule(l){3-10}
+% \midrule
+% OPTQ & 1.0 & 1.0 & 1.0 \\
+% GPFQ & 1.6 & 2.0 & 2.8 \\
+% \BiDQ & 2.1 & 2.5 & 3.0 \\
+% \bottomrule
+% \end{tabular}}
+% \label{tbl:runtime}
+% \end{table*}
+
+
+
+% \cite{awq} profile weight-only quantization for AWQ,  \citep{quip2} profile the overhead of Hadamard rotations in the compute graph for weight-only quantization, \cite{quarot} and \cite{spinquant} both profile for weight-activation quantization.
+% We refer the reader to these studies for end-to-end inference analysis.
+% We profile the runtime of the quantization algorithm itself.
+
+\section{Conclusions}\label{sec:conclusion}
+% \ICnote{Should we mention shortcomings (not a comprehensive evaluation of bit widths and quantization transforms, no consideration of different quantization grids, still a bit of a gap from QAT, but orders of magnitude less compute)? May also want to mention takeaways (maybe even bold them?) Rounding seems to matter more a lower bit widths and smaller models, larger bit widths and larger models don't care as much, which is good because we don't scale as well to those compared to OPTQ (see runtime analysis)}
+% \SZnote{I think good practice is to say some impractical limitation. Like we didn't test on all models, we didn't combine with all existing transformation methods etc. Or we could say we didn't test on more recent models like Qwen 3.0 to try to direct reviewers to ask about that since we know we'll be doing Qwen 3.0 results after submission.}
+% There are several notable quantization transforms that we do not evaluate compatibility; for example, FrameQuant, QuantEase, etc. However, we demonstrate the \BiDQ ~provides the best results across all 8 different transformation techniques that we did evaluate, so we expect it to hold true for emerging work.
+We introduce Qronos---a new state-of-the-art rounding algorithm that alternates between correcting quantization error in both the weights and activations of previous layers and diffusing error into future weights within the current layer. Qronos is based on an interpretable and disciplined optimization framework, and it demonstrably subsumes and surpasses existing data-driven approaches, namely OPTQ and GPFQ.
+Our implementation exploits several optimizations that together yield orders of magnitude improvements in memory and compute efficiency. Our experiments isolate the impact of the rounding function in the quantization pipeline while varying transformations on a min-max grid. Our results demonstrate that Qronos consistently offers improvements over previous state-of-the-art methods when quantizing weights, activations, and/or KV caches to 4 bits or fewer. 
+% {We highlight that, empirically, \BiDQ~achieves the first viable 1.58-bit weight-only PTQ results for LLMs, suggesting feasibility for accurate ternary inference without end-to-end training or fine-tuning.}
+%\SZnew{However, real-world training data and activation distributions allow the opportunity of improving quantization with a more delicately designed grid beyond our choice of a min-max grid, suggesting that the results presented in this paper could be improved after further investigation.}
+That said, our results are intentionally limited to the min-max quantization grid to focus our experiments on transformations and rounding; we believe our results could be further improved by leveraging weight and activation distributions to design quantization grids that are more effective than the min-max grid used in this work, possibly with non-uniform grids via vector quantization.
+
+
+% \ICnote{Should we make a note that we leave studying the impact of quantization grid for future work? Maybe we say it's a limitation of this study?}\RSnote{Yes, while also sneakily saying that it could provide opportunities for further improving our results.}
+
+\section{Ethics Statement}
+Our work focuses on efficient post-training quantization (PTQ) algorithms aimed at reducing the computational and memory demands of neural networks, both in terms of GPU usage and storage, and without requiring any retraining. Our algorithm is highly efficient and applicable to large models. By applying our method, energy efficiency can be improved, and deployment on resource-constrained edge devices may become feasible. This may help broaden access to powerful models and reduce the environmental impact of model deployment.
+
+However, as with other compression techniques, our method could also be used to deploy powerful models in cases where fairness, privacy, or safety are not sufficiently considered. We encourage the community to evaluate compressed models for unintended consequences in downstream applications. Our work uses only publicly available datasets and models, and does not involve human subjects, private data, or personally identifiable information.
+
+\section{Reproducibility Statement}
+
+We intend to open source our code and instructions on how to reproduce the various experiments, including random seeds. The code will also point to all datasets and models used for evaluation.
+
+
+\section*{Acknowledgment}
+We gratefully acknowledge partial support by National Science Foundation, via the DMS-2410717 grant.
+
+%\section*{Acknowledgment}
+\bibliographystyle{abbrvnat}
+\bibliography{citations}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newpage
+\appendix
+
+
+%\section{Pseudocode of OPTQ}
+
+
+
+\section{Preliminary Propositions}
+
+\begin{proposition}\label{prop:qw update}
+The update rule given by
+  \begin{align*}
+    q_t&=\underset{p\in\mathcal{A}}{\mathrm{argmin}}\frac{1}{2}\|Xw-\sum_{j=1}^{t-1}q_{j}\widetilde{X}_{j}-p\widetilde{X}_{t}-\sum_{j=t+1}^{N}w^{(t-1)}_{j}\widetilde{X}_{j}\|^2,\\
+    w^{(t)}_{\geq t+1}&=\underset{(v_{t+1},...,v_{N})\in\mathbb{R}^{N-t}}{\mathrm{argmin}}\frac{1}{2}\|Xw-\sum_{j=1}^{t}q_{j}\widetilde{X}_{j}-\sum_{j=t+1}^{N}v_j\widetilde{X}_j\|^2.
+\end{align*}
+has closed-form expressions
+\begin{gather*}
+    q_t = \mathcal{Q}\left(\frac{\langle Xw-\sum_{j=1}^{t-1}q_{j}\widetilde{X}_{j}-\sum_{j=t+1}^{N}w^{(t-1)}_{j}\widetilde{X}_{j},\widetilde{X}_{t}\rangle}{\|\widetilde{X}_{t}\|^2}\right)
+\end{gather*}
+and
+\begin{gather*}
+    w^{(t)}_{\geq t+1}=\widetilde{X}_{\geq t+1}^{\dagger}\left(Xw - \widetilde{X}_{\leq t}q_{\leq t}\right).
+\end{gather*}
+\end{proposition}
+\begin{proof}
+    For $q_t$, the corresponding optimization objective function is a one-dimensional quadratic function of $p$. Since minimizing a quadratic function over a discrete set $\mathcal{A}$ reduces to rounding its real-valued minimizer, we  compute the real-valued minimizer $$\frac{\langle Xw-\sum_{j=1}^{t-1}q_{j}\widetilde{X}_{j}-\sum_{j=t+1}^{N}w^{(t-1)}_{j}\widetilde{X}_{j},\widetilde{X}_{t}\rangle}{\|\widetilde{X}_{t}\|^2}.$$Thus, we obtain the closed-form expression of $q_t$,
+    \begin{gather*}
+        %\underset{p\in\mathcal{A}}{\mathrm{argmin}}\frac{1}{2}\|Xw-\sum_{j=1}^{t}q_{j}\widetilde{X}_{j}-p\widetilde{X}_{t+1}-\sum_{j=t+2}^{N}w^{(t)}_{j}\widetilde{X}_{j}\|^2
+        q_{t}=\mathcal{Q}\left(\frac{\langle Xw-\sum_{j=1}^{t-1}q_{j}\widetilde{X}_{j}-\sum_{j=t+1}^{N}w^{(t-1)}_{j}\widetilde{X}_{j},\widetilde{X}_{t}\rangle}{\|\widetilde{X}_{t}\|^2}\right),
+    \end{gather*}
+    where $\mathcal{Q}$ is the round-to-nearest operator.
+
+    For $w^{(t)}_{\geq t+1}$, the corresponding optimization problem is an unconstrained least-square problem in the form of $\min_{v\in\mathbb{R}^{N-t}} \|Ax-b\|^2$, with $A=\widetilde{X}_{\geq t+1}$ and $b=Xw-\widetilde{X}_{\leq t}q_{\leq t}$. Thus, the minimizer is given by $A^{\dagger}b$, which gives the desired closed-form expression.
+\end{proof}
+
+\begin{proposition}\label{prop:bidq_first_step}
+ The update rule given by \begin{gather*}  
+ q_{1}=\mathcal{Q}\left(\dfrac{\widetilde{X}_1^{\top} (Xw - \widetilde{X}_{\geq2}w^{(0)}_{\geq 2})}{\|\widetilde{X}_1\|^2}\right),\\w^{(1)}_{\geq 2}=\widetilde{X}_{\geq2}^{\dagger}\left(Xw - \widetilde{X}_{1}q_{1}\right)
+ \end{gather*}is equivalent to
+ \begin{align*}
+    q_1 & = \mathcal{Q} \left( \frac{G_{1,\geq 1} w - H_{1, \geq 2} w^{(0)}_{\geq 2}}{H_{11}} \right) \\
+   w^{(1)}_{\geq 2} & = (H_{\geq2, \geq2})^{-1} \left( G_{\geq2,\geq1}w - H_{\geq2,1}q_1 \right),
+\end{align*}
+where $G = \widetilde{X}^T X \in \mathbb{R}^{N\times N}$ and $H = \widetilde{X}^T \widetilde{X} \in \mathbb{R}^{N \times N}$.
+\end{proposition}
+\begin{proof}
+For $q_1$, we have $\widetilde{X}_{1}^{\top}X = (\widetilde{X}^{\top}X)_{1,\geq 1}=G_{1,\geq 1}$. Also, $\widetilde{X}_{1}^{\top}\widetilde{X}_{\geq 2}=(\widetilde{X}^{\top}\widetilde{X})_{1,\geq 2}=H_{1,\geq 2}$. Thus, $\widetilde{X}_1^{\top} (Xw - \widetilde{X}_{\geq2}w^{(0)}_{\geq 2})=G_{1,\geq 1} w - H_{1, \geq 2} w^{(0)}_{\geq 2}$. Further, $\|\widetilde{X}_1\|^2 = (\widetilde{X}^{\top}\widetilde{X})_{11}=H_{11}$. This gives the equivalence for updating $q_1$.
+
+For $w^{(1)}_{\geq 2}$, $\widetilde{X}_{\geq 2}$ is given by $(\widetilde{X}_{\geq 2}^{\top}\widetilde{X}_{\geq 2})^{-1}\widetilde{X}_{\geq 2}^{\top}=(H_{\geq 2,\geq 2})^{-1}\widetilde{X}_{\geq 2}^{\top}$. Then \begin{align*}\widetilde{X}_{\geq2}^{\dagger}\left(Xw - \widetilde{X}_{1}q_{1}\right)&=(H_{\geq 2,\geq 2})^{-1}\widetilde{X}_{\geq 2}^{\top}\left(Xw - \widetilde{X}_{1}q_{1}\right)\\
+&=(H_{\geq 2,\geq 2})^{-1}\left((\widetilde{X}^{\top}X)_{\geq 2, \geq 1}w-(\widetilde{X}^{\top}\widetilde{X})_{\geq 2, 1}q_1\right)\\
+&=(H_{\geq2, \geq2})^{-1} \left( G_{\geq2,\geq1}w - H_{\geq2,1}q_1 \right).\end{align*}
+This gives the equivalence for updating $w^{(1)}_{\geq 2}.$
+\end{proof}
+
+
+
+
+\section{Proof of Theorem \ref{thm:bidq_equivalence}}\label{sec:prove bidq equivalence}
+
+\begin{proof}
+    We use induction to prove the theorem. %The induction hypothesis is $\hat{w}_{\geq t+1}^{(t)}=w^{(t)}_{\geq t+1}$ and $\hat{q}_{t}=q_t$ both hold true for $t=1, 2,...,N$. 
+    Since at $t=1$ equations \eqref{original_bidq_update_q},  \eqref{original_bidq_update_w}  and equations \eqref{bidq_fast_first_q}, \eqref{bidq_fast_first_w} are identical, the base case is trivially true. Now we proceed with the induction, assuming $\hat{w}^{(t)}_{\geq t+1}=w^{(t)}_{\geq t+1}$ and $\hat{q}_{t}=q_t$. 
+    
+    Using definition \eqref{original_bidq_update_q} and \cref{prop:qw update}, we can obtain the closed-form expression,
+    \begin{gather*}
+        %\underset{p\in\mathcal{A}}{\mathrm{argmin}}\frac{1}{2}\|Xw-\sum_{j=1}^{t}q_{j}\widetilde{X}_{j}-p\widetilde{X}_{t+1}-\sum_{j=t+2}^{N}w^{(t)}_{j}\widetilde{X}_{j}\|^2
+        q_{t+1}=\mathcal{Q}\left(\frac{\langle Xw-\sum_{j=1}^{t}q_{j}\widetilde{X}_{j}-\sum_{j=t+2}^{N}w^{(t)}_{j}\widetilde{X}_{j},\widetilde{X}_{t+1}\rangle}{\|\widetilde{X}_{t+1}\|^2}\right),
+    \end{gather*}
+    where $\mathcal{Q}$ is the RTN operator. Next we note that
+(\ref{original_bidq_update_w}), which is used to compute $w^{(t)}_{\geq t+1}$, implies that $Xw-\sum_{j=1}^{t}q_{j}\widetilde{X}_{j}-\sum_{j=t+1}^{N}w^{(t)}_{j}\widetilde{X}_{j} $ is orthogonal to the column space of $\widetilde{X}_{\geq t+1}$. This in turn implies that  $\langle Xw-\sum_{j=1}^{t}q_{j}\tilde{X}_{j}-\sum_{j=t+1}^{N}w^{(t)}_{j}\widetilde{X}_{j} ,\widetilde{X}_{t+1} \rangle = 0$. Then we can compute,
+    \begin{align*}
+        q_{t+1}%&=\underset{p\in\mathcal{A}}{\mathrm{argmin}}\frac{1}{2}\|Xw-\sum_{j=1}^{t}q_{j}\widetilde{X}_{j}-p\widetilde{X}_{t+1}-\sum_{j=t+2}^{N}w^{(t)}_{j}\widetilde{X}_{j}\|^2\\
+        &=\mathcal{Q}\left(\frac{\langle Xw-\sum_{j=1}^{t}q_{j}\widetilde{X}_{j}-\sum_{j=t+2}^{N}w^{(t)}_{j}\widetilde{X}_{j},\widetilde{X}_{t+1}\rangle}{\|\widetilde{X}_{t+1}\|^2}\right)\\
+        &=\mathcal{Q}\left(\frac{\langle Xw-\sum_{j=1}^{t}q_{j}\widetilde{X}_{j}-\sum_{j=t+1}^{N}w^{(t)}_{j}\widetilde{X}_{j} + w^{(t)}_{t+1}\widetilde{X}_{t+1},\widetilde{X}_{t+1}\rangle}{\|\widetilde{X}_{t+1}\|^2}\right)\\
+        &=\mathcal{Q}\left(\frac{\langle w^{(t)}_{t+1}\widetilde{X}_{t+1},\widetilde{X}_{t+1}\rangle}{\|\widetilde{X}_{t+1}\|^2}\right)\\
+        &=\mathcal{Q}\left(w^{(t)}_{t+1}\right)=\mathcal{Q}\left(\hat{w}^{(t)}_{t+1}\right)=\hat{q}_{t+1},
+    \end{align*}
+    where in the last two inequalities, we used the induction hypothesis $\hat{w}^{(t)}_{\geq t+1}=w^{(t)}_{\geq t+1}$ and the update rule (\ref{bidq_fast_rest_q}).
+
+    Next, we prove $\hat{w}^{(t+1)}_{\geq t+2}=w^{(t+1)}_{\geq t+2}.$ We first compute
+    \begin{align*}   w^{(t+1)}_{\geq t+2}&=\underset{v_{\geq t+2}}{\mathrm{argmin}}\frac{1}{2}\|Xw-\sum_{j=1}^{t+1}q_{j}\widetilde{X}_{j}-\sum_{j=t+2}^{N}v_j\widetilde{X}_j\|^2\\    &=\underset{v_{\geq t+2}}{\mathrm{argmin}}\frac{1}{2}\|Xw-\sum_{j=1}^{t}q_{j}\widetilde{X}_{j}-\sum_{j=t+1}^{N}w^{(t)}_{j}\widetilde{X}_j+(w^{(t)}_{t+1}-q_{t+1})\widetilde{X}_{t+1}+\sum_{j=t+2}^{N}(w^{(t)}_{j}-v_j)\widetilde{X}_j\|^2.
+    \end{align*}
+    Due to the update rule (\ref{original_bidq_update_w}), $Xw-\sum_{j=1}^{t}q_{j}\widetilde{X}_{j}-\sum_{j=t+1}^{N}w^{(t)}_{j}\widetilde{X}_j$ is orthogonal to the column span of $\widetilde{X}_{\geq t+1}$, %. Thus $Xw-\sum_{j=1}^{t}q_{j}\widetilde{X}_{j}-\sum_{j=t+1}^{N}w^{(t)}_{j}\widetilde{X}_j$ is perpendicular 
+    hence to $(w^{(t)}_{t+1}-q_{t+1})\widetilde{X}_{t+1}+\sum_{j=t+2}^{N}(w^{(t)}_{j}-v_j)\widetilde{X}_j$. Then, we have
+    \begin{align*}   w^{(t+1)}_{\geq t+2}&=\underset{v_{\geq t+2}}{\mathrm{argmin}}\frac{1}{2}\|Xw-\sum_{j=1}^{t}q_{j}\widetilde{X}_{j}-\sum_{j=t+1}^{N}w^{(t)}_{j}\widetilde{X}_j+(w^{(t)}_{t+1}-q_{t+1})\widetilde{X}_{t+1}+\sum_{j=t+2}^{N}(w^{(t)}_{j}-v_j)\widetilde{X}_j\|^2
+    %\\  &=\underset{(v_{t+2},...,v_{N})\in\mathbb{R}^{N-t-1}}{\mathrm{argmin}}\frac{1}{2}\|(w^{(t)}_{t+1}-q_{t+1})\widetilde{X}_{t+1}+\sum_{j=t+2}^{N}(w^{(t)}_{j}-v_j)\widetilde{X}_j\|^2
+    \\   &=%\underset{(v_{t+2},...,v_{N})
+\underset{v_{\geq t+2}
+    }{\mathrm{argmin}}\frac{1}{2}\|(\hat{w}^{(t)}_{t+1}-\hat{q}_{t+1})\widetilde{X}_{t+1}+\sum_{j=t+2}^{N}(\hat{w}^{(t)}_{j}-v_j)\widetilde{X}_j\|^2=\hat{w}^{(t+1)}_{\geq t+2},
+    \end{align*}
+    where  we used the Pythagorean theorem, the induction hypothesis $\hat{w}^{(t)}_{\geq t+1}=w^{(t)}_{\geq t+1}$, and the fact $q_{t+1}=\hat{q}_{t+1}$. This completes the induction.
+\end{proof}
+\section{Proof of Lemma \ref{thm:GPTQ1}}
+Throughout this section, we denote $H_{\geq t,\geq t}=X_{\geq t}^\top X_{\geq t}\in\mathbb{R}^{(N-t+1)\times (N-t+1)}$ and $H^{-1}_{\geq t,\geq t}=(X_{\geq t}^\top X_{\geq t})^{-1}\in\mathbb{R}^{(N-t+1)\times (N-t+1)}$. We will begin with a few preliminary lemmas before we prove \cref{thm:GPTQ1}. While some of these lemmas may already be known,  we are not aware of any rigorous proofs in the literature. Thus, we provide our proofs here for completeness.
+
+
+% Then the following holds.\RSnote{Do we need to cite somewhere for this? GPTQ? OBS? Maybe add some text that these lemmas are  known, but we include them for completeness.} 
+\begin{lemma}\label{lemma:Hessian}
+Denote by $[H^{-1}_{\geq t,\geq t}]_{11}$ the first entry of  $H^{-1}_{\geq t,\geq t}$ and by $[H^{-1}_{\geq t,\geq t}]_{\geq 2,1}\in\mathbb{R}^{N-t}$  the first column of $H^{-1}_{\geq t,\geq t}$ albeit with the first entry removed. Then
+
+    $$
+(X_{\geq t+1}^\top X_{\geq t+1})^{-1}X_{\geq t+1}^\top X_{t} = -\frac{[H^{-1}_{\geq t,\geq t}]_{\geq 2,1}}{[H^{-1}_{\geq t,\geq t}]_{11}}
+.$$
+    \begin{proof}
+        We denote $r:=[H^{-1}_{\geq t,\geq t}]_{11}$ and $\mathbf{b}=[H^{-1}_{\geq t,\geq t}]_{\geq 2,1}$. Then $\begin{pmatrix}
+        r \\ %\hdashline[2pt/2pt]
+        \mathbf{b}
+\end{pmatrix}$ is just the first column of $H^{-1}_{\geq t,\geq t}$, so we have $H_{\geq t,\geq t}\begin{pmatrix}
+    r \\ %\hdashline[2pt/2pt]
+    \mathbf{b}
+\end{pmatrix}=\mathbf{e_1}$. Let us write $H = \left[
+    \begin{array}{c;{2pt/2pt}c}
+        X_t^\top X_t & X_t^\top X_{\geq t+1}\\ \hdashline[2pt/2pt]
+        X_{\geq t+1}^\top X_t & X_{\geq t+1}^\top X_{\geq t+1} 
+    \end{array}
+\right]$. By comparing the two sides of $H\begin{pmatrix}
+    r \\ %\hdashline[2pt/2pt]
+    \mathbf{b}
+\end{pmatrix}=\mathbf{e_1}$ we can observe $rX_{\geq t+1}^\top X_t + X_{\geq t+1}^\top X_{\geq t+1}\mathbf{b}=0$, which implies 
+$$
+(X_{\geq t+1}^\top X_{\geq t+1})^{-1}X_{\geq t+1}^\top X_t = -\frac{\mathbf{b}}{r}
+$$ and finishes the proof.
+    \end{proof}
+\end{lemma}
+
+The next lemma establishes how one can efficiently compute $H^{-1}_{\geq t+1,\geq t+1}$ from $H^{-1}_{\geq t,\geq t}$.
+
+\begin{lemma}\label{lemma:update inverse Hessian}%~\\
+% \RSnote{Not a fan of the change of notation here. Especially since we use a different notation in each lemma. Please make it all consistent by using the $\geq t$ subscripts.}
+% Let $H^{-1}=H^{-1}_{\geq t,\geq t}=(X_{\geq t}^\top X_{\geq t})^{-1}$ and $K^{-1}=H^{-1}_{\geq t+1,\geq t+1}=(X_{\geq t+1}^\top X_{\geq t+1})^{-1}$. $K^{-1}$ can be derived from $H^{-1}$ via the following update formula
+$H^{-1}_{\geq t+1,\geq t+1}$ can be efficiently computed from $H^{-1}_{\geq t,\geq t}$ via
+$$
+H^{-1}_{\geq t+1,\geq t+1}=\left(H^{-1}_{\geq t,\geq t}-\frac{1}{[H^{-1}_{\geq t,\geq t}]_{11}}[H^{-1}_{\geq t,\geq t}]_{\geq 1,1}[H^{-1}_{\geq t,\geq t}]_{1,\geq 1}\right)_{\geq 2,\geq 2}.
+$$
+\end{lemma}
+{We note that this is a simple rank-$1$ update followed by a submatrix slicing.}
+\begin{proof}
+We first recall a more general inverse formula for $2\times 2$ block matrix using the Schur complement.
+Consider the $2\times 2$ block matrix
+\[
+M = \begin{pmatrix} A & B \\ C & D \end{pmatrix}.
+\]
+When \( A \) is invertible, the inverse of \( M \) is given by
+\begin{equation}
+    M^{-1} = \begin{pmatrix} A^{-1} + A^{-1} B S^{-1} C A^{-1} & -A^{-1} B S^{-1} \\ -S^{-1} C A^{-1} & S^{-1} \end{pmatrix},
+\end{equation}
+where \( S = D - C A^{-1} B \) is the Schur complement of \( A \) in \( M \).
+
+When $A$ is a scalar $a$ and ${M}$ is symmetric, i.e.
+\[
+{M} = \begin{pmatrix} a & b^\top \\ b & D \end{pmatrix},
+\]this formula becomes
+\begin{equation*}
+    {M}^{-1} = \begin{pmatrix} a^{-1} + a^{-2} b^\top S^{-1}b & -a^{-1} b^\top S^{-1} \\ -a^{-1}S^{-1}b & S^{-1} \end{pmatrix},
+\end{equation*}
+where $S=D-a^{-1}b b^\top$. 
+
+By the Sherman–Morrison formula \citep{horn2012matrix}, we have
+\begin{align*}
+    D^{-1}&=S^{-1}-\frac{S^{-1}bb^\top S^{-1}}{a+b^\top S^{-1}b}\\
+    &=S^{-1}-\frac{a^{-2} S^{-1}bb^\top S^{-1}}{a^{-1}+a^{-2}b^\top S^{-1}b}
+    .
+\end{align*}
+
+Returning to our setting where ${M}^{-1}=H^{-1}_{\geq t,\geq t}$ and ${D}^{-1}=H^{-1}_{\geq t+1,\geq t+1}$, we have
+\begin{equation*}
+\begin{aligned}
+H^{-1}_{\geq t+1,\geq t+1}&=[H^{-1}_{\geq t,\geq t}]_{\geq 2,\geq 2}-\frac{1}{[H^{-1}_{\geq t,\geq t}]_{11}}[H^{-1}_{\geq t,\geq t}]_{\geq 2,1}[H^{-1}_{\geq t,\geq t}]_{1,\geq 2} \\
+ &=[H^{-1}_{\geq t,\geq t}]_{\geq 2,\geq 2}-\frac{1}{[H^{-1}_{\geq t,\geq t}]_{11}}\left([H^{-1}_{\geq t,\geq t}]_{\geq 1,1}[H^{-1}_{\geq t,\geq t}]_{1,\geq 1}\right)_{\geq 2,\geq 2} \\
+ &=\left(H^{-1}_{\geq t,\geq t}-\frac{1}{[H^{-1}_{\geq t,\geq t}]_{11}}[H^{-1}_{\geq t,\geq t}]_{\geq 1,1}[H^{-1}_{\geq t,\geq t}]_{1,\geq 1}\right)_{\geq 2,\geq 2}.
+\end{aligned}
+\end{equation*}
+\end{proof}
+
+
+Using the above lemma and Cholesky decomposition \citep{horn2012matrix}, we can  further simplify the right hand side in \cref{lemma:Hessian} via the following lemma.
+
+\begin{lemma}\label{lemma:cholesky}
+Let $H^{-1}=(X^\top X)^{-1}$ and $H^{-1}=LL^\top$ be its Cholesky decomposition where $L$ is a lower triangular matrix, then
+    $$
+\frac{[H^{-1}_{\geq t,\geq t}]_{\geq 2,1}}{[H^{-1}_{\geq t,\geq t}]_{11}}=\frac{L_{\geq t+1,t}}{L_{tt}}\in\mathbb{R}^{N-t}
+$$
+holds for all $t\in[N-1]$.
+\end{lemma}
+\begin{proof}
+    We first prove that given the Cholesky decomposition $H^{-1}=LL^\top$, the Cholesky decomposition of $H^{-1}_{\geq t,\geq t}$ is $H^{-1}_{\geq t,\geq t}=(L_{\geq t,\geq t})(L_{\geq t,\geq t})^\top$ for all $t\in[N]$, where $H^{-1}_{\geq t,\geq t}=(X_{\geq t}^\top X_{\geq t})^{-1}\in\mathbb{R}^{(N-t+1)\times (N-t+1)}$.
+
+    Let us proceed by induction. The base-case when $t=1$ holds by assumption, and we now assume the result holds for $t$. % and we are going to prove the case for $t+1$.
+%
+    By \cref{lemma:update inverse Hessian}, the updated inverse Hessian $H^{-1}_{\geq t+1,\geq t+1}=\left(H^{-1}_{\geq t,\geq t}-\frac{1}{[H^{-1}_{\geq t,\geq t}]_{11}}[H^{-1}_{\geq t,\geq t}]_{\geq 1,1}[H^{-1}_{\geq t,\geq t}]_{1,\geq 1}\right)_{\geq 2,\geq 2}$.
+Thus, 
+\begin{align*}
+    \Big((L_{\geq t,\geq t})&(L_{\geq t,\geq t})^\top -\frac{1}{L_{tt}^2}((L_{\geq t,\geq t})_{11}\cdot[L_{\geq t,\geq t}]_{\geq 1,1}) ((L_{\geq t,\geq t})_{11}\cdot [L_{\geq t,\geq t}]_{\geq 1,1})^\top \Big)_{\geq 2,\geq 2}\\
+    =&\left((L_{\geq t,\geq t})(L_{\geq t,\geq t})^\top-[L_{\geq t,\geq t}]_{\geq 1,1} [L_{\geq t,\geq t}]_{\geq 1,1}^\top \right)_{\geq 2,\geq 2} \\
+    =&((L_{\geq t,\geq t})_{\geq 2,\geq 2})((L_{\geq t,\geq t})_{\geq 2,\geq 2})^\top\\
+    =&(L_{\geq t+1,\geq t+1})(L_{\geq t+1,\geq t+1})^\top
+\end{align*}
+%In other words, updating $H^{-1}$ can be done by  truncating its Cholesky decomposition. 
+%This fact, combined with the following observation, will finish the proof of this lemma.
+This finishes the induction and we have Cholesky decomposition $H^{-1}_{\geq t,\geq t}=(L_{\geq t,\geq t})(L_{\geq t,\geq t})^\top$ for all $t\in[N]$.
+To finish the proof, let $M=RR^\top$ be the Cholesky decomposition of any positive definite matrix $M$. By a direct computation, the first column of $M$ is $R[R^\top]_{\geq 1,1}=R_{11}\cdot [R]_{\geq 1,1}$ and the first entry $M_{11}=R_{11}^2$. Then we have $\frac{M_{\geq 1,1}}{M_{11}}=\frac{[R]_{\geq 1,1}}{R_{11}}$ which implies that $\frac{M_{\geq 2,1}}{M_{11}}=\frac{[R]_{\geq 2,1}}{R_{11}}$. In our case, we have $H^{-1}_{\geq t,\geq t}=(L_{\geq t,\geq t})(L_{\geq t,\geq t})^\top$ in the place of $M=RR^\top$. Thus,
+$$
+\frac{[H^{-1}_{\geq t,\geq t}]_{\geq 2,1}}{[H^{-1}_{\geq t,\geq t}]_{11}}= \frac{[L_{\geq t,\geq t}]_{\geq 2,1}}{[L_{\geq t,\geq t}]_{11}} =\frac{L_{\geq t+1,t}}{L_{tt}}.
+$$
+\end{proof}
+
+With the above preliminary lemmas, now we are ready to prove Lemma \ref{thm:GPTQ1}
+\begin{proof}[{\bf Proof of \cref{thm:GPTQ1}}]
+    Since we initialize with $w^{(0)}=w$, $q_1=\Q(w_1)$ always holds. Thus the two iterations produce the same $q_1$ and $w^{(0)}_{\geq 1}$ . We proceed by induction. Assume at step $t$ that $q_{t}$ and $w^{(t-1)}_{\geq t}$ resulting from the update rules \eqref{eq3} and \eqref{eq4} match those following update rules \eqref{eq1} and \eqref{eq2}. In order to complete the induction, it suffices to show that (\ref{eq4}) and (\ref{eq2}) produce the same  $w^{(t)}_{\geq t+1}$, which naturally results in the same $q_{t+1}=\Q(w^{(t)}_{t+1})$.
+
+    To that end, 
+    we  note that the optimization problem defined by \eqref{eq4} has a unique least-square solution as $X_{\geq t+1}$ has full column rank. The minimizer is given by 
+\begin{align*}
+    {w}_{\geq t+1}^{(t)}&=w_{\geq t+1}^{(t-1)}+(w^{(t-1)}_t-q_{t})X_{t+1:}^{\dagger}X_{t} \\
+     &=w_{\geq t+1}+(w^{(t-1)}_t-q_{t})(X_{\geq t+1}^\top X_{\geq t+1})^{-1}X_{\geq t+1}^\top X_{t}
+\end{align*}
+By \cref{lemma:Hessian}, we have
+$$
+(X_{\geq t+1}^\top X_{\geq t+1})^{-1}X_{\geq t+1}^\top X_{t} = -\frac{[H^{-1}_{\geq t,\geq t}]_{\geq 2,1}}{[H^{-1}_{\geq t,\geq t}]_{11}}.
+$$
+Lastly, \cref{lemma:cholesky} gives us
+$$
+\frac{[H^{-1}_{\geq t,\geq t}]_{\geq 2,1}}{[H^{-1}_{\geq t,\geq t}]_{11}}=\frac{L_{\geq t+1,t}}{L_{tt}}\in\mathbb{R}^{N-t}.
+$$
+This matches $\Delta_{t+1}$ in \eqref{eq2} and completes our induction.
+\end{proof}
+
+\section{A Novel Interpretation of OPTQ}\label{sec:OPTQ new interpretation}
+
+
+\begin{algorithm}
+\caption{OPTQ: Quantize a layer \( W \) given inverse Hessian \( H^{-1} = (X^\top X)^{-1}\).}
+\begin{algorithmic}[1]\label{OPTQ_vanilla}
+\For{every $w$ in $W$ in parallel}
+\State  \( q = \mathbf{0}^{N} \)\Comment{Initialize quantized neuron}
+\State  \( H^{-1} = LL^\top \) \Comment{Perform Cholesky decomposition}
+% \State \(H^{-1}\gets L \) \Comment{Cholesky reformulation}
+\For{$t = 1$ to $N$} \Comment{Iterate over rows}
+        \State $q_{t}= \Q(w_{t})$ 
+        \State \( w_{\geq t} \gets w_{\geq t} - L_{\geq t,t}\cdot (w_{t} - q_{t})/L_{tt}  \)\Comment{Update remaining weights}
+    \EndFor
+\EndFor
+\State \Return \( Q \)
+\end{algorithmic}
+\end{algorithm}
+
+For our final result of this paper, we observe that updates of \( w^{(t)}_{\geq t+1} \) via  \eqref{eq4} can be interpreted by observing that the term \( (q_t - w^{(t-1)}_t) X_t \) represents the error introduced by quantizing \( w^{(t-1)}_t \). The optimization problem \eqref{eq4} seeks to mitigate this error by adjusting future weights so as to minimize the resulting distortion, measured in the \(\ell_2\)-norm. Notably, this step does not \emph{explicitly} attempt to correct errors introduced by earlier quantization steps \(1, \dots, t-1\). However, by combining the proof of Theorem~\ref{thm:bidq_equivalence} in the case when  $X = \widetilde{X}$ with Lemma~\ref{thm:GPTQ1}, we arrive at 
+Corollary~\ref{thm:GPTQ2}, which provides a novel interpretation of OPTQ. It shows—perhaps unexpectedly—that %the update rules from 
+\cref{OPTQ_vanilla} % is in fact equivalent to one that 
+\emph{optimally corrects} the cumulative quantization error incurred over the first \( t \) entries of \( w \). %As a result, the algorithm \emph{implicitly} aligns the quantized pre-activations \( Xq \) with the original full-precision output \( Xw \).
+
+
+%\begin{corollary}[Implicit Feature Alignment of GPTQ]\label{thm:GPTQ2}
+%~\\
+%The update rules of GPTQ are equivalent to the following:
+%    \begin{align}
+         %q_t&=\underset{p\in\mathcal{A}}{\mathrm{argmin}}\frac{1}{2}\|Xw-\sum_{j=1}^{t-1}q_{j}X_{j}-pX_{t}-\sum_{j=t+1}^{N}w^{(t-1)}_{j}X_{j}\|^2,\label{eq5}\\w^{(t)}_{\geq t+1}&=\underset{(v_{t+1},...,v_{N})\in\mathbb{R}^{N-t}}{\mathrm{argmin}}\frac{1}{2}\|Xw-\sum_{j=1}^{t}q_{j}X_{j}-\sum_{j=t+1}^{N}v_jX_j\|^2.\label{eq6}
+%    \end{align}
+
+%In other words, if the quantization trajectory following Lemma \ref{thm:GPTQ1} is denoted as $\{(w^{(t-1)}_{\geq t},q_t)\}_{t=1}^{N}$ and the quantization trajectory generated here is denoted as $\{(\hat{w}^{(t-1)}_{\geq t},\hat{q}_t)\}_{t=1}^N$, then we have 
+ %   \begin{gather*}
+  %      (w^{(t-1)}_{\geq t}, q_t)=(\hat{w}^{(t-1)}_{\geq t}, \hat{q}_t).
+   % \end{gather*}
+    %for $t=1,2,...,N$.
+%\end{corollary}
+
+\begin{corollary}%[Implicit Feature Alignment of GPTQ]
+\label{thm:GPTQ2}
+The OPTQ update rules from \cref{OPTQ_vanilla} are equivalent to
+\begin{align}
+    q_t &= \underset{p \in \mathcal{A}}{\arg\min} \, \frac{1}{2} \| Xw - \sum_{j=1}^{t-1} q_j X_j - p X_t - \sum_{j = t+1}^{N} w^{(t-1)}_j X_j \|^2, \label{eq5} \\
+    w^{(t)}_{\geq t+1} &= \underset{(v_{t+1}, \dots, v_N) \in \mathbb{R}^{N - t}}{\arg\min} \, \frac{1}{2} \| Xw - \sum_{j=1}^{t} q_j X_j - \sum_{j = t+1}^{N} v_j X_j \|^2, \label{eq6}
+\end{align}
+\end{corollary}
+with $w^{(0)}_{\geq 1}=w$. In other words, the updated weights and quantized weights at every iteration $t$ that are produced by  \cref{OPTQ_vanilla} are identical to those produced by equations \eqref{eq5} and \eqref{eq6}. In particular, \eqref{eq6} shows that, at each step,  the updated OPTQ weights $w^{(t)}_{\geq t+1}$indeed optimally correct for the errors produced by the hitherto quantized sequence $q_1,...,q_t$.
+\begin{proof}
+    The proof is based on induction on both arguments of the trajectory. Let $\{(\hat{w}^{(t-1)}_{\geq t},\hat{q}_t)\}_{t=1}^{N}$ denote the trajectory generated by update rules \eqref{eq5}, \eqref{eq6}. And let $\{(w^{(t-1)}_{\geq t},q_{t})\}_{t=1}^{N}$ be the trajectory generated by \cref{OPTQ_vanilla}. Our goal is to prove $(\hat{w}^{(t-1)}_{\geq t},\hat{q}_t)=(w^{(t-1)}_{\geq t},q_{t})$ for $t=1,\dots,N$.
+    
+    By \cref{thm:GPTQ1}, the trajectory $\{(w^{(t-1)}_{\geq t},q_{t})\}_{t=1}^{N}$ generated using Cholesky decomposition in \cref{OPTQ_vanilla} can be equivalently regarded as generated from \eqref{eq3}, \eqref{eq4}. Thus, we will use \eqref{eq3}, \eqref{eq4} as the update rule of $w^{(t-1)}_{\geq t}$ and $q_t$ in the rest of our proof. In the base case, $\hat{w}^{(0)}_{\geq 1}=w^{(0)}_{\geq 1}$ are both initialized with $w$ and $$\hat{q}_1 = \underset{p\in\mathcal{A}}{\mathrm{argmin}}\frac{1}{2}\|Xw-pX_{1}-\sum_{j=2}^{N}w^{(0)}_{j}X_{j}\|^2=\underset{p\in\mathcal{A}}{\mathrm{argmin}}\frac{1}{2}\|(w_1-p)X_{1}\|^2=\Q(w_1)=q_1.$$ Thus $(w^{(0)}_{\geq 1},q_1)=(\hat{w}^{(0)}_{\geq 1}, \hat{q}_1)$. Assume $(\hat{w}^{(t-1)}_{\geq t},\hat{q}_t)=(w^{(t-1)}_{\geq t},q_t)$ holds true. Now we proceed to prove $(\hat{w}^{(t)}_{\geq t+1},\hat{q}_{t+1})=(w^{(t)}_{\geq t+1},q_{t+1})$.
+    ~\\
+     \textbf{Step 1:} We first prove $\hat{w}^{(t)}_{\geq t+1}={w}^{(t)}_{\geq t+1}$. By construction,
+    \begin{gather*}
+\hat{w}^{(t)}_{\geq t+1}=\underset{v_{\geq t+1}\in\mathbb{R}^{N-t}}{\mathrm{argmin}}\frac{1}{2}\|Xw-\sum_{j=1}^{t}\hat{q}_{j}X_{j}-\sum_{j=t+1}^{N}v_jX_j\|^2.
+    \end{gather*}
+    For an arbitrary $v_{\geq t+1}\in\mathbb{R}^{N-t}$, \begin{align*}
+    Xw-\sum_{j=1}^{t}\hat{q}_{j}X_{j}&-\sum_{j=t+1}^{N}v_jX_j= \\ &\underbrace{(Xw-\sum_{j=1}^{t-1}\hat{q}_{j}X_{j}-\sum_{j=t}^{N}\hat{w}^{(t-1)}_{j}X_j)}_{\textbf{(I)}} + \underbrace{\left((\hat{w}^{(t-1)}_{t} - \hat{q}_{t})X_{t} +
+    \sum_{j=t+1}^{N}(\hat{w}^{(t-1)}_{j}-v_j)X_j\right)}_{\textbf{(II)}}.
+    \end{align*}
+    
+    Since $\hat{w}^{(t-1)}_{\geq t+1}$ is a minimizer of \eqref{eq6},  the first term $\textbf{(I)}\in X_{\geq t}^{\perp}$,
+    and clearly the second term $\textbf{(II)}\in \mathrm{span}\{X_t,......, X_N\}$.
+    Thus, we have 
+    \begin{gather*}
+        \left\|Xw-\sum_{j=1}^{t}\hat{q}_{j}X_{j}-\sum_{j=t+1}^{N}v_jX_j\right\|^2=\left\|\textbf{(I)}\right\|^2 + \left\|\textbf{(II)}\right\|^2.
+    \end{gather*}
+    
+    Notice that \textbf{(I)} does not depend on $v_{\geq t+1}$. Furthermore, $\hat{w}^{(t-1)}_{\geq t+1}$ and $\hat{q}_{t}$ in \textbf{(II)} can be replaced by ${w}^{(t-1)}_{\geq t+1}$ and $q_{t}$ respectively using our induction hypothesis. Thus,
+    \begin{align*}     \hat{w}^{(t)}_{\geq t+1}&=\underset{v_{\geq t+1}\in\mathbb{R}^{N-t}}{\mathrm{argmin}}\frac{1}{2}\|Xw-\sum_{j=1}^{t}\hat{q}_{j}X_{j}-\sum_{j=t+1}^{N}v_jX_j\|^2\\
+    &=\underset{v_{\geq t+1}\in\mathbb{R}^{N-t}}{\mathrm{argmin}}\frac{1}{2}\|(\hat{w}^{(t-1)}_{t} - \hat{q}_{t})X_{t} +
+    \sum_{j=t+1}^{N}(\hat{w}^{(t-1)}_{j}-v_j)X_j\|^2\\
+    &=\underset{v_{\geq t+1}\in\mathbb{R}^{N-t}}{\mathrm{argmin}}\frac{1}{2}\|({w}^{(t-1)}_{t} - {q}_{t})X_{t} +
+    \sum_{j=t+1}^{N}({w}^{(t-1)}_{j}-v_j)X_j\|^2\\
+    &={w}^{(t)}_{\geq t+1}.
+    \end{align*}
+    ~\\
+     \textbf{Step 2:} Now we prove $\hat{q}_{t+1}=q_{t+1}$.
+    We just constructed
+    \begin{gather*}    \hat{w}^{(t)}_{\geq t+1}=\underset{v_{\geq t+1}\in\mathbb{R}^{N-t}}{\mathrm{argmin}}\frac{1}{2}\|Xw-\sum_{j=1}^{t}\hat{q}_{j}X_{j}-\sum_{j=t+1}^{N}v_jX_j\|^2.
+    \end{gather*}
+    This implies \begin{gather}\label{formla:orthogonal}
+    Xw-\sum_{j=1}^{t}\hat{q}_{j}X_{j}-\sum_{j=t+1}^{N}\hat{w}^{(t)}_{j}X_j=P_{X_{\geq t+1}^{\perp}}(Xw-\sum_{j=1}^{t}\hat{q}_{j}X_{j})\in X_{\geq t+1}^{\perp}.
+    \end{gather}
+    By construction, we have
+    \begin{align*}
+        \hat{q}_{t+1}&=\underset{q\in\mathcal{A}}{\mathrm{argmin}}\frac{1}{2}\|Xw-\sum_{j=1}^{t}\hat{q}_{j}X_{j}-qX_{t+1}-\sum_{j=t+2}^{N}\hat{w}^{(t)}_{j}X_{j}\|^2\\
+        &=\Q\left(\frac{\langle X_{t+1},Xw-\sum_{j=1}^{t}\hat{q}_{j}X_{j}-\sum_{j=t+2}^{N}\hat{w}^{(t)}_{j}X_{j}\rangle}{\|X_{t+1}\|^2}\right).
+    \end{align*}
+    Then we can use \eqref{formla:orthogonal} to deduce
+    \begin{align*}
+        &\frac{\langle X_{t+1},Xw-\sum_{j=1}^{t}\hat{q}_{j}X_{j}-\sum_{j=t+2}^{N}\hat{w}^{(t)}_{j}X_{j}\rangle}{\|X_{t+1}\|^2}\\
+        &=\frac{\langle X_{t+1},Xw-\sum_{j=1}^{t}\hat{q}_{j}X_{j}-\sum_{j=t+1}^{N}\hat{w}^{(t)}_{j}X_{j}+X_{t+1}\hat{w}^{(t)}_{t+1}\rangle}{\|X_{t+1}\|^2}\\
+        &=\frac{\langle X_{t+1},Xw-\sum_{j=1}^{t}\hat{q}_{j}X_{j}-\sum_{j=t+1}^{N}\hat{w}^{(t)}_{j}X_{j}\rangle}{\|X_{t+1}\|^2}+\frac{\langle X_{t+1},X_{t+1}\hat{w}^{(t)}_{t+1}\rangle}{\|X_{t+1}\|^2}\\
+        &=\frac{\langle X_{t+1},X_{t+1}\hat{w}^{(t)}_{t+1}\rangle}{\|X_{t+1}\|^2}\\
+        &=\hat{w}^{(t)}_{t+1}\\
+        &=w^{(t)}_{t+1}.
+    \end{align*}
+    The last step $\hat{w}^{(t)}_{t+1}=w^{(t)}_{t+1}$ follows from what we just proved in Step 1 that $\hat{w}^{(t)}_{\geq t+1}={w}^{(t)}_{\geq t+1}$.
+    Thus we know
+    \begin{gather*}
+    \hat{q}_{t+1}=\Q(\hat{w}^{(t)}_{t+1})=\Q(w^{(t)}_{t+1})=q_{t+1}.
+    \end{gather*}
+    This completes our induction.
+\end{proof}
+
+
+
+
+
+% \section{Notable Differences with Quantization Transforms}
+% \label{app:differences}
+
+% When applying SmoothQuant, we perform a light grid search over its $\alpha$ parameter and find $\alpha=0.3$ to generally perform the best on average for Llama3 weight-only quantization, likely because quantization difficulty is migrated to the weights and activations are unconstrained.
+% When applying AWQ, we follow their
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\if{
+\newpage
+\section*{NeurIPS Paper Checklist}
+
+%%% BEGIN INSTRUCTIONS %%%
+% The checklist is designed to encourage best practices for responsible machine learning research, addressing issues of reproducibility, transparency, research ethics, and societal impact. Do not remove the checklist: {\bf The papers not including the checklist will be desk rejected.} The checklist should follow the references and follow the (optional) supplemental material.  The checklist does NOT count towards the page
+% limit. 
+
+% Please read the checklist guidelines carefully for information on how to answer these questions. For each question in the checklist:
+% \begin{itemize}
+%     \item You should answer \answerYes{}, \answerNo{}, or \answerNA{}.
+%     \item \answerNA{} means either that the question is Not Applicable for that particular paper or the relevant information is Not Available.
+%     \item Please provide a short (1–2 sentence) justification right after your answer (even for NA). 
+%    % \item {\bf The papers not including the checklist will be desk rejected.}
+% \end{itemize}
+
+% {\bf The checklist answers are an integral part of your paper submission.} They are visible to the reviewers, area chairs, senior area chairs, and ethics reviewers. You will be asked to also include it (after eventual revisions) with the final version of your paper, and its final version will be published with the paper.
+
+% The reviewers of your paper will be asked to use the checklist as one of the factors in their evaluation. While "\answerYes{}" is generally preferable to "\answerNo{}", it is perfectly acceptable to answer "\answerNo{}" provided a proper justification is given (e.g., "error bars are not reported because it would be too computationally expensive" or "we were unable to find the license for the dataset we used"). In general, answering "\answerNo{}" or "\answerNA{}" is not grounds for rejection. While the questions are phrased in a binary way, we acknowledge that the true answer is often more nuanced, so please just use your best judgment and write a justification to elaborate. All supporting evidence can appear either in the main paper or the supplemental material, provided in appendix. If you answer \answerYes{} to a question, in the justification please point to the section(s) where related material for the question can be found.
+
+% IMPORTANT, please:
+% \begin{itemize}
+%     \item {\bf Delete this instruction block, but keep the section heading ``NeurIPS Paper Checklist"},
+%     \item  {\bf Keep the checklist subsection headings, questions/answers and guidelines below.}
+%     \item {\bf Do not modify the questions and only use the provided macros for your answers}.
+% \end{itemize} 
+ 
+
+%%% END INSTRUCTIONS %%%
+
+
+\begin{enumerate}
+
+\item {\bf Claims}
+    \item[] Question: Do the main claims made in the abstract and introduction accurately reflect the paper's contributions and scope?
+    \item[] Answer: \answerYes %\answerTODO{} % Replace by \answerYes{}, \answerNo{}, or \answerNA{}.
+    \item[] Justification: Our algorithm is presented in \cref{sec:QronosMain}, and the performance claims are demonstrated in \cref{sec:exp}. Meanwhile, the theoretical claims are proven in the appendix. 
+    \item[] Guidelines:
+    \begin{itemize}
+        \item The answer NA means that the abstract and introduction do not include the claims made in the paper.
+        \item The abstract and/or introduction should clearly state the claims made, including the contributions made in the paper and important assumptions and limitations. A No or NA answer to this question will not be perceived well by the reviewers. 
+        \item The claims made should match theoretical and experimental results, and reflect how much the results can be expected to generalize to other settings. 
+        \item It is fine to include aspirational goals as motivation as long as it is clear that these goals are not attained by the paper. 
+    \end{itemize}
+
+\item {\bf Limitations}
+    \item[] Question: Does the paper discuss the limitations of the work performed by the authors?
+    \item[] Answer: \answerYes{} %\answerTODO{} % Replace by \answerYes{}, \answerNo{}, or \answerNA{}.
+    \item[] Justification:  Our experiments are focused mainly on the min-max grid, as discussed in \cref{sec:conclusion}.%\justificationTODO{}
+    \item[] Guidelines:
+    \begin{itemize}
+        \item The answer NA means that the paper has no limitation while the answer No means that the paper has limitations, but those are not discussed in the paper. 
+        \item The authors are encouraged to create a separate "Limitations" section in their paper.
+        \item The paper should point out any strong assumptions and how robust the results are to violations of these assumptions (e.g., independence assumptions, noiseless settings, model well-specification, asymptotic approximations only holding locally). The authors should reflect on how these assumptions might be violated in practice and what the implications would be.
+        \item The authors should reflect on the scope of the claims made, e.g., if the approach was only tested on a few datasets or with a few runs. In general, empirical results often depend on implicit assumptions, which should be articulated.
+        \item The authors should reflect on the factors that influence the performance of the approach. For example, a facial recognition algorithm may perform poorly when image resolution is low or images are taken in low lighting. Or a speech-to-text system might not be used reliably to provide closed captions for online lectures because it fails to handle technical jargon.
+        \item The authors should discuss the computational efficiency of the proposed algorithms and how they scale with dataset size.
+        \item If applicable, the authors should discuss possible limitations of their approach to address problems of privacy and fairness.
+        \item While the authors might fear that complete honesty about limitations might be used by reviewers as grounds for rejection, a worse outcome might be that reviewers discover limitations that aren't acknowledged in the paper. The authors should use their best judgment and recognize that individual actions in favor of transparency play an important role in developing norms that preserve the integrity of the community. Reviewers will be specifically instructed to not penalize honesty concerning limitations.
+    \end{itemize}
+
+\item {\bf Theory assumptions and proofs}
+    \item[] Question: For each theoretical result, does the paper provide the full set of assumptions and a complete (and correct) proof?
+    \item[] Answer: \answerYes{} %\answerTODO{} % Replace by \answerYes{}, \answerNo{}, or \answerNA{}.
+    \item[] Justification: The statements of our theorems are in \cref{sec:QronosMain} with their full set of assumptions. All of them are proven in the appendix.%\justificationTODO{}
+    \item[] Guidelines:
+    \begin{itemize}
+        \item The answer NA means that the paper does not include theoretical results. 
+        \item All the theorems, formulas, and proofs in the paper should be numbered and cross-referenced.
+        \item All assumptions should be clearly stated or referenced in the statement of any theorems.
+        \item The proofs can either appear in the main paper or the supplemental material, but if they appear in the supplemental material, the authors are encouraged to provide a short proof sketch to provide intuition. 
+        \item Inversely, any informal proof provided in the core of the paper should be complemented by formal proofs provided in 
+        appendix or supplemental material.
+        \item Theorems and Lemmas that the proof relies upon should be properly referenced. 
+    \end{itemize}
+
+    \item {\bf Experimental result reproducibility}
+    \item[] Question: Does the paper fully disclose all the information needed to reproduce the main experimental results of the paper to the extent that it affects the main claims and/or conclusions of the paper (regardless of whether the code and data are provided or not)?
+    \item[] Answer: \answerYes{}% \answerTODO{} % Replace by \answerYes{}, \answerNo{}, or \answerNA{}.
+    \item[] Justification: Implementation details and experimental setup are detailed in \cref{sec:exp}. We intend to release code upon acceptance. %\justificationTODO{}
+    \item[] Guidelines:
+    \begin{itemize}
+        \item The answer NA means that the paper does not include experiments.
+        \item If the paper includes experiments, a No answer to this question will not be perceived well by the reviewers: Making the paper reproducible is important, regardless of whether the code and data are provided or not.
+        \item If the contribution is a dataset and/or model, the authors should describe the steps taken to make their results reproducible or verifiable. 
+        \item Depending on the contribution, reproducibility can be accomplished in various ways. For example, if the contribution is a novel architecture, describing the architecture fully might suffice, or if the contribution is a specific model and empirical evaluation, it may be necessary to either make it possible for others to replicate the model with the same dataset, or provide access to the model. In general. releasing code and data is often one good way to accomplish this, but reproducibility can also be provided via detailed instructions for how to replicate the results, access to a hosted model (e.g., in the case of a large language model), releasing of a model checkpoint, or other means that are appropriate to the research performed.
+        \item While NeurIPS does not require releasing code, the conference does require all submissions to provide some reasonable avenue for reproducibility, which may depend on the nature of the contribution. For example
+        \begin{enumerate}
+            \item If the contribution is primarily a new algorithm, the paper should make it clear how to reproduce that algorithm.
+            \item If the contribution is primarily a new model architecture, the paper should describe the architecture clearly and fully.
+            \item If the contribution is a new model (e.g., a large language model), then there should either be a way to access this model for reproducing the results or a way to reproduce the model (e.g., with an open-source dataset or instructions for how to construct the dataset).
+            \item We recognize that reproducibility may be tricky in some cases, in which case authors are welcome to describe the particular way they provide for reproducibility. In the case of closed-source models, it may be that access to the model is limited in some way (e.g., to registered users), but it should be possible for other researchers to have some path to reproducing or verifying the results.
+        \end{enumerate}
+    \end{itemize}
+
+
+\item {\bf Open access to data and code}
+    \item[] Question: Does the paper provide open access to the data and code, with sufficient instructions to faithfully reproduce the main experimental results, as described in supplemental material?
+    \item[] Answer: \answerNA{} %\answerTODO{} % Replace by \answerYes{}, \answerNo{}, or \answerNA{}.
+    \item[] Justification: We only use open source data and models. Our code builds on an open source quantization library (Brevitas, \citep{brevitas}). We intend to release our code for reproducing the paper's experimental results upon acceptance. %\justificationTODO{}
+    \item[] Guidelines:
+    \begin{itemize}
+        \item The answer NA means that paper does not include experiments requiring code.
+        \item Please see the NeurIPS code and data submission guidelines (\url{https://nips.cc/public/guides/CodeSubmissionPolicy}) for more details.
+        \item While we encourage the release of code and data, we understand that this might not be possible, so “No” is an acceptable answer. Papers cannot be rejected simply for not including code, unless this is central to the contribution (e.g., for a new open-source benchmark).
+        \item The instructions should contain the exact command and environment needed to run to reproduce the results. See the NeurIPS code and data submission guidelines (\url{https://nips.cc/public/guides/CodeSubmissionPolicy}) for more details.
+        \item The authors should provide instructions on data access and preparation, including how to access the raw data, preprocessed data, intermediate data, and generated data, etc.
+        \item The authors should provide scripts to reproduce all experimental results for the new proposed method and baselines. If only a subset of experiments are reproducible, they should state which ones are omitted from the script and why.
+        \item At submission time, to preserve anonymity, the authors should release anonymized versions (if applicable).
+        \item Providing as much information as possible in supplemental material (appended to the paper) is recommended, but including URLs to data and code is permitted.
+    \end{itemize}
+
+
+\item {\bf Experimental setting/details}
+    \item[] Question: Does the paper specify all the training and test details (e.g., data splits, hyperparameters, how they were chosen, type of optimizer, etc.) necessary to understand the results?
+    \item[] Answer:\answerYes{}% \answerTODO{} % Replace by \answerYes{}, \answerNo{}, or \answerNA{}.
+    \item[] Justification: We only use open source data and models. Our code builds on an open source quantization library (Brevitas, \citep{brevitas}). We will release our code for reproducing the paper's experimental results upon acceptance.%\justificationTODO{}
+    \item[] Guidelines:
+    \begin{itemize}
+        \item The answer NA means that the paper does not include experiments.
+        \item The experimental setting should be presented in the core of the paper to a level of detail that is necessary to appreciate the results and make sense of them.
+        \item The full details can be provided either with the code, in appendix, or as supplemental material.
+    \end{itemize}
+
+\item {\bf Experiment statistical significance}
+    \item[] Question: Does the paper report error bars suitably and correctly defined or other appropriate information about the statistical significance of the experiments?
+    \item[] Answer: \answerNo{} %\answerTODO{} % Replace by \answerYes{}, \answerNo{}, or \answerNA{}.
+    \item[] Justification: In \cref{sec:exp}, we report the test results of quantizing large language models (Llama3). Our algorithms are deterministic, with the only randomness due to the calibration data sets. Due to the cost of repeated runs of these experiments, it is not feasible for us to produce error bars in this way.   %\justificationTODO{}
+    \item[] Guidelines:
+    \begin{itemize}
+        \item The answer NA means that the paper does not include experiments.
+        \item The authors should answer "Yes" if the results are accompanied by error bars, confidence intervals, or statistical significance tests, at least for the experiments that support the main claims of the paper.
+        \item The factors of variability that the error bars are capturing should be clearly stated (for example, train/test split, initialization, random drawing of some parameter, or overall run with given experimental conditions).
+        \item The method for calculating the error bars should be explained (closed form formula, call to a library function, bootstrap, etc.)
+        \item The assumptions made should be given (e.g., Normally distributed errors).
+        \item It should be clear whether the error bar is the standard deviation or the standard error of the mean.
+        \item It is OK to report 1-sigma error bars, but one should state it. The authors should preferably report a 2-sigma error bar than state that they have a 96\% CI, if the hypothesis of Normality of errors is not verified.
+        \item For asymmetric distributions, the authors should be careful not to show in tables or figures symmetric error bars that would yield results that are out of range (e.g. negative error rates).
+        \item If error bars are reported in tables or plots, The authors should explain in the text how they were calculated and reference the corresponding figures or tables in the text.
+    \end{itemize}
+
+\item {\bf Experiments compute resources}
+    \item[] Question: For each experiment, does the paper provide sufficient information on the computer resources (type of compute workers, memory, time of execution) needed to reproduce the experiments?
+    \item[] Answer: \answerYes{}% \answerTODO{} % Replace by \answerYes{}, \answerNo{}, or \answerNA{}.
+    \item[] Justification: Compute resources are fully detailed in \cref{sec:exp}. %\justificationTODO{}
+    \item[] Guidelines:
+    \begin{itemize}
+        \item The answer NA means that the paper does not include experiments.
+        \item The paper should indicate the type of compute workers CPU or GPU, internal cluster, or cloud provider, including relevant memory and storage.
+        \item The paper should provide the amount of compute required for each of the individual experimental runs as well as estimate the total compute. 
+        \item The paper should disclose whether the full research project required more compute than the experiments reported in the paper (e.g., preliminary or failed experiments that didn't make it into the paper). 
+    \end{itemize}
+    
+\item {\bf Code of ethics}
+    \item[] Question: Does the research conducted in the paper conform, in every respect, with the NeurIPS Code of Ethics \url{https://neurips.cc/public/EthicsGuidelines}?
+    \item[] Answer: \answerYes{}%\answerTODO{} % Replace by \answerYes{}, \answerNo{}, or \answerNA{}.
+    \item[] Justification: We conform with the NeurIPS Code of Ethics. %\justificationTODO{}
+    \item[] Guidelines:
+    \begin{itemize}
+        \item The answer NA means that the authors have not reviewed the NeurIPS Code of Ethics.
+        \item If the authors answer No, they should explain the special circumstances that require a deviation from the Code of Ethics.
+        \item The authors should make sure to preserve anonymity (e.g., if there is a special consideration due to laws or regulations in their jurisdiction).
+    \end{itemize}
+
+
+\item {\bf Broader impacts}
+    \item[] Question: Does the paper discuss both potential positive societal impacts and negative societal impacts of the work performed?
+    \item[] Answer: \answerYes%\answerTODO{} % Replace by \answerYes{}, \answerNo{}, or \answerNA{}.
+    \item[] Justification: Our proposed methods are designed to efficiently quantize and hence compress large language models as discussed in \cref{sec:conclusion}. This has potential broader impacts in reducing computational, monetary, and environmental costs associated with these models. % \justificationTODO{}
+    \item[] Guidelines:
+    \begin{itemize}
+        \item The answer NA means that there is no societal impact of the work performed.
+        \item If the authors answer NA or No, they should explain why their work has no societal impact or why the paper does not address societal impact.
+        \item Examples of negative societal impacts include potential malicious or unintended uses (e.g., disinformation, generating fake profiles, surveillance), fairness considerations (e.g., deployment of technologies that could make decisions that unfairly impact specific groups), privacy considerations, and security considerations.
+        \item The conference expects that many papers will be foundational research and not tied to particular applications, let alone deployments. However, if there is a direct path to any negative applications, the authors should point it out. For example, it is legitimate to point out that an improvement in the quality of generative models could be used to generate deepfakes for disinformation. On the other hand, it is not needed to point out that a generic algorithm for optimizing neural networks could enable people to train models that generate Deepfakes faster.
+        \item The authors should consider possible harms that could arise when the technology is being used as intended and functioning correctly, harms that could arise when the technology is being used as intended but gives incorrect results, and harms following from (intentional or unintentional) misuse of the technology.
+        \item If there are negative societal impacts, the authors could also discuss possible mitigation strategies (e.g., gated release of models, providing defenses in addition to attacks, mechanisms for monitoring misuse, mechanisms to monitor how a system learns from feedback over time, improving the efficiency and accessibility of ML).
+    \end{itemize}
+    
+\item {\bf Safeguards}
+    \item[] Question: Does the paper describe safeguards that have been put in place for responsible release of data or models that have a high risk for misuse (e.g., pretrained language models, image generators, or scraped datasets)?
+    \item[] Answer: \answerNA{}%\answerTODO{} % Replace by \answerYes{}, \answerNo{}, or \answerNA{}.
+    \item[] Justification: We only use open source data and models, so we have no data to release. 
+    \item[] Guidelines:
+    \begin{itemize}
+        \item The answer NA means that the paper poses no such risks.
+        \item Released models that have a high risk for misuse or dual-use should be released with necessary safeguards to allow for controlled use of the model, for example by requiring that users adhere to usage guidelines or restrictions to access the model or implementing safety filters. 
+        \item Datasets that have been scraped from the Internet could pose safety risks. The authors should describe how they avoided releasing unsafe images.
+        \item We recognize that providing effective safeguards is challenging, and many papers do not require this, but we encourage authors to take this into account and make a best faith effort.
+    \end{itemize}
+
+\item {\bf Licenses for existing assets}
+    \item[] Question: Are the creators or original owners of assets (e.g., code, data, models), used in the paper, properly credited and are the license and terms of use explicitly mentioned and properly respected?
+    \item[] Answer: \answerYes{} %\answerTODO{} % Replace by \answerYes{}, \answerNo{}, or \answerNA{}.
+    \item[] Justification: We only use publicly available data and models, for research purposes, and we cite all of them. %\justificationTODO{}
+    \item[] Guidelines:
+    \begin{itemize}
+        \item The answer NA means that the paper does not use existing assets.
+        \item The authors should cite the original paper that produced the code package or dataset.
+        \item The authors should state which version of the asset is used and, if possible, include a URL.
+        \item The name of the license (e.g., CC-BY 4.0) should be included for each asset.
+        \item For scraped data from a particular source (e.g., website), the copyright and terms of service of that source should be provided.
+        \item If assets are released, the license, copyright information, and terms of use in the package should be provided. For popular datasets, \url{paperswithcode.com/datasets} has curated licenses for some datasets. Their licensing guide can help determine the license of a dataset.
+        \item For existing datasets that are re-packaged, both the original license and the license of the derived asset (if it has changed) should be provided.
+        \item If this information is not available online, the authors are encouraged to reach out to the asset's creators.
+    \end{itemize}
+
+\item {\bf New assets}
+    \item[] Question: Are new assets introduced in the paper well documented and is the documentation provided alongside the assets?
+    \item[] Answer: \answerNA{} %\answerTODO{} % Replace by \answerYes{}, \answerNo{}, or \answerNA{}.
+    \item[] Justification: The paper does not require the release of new assets. %\justificationTODO{}
+    \item[] Guidelines:
+    \begin{itemize}
+        \item The answer NA means that the paper does not release new assets.
+        \item Researchers should communicate the details of the dataset/code/model as part of their submissions via structured templates. This includes details about training, license, limitations, etc. 
+        \item The paper should discuss whether and how consent was obtained from people whose asset is used.
+        \item At submission time, remember to anonymize your assets (if applicable). You can either create an anonymized URL or include an anonymized zip file.
+    \end{itemize}
+
+\item {\bf Crowdsourcing and research with human subjects}
+    \item[] Question: For crowdsourcing experiments and research with human subjects, does the paper include the full text of instructions given to participants and screenshots, if applicable, as well as details about compensation (if any)? 
+    \item[] Answer: \answerNA{}%\answerTODO{} % Replace by \answerYes{}, \answerNo{}, or \answerNA{}.
+    \item[] Justification: The paper does not involve crowdsourcing nor research with human subjects.% \justificationTODO{}
+    \item[] Guidelines: 
+    \begin{itemize}
+        \item The answer NA means that the paper does not involve crowdsourcing nor research with human subjects.
+        \item Including this information in the supplemental material is fine, but if the main contribution of the paper involves human subjects, then as much detail as possible should be included in the main paper. 
+        \item According to the NeurIPS Code of Ethics, workers involved in data collection, curation, or other labor should be paid at least the minimum wage in the country of the data collector. 
+    \end{itemize}
+
+\item {\bf Institutional review board (IRB) approvals or equivalent for research with human subjects}
+    \item[] Question: Does the paper describe potential risks incurred by study participants, whether such risks were disclosed to the subjects, and whether Institutional Review Board (IRB) approvals (or an equivalent approval/review based on the requirements of your country or institution) were obtained?
+    \item[] Answer: \answerNA{}.
+    \item[] Justification: The paper does not involve crowdsourcing nor research with human subjects. %\answerNA{}.% \justificationTODO{}
+    \item[] Guidelines:
+    \begin{itemize}
+        \item The answer NA means that the paper does not involve crowdsourcing nor research with human subjects.
+        \item Depending on the country in which research is conducted, IRB approval (or equivalent) may be required for any human subjects research. If you obtained IRB approval, you should clearly state this in the paper. 
+        \item We recognize that the procedures for this may vary significantly between institutions and locations, and we expect authors to adhere to the NeurIPS Code of Ethics and the guidelines for their institution. 
+        \item For initial submissions, do not include any information that would break anonymity (if applicable), such as the institution conducting the review.
+    \end{itemize}
+
+\item {\bf Declaration of LLM usage}
+    \item[] Question: Does the paper describe the usage of LLMs if it is an important, original, or non-standard component of the core methods in this research? Note that if the LLM is used only for writing, editing, or formatting purposes and does not impact the core methodology, scientific rigorousness, or originality of the research, declaration is not required.
+    %this research? 
+    \item[] Answer: \answerNA{} %\answerTODO{} % Replace by \answerYes{}, \answerNo{}, or \answerNA{}.
+    \item[] Justification:  The core method development in this research does not involve LLMs as any important, original, or non-standard components.
+    \begin{itemize}
+        \item The answer NA means that the core method development in this research does not involve LLMs as any important, original, or non-standard components.
+        \item Please refer to our LLM policy (\url{https://neurips.cc/Conferences/2025/LLM}) for what should or should not be described.
+    \end{itemize}
+
+\end{enumerate}
+}\fi
+
+\end{document}

@@ -1,0 +1,26 @@
+
+\begin{table}[t]
+\caption{Weight-and-activation quantization results on Llama-2-7B model, while quantizing weights into 2- and 3-bits. Wiki2 denotes perplexity on Wikitext2 with the context size of 2048. W$x$A$y$KV$z$ indicates quantizing weights into $x$-, activations into $y$-, and KV cache to $z$-bits, respectively.}
+\vspace{0.5em}
+\centering
+\begin{adjustbox}{max width=1.0\columnwidth}
+\begin{tabular}{l cc}
+\toprule
+% & L-2-7B & L-2-13B \\
+Method & 
+Bits$\downarrow$ & 
+Wiki2$\downarrow$ \\
+\cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule{3-3}
+Original & 
+16 & 5.12  \\
+\cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule{3-3}
+SpinQuant  & W2A4KV4 & 100.22 \\
+SpinQuant + GQuant (Ours) & W2A4KV4 & \textbf{36.05} \\
+\cmidrule(lr){1-1}\cmidrule(lr){2-2}\cmidrule{3-3}
+SpinQuant  & W3A4KV4 & 6.61 \\
+SpinQuant + GQuant (Ours) & W3A4KV4 & \textbf{6.29} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\label{tab:wa_extreme}
+\end{table}

@@ -1,0 +1,26 @@
+\begin{table*}[]
+\centering
+\resizebox{0.95\textwidth}{!}{
+\begin{tabular}{llcccccccccc}
+\hline
+\multicolumn{2}{c}{\multirow{2}{*}{\textbf{Method}}} & \multicolumn{10}{c}{\textbf{\# Rank of Avg. Magnitude}}                                \\ \cline{3-12} 
+\multicolumn{2}{c}{}                        & 1     & 2    & 3    & 4    & 5    & 6    & 7    & 8    & 9    & 10   \\ \hline\hline
+\multirow{3}{*}{Rotated}   & Magnitude      & 42.13 & 9.38 & 6.25 & 5.44 & 5.06 & 4.38 & 4.04 & 4.03 & 3.96 & 3.27 \\
+                           & Channel Index  & 0     & 1    & 2    & 4    & 3    & 5    & 6    & 8    & 7    & 10   \\ 
+                           & Eigenvalue     & 20449.56 & 7449.92 & 4075.54 & 2847.99 & 3839.25 & 2720.07 & 2446.66 & 2038.99 & 2229.96 & 1551.73 \\ \hline
+\multirow{2}{*}{Original}  & Magnitude      & 7.44  & 2.12 & 1.23 & 1.21 & 0.88 & 0.70 & 0.65 & 0.62 & 0.51 & 0.50 \\
+                           & Channel Index  & 1512  & 2944 & 2298 & 2393 & 3135 & 3431 & 310  & 3893 & 2077 & 1415 \\ \hline
+\end{tabular}
+}
+\caption{Comparison of statistics of the salient channels between the original and PCA-projected spaces, using the LLaMA2-7B model with a random 2048-token sequence from WikiText-2. 1) The average magnitudes of top salient channels, where ten channels are selected after sorting all channels based on their average magnitudes in each respective space. 2) The corresponding eigenvalues in the PCA-projected channels
+}
+\label{tab:magnitude}
+\end{table*}
+
+\section{Activation Values of Salient channels: Original vs. PCA-Projected Spaces}\label{Appendix:Distribution}
+
+
+
+To examine how the average magnitudes of the salient channels differ between the original and PCA-projected spaces, Table \ref{tab:magnitude} represents the average magnitudes of top salient channels, where ten channels are selected after sorting all channels based on their average magnitudes in each respective space, using the LLaMA2-7B model with a random 2048-token sequence from WikiText-2. In the PCA-projected channels, we also present their corresponding eigenvalues.
+
+The results show that the PCA-projected space tends to have larger average magnitudes compared to those of the original space. The relative ratio of the average magnitudes between the top-1 and top-2 channels is more dominant in the PCA-projected space compared to the original space.

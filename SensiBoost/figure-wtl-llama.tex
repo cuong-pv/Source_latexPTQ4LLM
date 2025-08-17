@@ -1,0 +1,23 @@
+%!TeX root = ../thesis.tex
+
+\begin{figure*}[t!]
+  \centering
+\includegraphics[width=0.95\textwidth]{wtl-llama-comparison.pdf}
+\caption[Win-tie-loss diagram of SensiBoost/KurtBoost method]{
+This figure illustrates the win-tie-loss performance of the SensiBoost (denoted
+as "SB") and KurtBoost (denoted as "KB") methods compared to their ablation
+test (labeled as "ABL") as well as the baseline methods HQQ and MXQ, across
+three Llama models. As anticipated, SensiBoost and KurtBoost outperform the
+baseline methods HQQ and MXQ due to the allocation of additional bit budgets.
+However, their relatively low win rates (53\% against HQQ and 70\% against MXQ
+in the case of SensiBoost, 66\% against HQQ and 75\% against MXQ for KurtBoost)
+on the Llama-2-13B model suggest that achieving significant improvements in
+larger models with a limited extra memory budget is challenging. SensiBoost
+consistently outperforms its ablation test variant. However, its comparison
+with the KurtBoost method reveals mixed outcomes: while SensiBoost
+underperforms on the two Llama-2 models, it demonstrates considerable
+advantages on the Llama-3-8B model. For optimal clarity, the figure is best
+viewed in color and with zoom.
+}
+\label{fig:wtl-llama-comparison}
+\end{figure*}

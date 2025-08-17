@@ -1,0 +1,18 @@
+
+\begin{table}[htbp]
+\centering\resizebox{0.55\textwidth}{!}{
+\begin{tabular}{c|c|ccc}
+\toprule
+   \textbf{Model} & \textbf{Quantization} & \textbf{C-Eval} & \textbf{MMLU} & \textbf{AIME2024}  \\ 
+    \midrule
+    \multirow{2}{*}{\textbf{DeepSeek V3-Base}}    & FP8  & 90.10 & 87.10 & - \\
+                        & \cellcolor{tablecolor!50} \name-W4A4 & \cellcolor{tablecolor!50} 89.59 & \cellcolor{tablecolor!50} 86.32 & \cellcolor{tablecolor!50} - \\
+    \midrule
+    \multirow{2}{*}{\textbf{DeepSeek R1}}   & FP8  & - & - & 79.8 \\
+     & \cellcolor{tablecolor!50} \name-W4A4 & \cellcolor{tablecolor!50} - & \cellcolor{tablecolor!50} - & \cellcolor{tablecolor!50}73.3 \\
+\bottomrule
+\end{tabular}
+}
+\caption{Evaluation results of \name\ on DeepSeek V3-Base and DeepSeek R1. }
+\label{tab:deepseek_v3r1}
+\end{table}

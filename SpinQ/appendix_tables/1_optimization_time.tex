@@ -1,0 +1,19 @@
+\begin{table}[t]
+\renewcommand\arraystretch{0.6}
+\centering
+\caption{\small Optimization time comparison between GPTQ and SpinQuant.}
+\vspace{-1em}
+\label{tab:1_optimization_time}
+\setlength{\tabcolsep}{1.5mm}
+{\resizebox{0.7\textwidth}{!}{
+\begin{tabular}{lcccccc}
+\hline\noalign{\vspace{0.2em}}
+\hline\noalign{\vspace{0.2em}}
+& llama3 1B & llama3 3B & llama3 8B & llama2 7B & llama2 13B & Mistral \\
+\noalign{\vspace{0.2em}}\hline\noalign{\vspace{0.2em}}
+SpinQuant & 13 min & 18 min & 30 min & 25 min & 30 min & 16 min \\
+GPTQ & 8 min & 13 min & 20 min & 18 min & 25 min & 12 min \\  
+\hline\noalign{\vspace{0.2em}}
+\hline\noalign{\vspace{0.2em}}
+\end{tabular}}}
+\end{table}

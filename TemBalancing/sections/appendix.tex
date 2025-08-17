@@ -1,0 +1,680 @@
+\clearpage
+\section*{Appendix}
+\section{Potential Risks}
+Our work leverages HT-SR theory as a model diagnosis tool to analyze the limitations of low-data training and fine-tuning, and help the design of an improved learning rate scheduling algorithm. We do not see any immediate negative societal impacts or ethics issues stemming from the algorithm itself. In addition, our analysis could inspire future research on diagnosing performance limitations in different scenarios, securing the safe use of LLMs.
+
+\section{Ablation study on granularity of Learning Rate Scheduling: Per-block vs. Per-layer.}\label{appendix:schedule_ablation}
+Following the discussion on scheduling method for Transformer-based models in Section~\ref{sec:tb_algorithm}, here we compare the performance of block-wise and layer-wise scheduling in RoBERTa-base model trained on QNLI dataset. Table~\ref{tb:layer_block_comp} shows that the block-wise method generally outperforms the per-layer method in different subsampling ratios. The results suggest that block-wise learning rate scheduling is a more favorable method than layer-wise scheduling when we use \ourmethod on Transformer-based models.
+
+\begin{table}[!h]
+    \centering
+    \resizebox{0.8\textwidth}{!}{
+    \begin{tabular}{c|ccccc}
+        \toprule
+        \bf{Ratio} & 5\% & 1\% & 0.5\% & 0.1\% & 0.05\% \\
+        \midrule
+        baseline & 87.54{\scriptsize$\pm$0.20} & 84.09{\scriptsize$\pm$0.36} & 82.68{\scriptsize$\pm$ 0.43} & 73.57{\scriptsize$\pm$0.90} & 71.31{\scriptsize$\pm$1.29} \\
+        \midrule
+        Layer-wise & 87.83{\scriptsize$\pm$0.23} & \textbf{84.81{\scriptsize$\pm$0.07}} & 83.78{\scriptsize$\pm$0.17} & 75.30{\scriptsize$\pm$1.72} & 70.99{\scriptsize$\pm$1.86} \\
+        \midrule
+        Block-wise & \textbf{88.24{\scriptsize$\pm$0.08}} & 84.47{\scriptsize$\pm$0.55} & \textbf{84.30{\scriptsize$\pm$0.46}} & \textbf{75.78{\scriptsize$\pm$0.47}} & \textbf{72.83{\scriptsize$\pm$1.65}} \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{Comparing layer-wise and block-wise learning rate schedule trained with RoBERTa-base model on QNLI task. We choose.} \label{tb:layer_block_comp} 
+\end{table}
+
+\section{Data Subsampling}\label{sec:subsample}
+To create low-data regimes, we design sets of subsampling ratios based on the size of different training datasets (see Table~\ref{tb:glue_data_num} and~\ref{tb:sciml_data_num}). For GLUE fine-tuning, we partition the datasets in GLUE into two groups: larger datasets (SST-2, MNLI, QNLI and QQP), and smaller datasets (CoLA, MRPC, STS-B and RTE). For larger datasets, we choose subsampling ratio from \{0.02\%\, 0.05\%, 0.1\%, 0.5\%, 1\%, 5\%\}, and for smaller datasets, we choose subsampling ratios from \{10\%\, 20\%, 50\%\}. For PDE solving tasks, we use the datasets from PDEBench \cite{takamoto2022pdebench} and choose different data ratios considering the training difficulty in different datasets. For DarcyFlow dataset, the range of subsampling ratio is \{0.6\%, 2.5\%, 5.0\%, 10.0\%, 100.0\%\}. For training the FNO and UNet on 1D and 2D CFD dataset, the range of subsampling ratio is \{0.6\%, 2.5\%, 10.0\%, 25.0\%, 50.0\%, 100.0\%\}. 
+\begin{table}[!h]
+    \centering
+    \resizebox{0.8\textwidth}{!}{
+    \begin{tabular}{c|cccccccc}
+        \toprule
+        \bf{Dataset} & \bf{SST-2} & \bf{MNLI} & \bf{QNLI} & \bf{QQP} & \bf{CoLA} & \bf{MRPC} & \bf{STS-B} & \bf{RTE} \\
+        \midrule
+        \bf{\# of Data} & 67K & 393K & 105K & 364K & 8.5K & 3.7K & 7K & 2.5K \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{Number of training data samples of each GLUE tasks} \label{tb:glue_data_num}
+\end{table}
+\begin{table}[!h]
+    \centering
+    \resizebox{0.8\textwidth}{!}{
+    \begin{tabular}{c|ccc}
+        \toprule
+        \bf{Dataset} & \bf{DarcyFlow} & \bf{1D CFD} & \bf{2D CFD }\\
+        \midrule
+        \bf{\# of Data} & 9K & 9K & 9K \\
+        \midrule
+        \bf{Parameter} & $\beta=100$ & $\eta=\zeta=0.01$, Rand periodic & $M=0.1,\eta=\zeta=0.01$, Rand periodic \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{Number of training data samples and parameter of PDE Datasets.} \label{tb:sciml_data_num} 
+\end{table}
+
+
+\section{Hyperparameter Settings}\label{sec:hyperparam}
+In this section, we provide detailed hyperparameter settings to reproduce the experimental results.
+
+\subsection{Full Fine-tuning on GLUE and SuperGLUE Datasets}\label{sec:hyper-ft}
+For full-finetuning, we choose to fine-tune RoBERTa-base model on GLUE and SuperGLUE datasets. For each subsampling ratio, we train using the Adam optimizer with a linear learning rate decay schedule for 10 epochs. We choose the sequence length of 128, and grid search learning rate and batch size to obtain the best results. When training on four smaller GLUE datasets (CoLA, MRPC, STSB, RTE) and SuperGLUE datasets, we search learning rate across \{1e-5, 2e-5, 3e-5\} and batch size across\{16, 32\}; when training on four larger GLUE datasets (SST2, MNLI, QNLI, QQP), the search range of learning rate and batch size are shown in Table~\ref{hyper:glue_config_lr} and~\ref{hyper:glue_config_bs} respectfully. For other hyperparameters and model configurations, we use the same settings following Liu et al.~\cite{liu2019roberta}. We report the mean over 3 random seeds for each setting, where the results for each run are taken from the best epoch.
+
+\begin{table}[!h]
+    \centering
+    \resizebox{0.5\textwidth}{!}{
+    \begin{tabular}{c|cccc}
+        \toprule
+        \bf{Dataset} & \bf{SST-2} & \bf{MNLI} & \bf{QNLI} & \bf{QQP} \\
+        \midrule
+        \bf{5\%} & \multicolumn{4}{c}{\{1e-5, 2e-5, 3e-5\}} \\
+        \midrule
+        \bf{1\%} & \multicolumn{4}{c}{\{1e-5, 2e-5, 3e-5\}} \\
+        \midrule
+        \bf{0.5\%} & \multicolumn{4}{c}{\{1e-5, 2e-5, 3e-5\}} \\
+        \midrule
+        \bf{0.1\%} & \multicolumn{4}{c}{\{1e-5, 2e-5, 3e-5\}} \\
+        \midrule
+        \bf{0.05\%} & \multicolumn{4}{c}{\{1e-5, 2e-5, 3e-5\}} \\
+        \midrule
+        \bf{0.02\%} & \{1e-5, 2e-5, 3e-5, 5e-5\} & \multicolumn{3}{|c}{\{1e-5, 2e-5, 3e-5\}} \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{Learning rate range of training RoBERTa-base model on subsets of SST2, MNLI, QNLI and QQP datasets.} \label{hyper:glue_config_lr}
+\end{table}
+
+\begin{table}[!h]
+    \centering
+    \resizebox{0.5\textwidth}{!}{
+    \begin{tabular}{c|cccc}
+        \toprule
+        \bf{Dataset} & \bf{SST-2} & \bf{MNLI} & \bf{QNLI} & \bf{QQP} \\
+        \midrule
+        \bf{5\%} & \multicolumn{4}{c}{\{16, 32\}} \\
+        \midrule
+        \bf{1\%} & \multicolumn{4}{c}{\{16, 32\}} \\
+        \midrule
+        \bf{0.5\%} & \multicolumn{4}{c}{\{16, 32\}} \\
+        \midrule
+        \bf{0.1\%} & \{4, 8, 16, 32\} & \multicolumn{3}{|c}{\{16, 32\}} \\
+        \midrule
+        \bf{0.05\%} & \multicolumn{3}{c|}{\{4, 8, 16, 32\}} & \{16, 32\} \\
+        \midrule
+        \bf{0.02\%} & \multicolumn{4}{c}{\{4, 8, 16, 32\}} \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{Batch size range of training RoBERTa-base model on subsets of SST2, MNLI, QNLI and QQP datasets.} \label{hyper:glue_config_bs} 
+\end{table}
+
+
+
+
+In addition to standard training configurations, we report the hyperparameters of \ourmethod corresponding to the best results. Specifically, we report hyperparameters $s$. Note that during hyperparameter search, we find that assigning different $s$ values to layers with \ALPHAHILL higher or lower than the mean \ALPHAHILL across all layers can achieve better results, and in the tables, we show them as a pair $(s_1, s_2)$, often (2, 1).
+\begin{table}[!h]
+    \centering
+    \resizebox{0.5\textwidth}{!}{
+    \begin{tabular}{c|cccc}
+        \toprule
+        \bf{Dataset} & \bf{SST2} & \bf{MNLI} & \bf{QNLI} & \bf{QQP} \\
+        \midrule
+        \bf{5\%} & (2, 1) & 1.25 & (2, 1) & 1.25 \\
+        \midrule
+        \bf{1\%} & 1.25 & 1.25 & 1 & 1 \\
+        \midrule
+        \bf{0.5\%} & 1 & 1.25 & 1 & 1.25 \\
+        \midrule
+        \bf{0.1\%} & (2, 1) & 1 & 1.25 & 1.25 \\
+        \midrule
+        \bf{0.05\%} & 1.25 & 0.5 & 1.25 & 1 \\
+        \midrule
+        \bf{0.02\%} & 1.25 & 1.25 & 0.25 & 1.25 \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{Best hyperparameter $s$ for \ourmethod of training RoBERTa-base model on subsets of SST2, MNLI, QNLI and QQP datasets.} \label{hyper:glue_config_s_1} 
+\end{table}
+
+\begin{table}[!h]
+    \centering
+    \resizebox{0.5\textwidth}{!}{
+    \begin{tabular}{c|cccc}
+        \toprule
+        \bf{Dataset} & \bf{CoLA} & \bf{MRPC} & \bf{STSB} & \bf{RTE} \\
+        \midrule
+        \bf{50\%} & 1.25 & 1.25 & 0.75 & 1.25 \\
+        \midrule
+        \bf{20\%} & 1 & 1.25 & 0.5 & 0.5 \\
+        \midrule
+        \bf{10\%} & 1 & 1 & 1 & 1.25 \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{Best hyperparameter $s$ for \ourmethod of training RoBERTa-base model on subsets of CoLA, MRPC, STSB and RTE datasets.} \label{hyper:glue_config_s_2} 
+\end{table}
+
+\noindent \textbf{Domain-specific Fine-tuning. }For fine-tuning on domain-specific datasets, we train the RoBERTa-base models for 10 epochs with a batch size of 16 and an initial learning rate of 3e-5. We use the AdamW optimizer and apply linear learning rate decay with a 0.06 warmup ratio. The mean and standard deviation of test accuracy across 3 random seeds on the test set are reported. 
+
+\subsection{LoRA Fine-tuning}\label{sec:hyper-lora}
+For LoRA fine-tuning, we adopt the training configurations from previous works and perform a line search around the base learning rate. For training RoBERTa-base model on GLUE datasets, we follow Hu et al~\cite{hu2021lora}. and evaluate learning rate at 2e-4 and 6e-4 around the base learning rate (4e-4 or 5e-5). For LLaMA-7B on ScienceQA, we trained with AdamW optimizer for 50 epochs, and search the best learning rate in the range of \{2e-4, 3e-4, 4e-4\}. We set the cutoff length as 256 and batch size as 128. For LoRA adapters, we set the rank to 8, LoRA alpha to 16, and LoRA dropout to 0.05.
+
+
+\subsection{Neural PDE Solving}\label{sec:hyper-sciml} For SciML, we referred to PDEBench\cite{takamoto2022pdebench} for the hyperparameter settings and selected the appropriate learning rate, weight decay and batch size using a grid search method to make baseline models achieve good performances. For each subsampling ratio, we train the models with the Adam optimizer, scheduling the base learning rate by decaying the learning rate by $\gamma=0.5$ every 100 epochs. We chose to train the models for enough epochs to ensure that the trained models were close to a convergent state. For the hyperparameter $s$ in \ourmethod, we choose from the range $\{0.125, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5\}$. 
+
+For training the FNO and UNet on DarcyFlow ($\beta=100$), the search range of leanring rate and the selected weight decay are displayed in Table~\ref{hyper:darcy_fno} and the batch size is 50. 
+
+%%%%darcy_unet/fno
+\begin{table}[!htb]
+    \centering
+    \resizebox{0.8\textwidth}{!}{
+    \begin{tabular}{c|cccc}
+        \toprule
+        \bf{Model} & \multicolumn{2}{c}{\bf{FNO}} & \multicolumn{2}{c}{\bf{UNet}} \\
+        \midrule
+        \bf{Hyperparameters} & \bf{Learning Rate} & \bf{Weight Decay} & \bf{Learning Rate} & \bf{Weight Decay} \\
+        \midrule
+        \bf{100\%} & {\{5e-3, 1e-2, 1.5e-2\}} & 1e-6
+        & \{2.5e-4, 5e-4, 1e-3\} & 1e-7 \\
+        
+        \midrule
+        \bf{10.0\%} & \{1.5e-2, 2.5e-2, 5e-2\} & 1e-4 
+        & \{5e-3, 1e-2, 2.5e-2\} & 1e-4 \\
+        
+        \midrule
+        \bf{5.0\%} &  \{1.5e-2, 2.5e-2, 5e-2\}   & 1e-3 
+        & \{5e-3, 1e-2, 2.5e-2\} & 1e-3 \\
+        
+        \midrule
+        \bf{2.5\%} & \{1.5e-2, 2.5e-2, 5e-2\} & 1e-3 
+        & \{1.5e-2, 2.5e-2, 5e-2\} & 1e-3 \\
+        
+        \midrule
+        \bf{0.6\%} &  \{1.5e-2, 2.5e-2, 5e-2\}  & 1e-2 
+        & \{2.5e-2, 5e-2, 1e-1\} & 1e-3 \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{Learning rate range and the selected weight decay of training FNO and UNet model on subsets of DarcyFlow($\beta=100.0$) dataset.} \label{hyper:darcy_fno}
+    
+\end{table}
+
+When training the FNO on 1D and 2D CFD datasets, the search range of learning rate and the selected weight decay is shown in Table~\ref{hyper:cfd_fno}. The batch size for the subsampling ratio \{100\%, 50.0\%, 25.0\%, 10.0\%\} in training on 1DCFD is 25 and 10 for \{2.5\%, 0.6\%\}, while on the 2DCFD dataset the batch size is 20. 
+
+%%%%cfd_fno
+\begin{table}[!htb]
+    \centering
+    \resizebox{0.8\textwidth}{!}{
+    \begin{tabular}{c|cccc}
+        \toprule
+        \bf{Dataset} & \multicolumn{2}{c}{\bf{1DCFD}} & \multicolumn{2}{c}{\bf{2DCFD}} \\
+        \midrule
+        \bf{Hyperparameters} & \bf{Learning Rate} & \bf{Weight Decay} & \bf{Learning Rate} & \bf{Weight Decay} \\
+        \midrule
+        \bf{100\%} & {\{2.5e-3, 5e-3, 1e-2\}} & 1e-2
+        & \{1e-3, 2.5e-3, 5e-3\} & 1e-4 \\
+        
+        \midrule
+        \bf{50.0\%} & {\{2.5e-3, 5e-3, 1e-2\}} & 1e-2 
+        & \{1e-3, 2.5e-3, 5e-3\} & 1e-4 \\
+
+        \midrule
+        \bf{25.0\%} &  \{2.5e-3, 5e-3, 1e-2\}   & 1e-2 
+        & \{1e-3, 2.5e-3, 5e-3\} & 1e-4 \\
+        
+        \midrule
+        \bf{10.0\%} &  \{2.5e-3, 5e-3, 1e-2\}   & 1e-2 
+        & \{1e-3, 2.5e-3, 5e-3\} & 1e-4 \\
+        
+        \midrule
+        \bf{2.5\%} & \{2.5e-3, 5e-3, 1e-2\} & 1e-1 
+        & \{1e-3, 2.5e-3, 5e-3\} & 1e-4 \\
+        
+        \midrule
+        \bf{0.6\%} &  \{1e-3, 2.5e-3, 5e-3\}  & 1e-1 
+        & \{2.5e-3, 5e-3, 1e-2\} & 1e-4 \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{Learning rate range and the selected weight decay of training FNO model on subsets of 1D and 2D CFD datasets.} \label{hyper:cfd_fno}
+\end{table}
+
+Table~\ref{hyper:cfd_unet} demonstrates the properly chosen weight decay and the learning rate range of training UNet on 1D and 2D CFD datasets. The batch size for the subsampling ratio \{100\%, 50.0\%, 25.0\%\} in training on 1DCFD is 100, for \{10.0\%, 2.5\%\} is 50, and for\{0.6\%\} is 25, while on the 2DCFD dataset the batch size is 20. 
+
+%%%%cfd_unet
+\begin{table}[!htb]
+    \centering
+    \resizebox{0.8\textwidth}{!}{
+    \begin{tabular}{c|cccc}
+        \toprule
+        \bf{Dataset} & \multicolumn{2}{c}{\bf{1DCFD}} & \multicolumn{2}{c}{\bf{2DCFD}} \\
+        \midrule
+        \bf{Hyperparameters} & \bf{Learning Rate} & \bf{Weight Decay} & \bf{Learning Rate} & \bf{Weight Decay} \\
+        \midrule
+        \bf{100\%} & {\{5e-3, 1e-2, 2.5e-2\}} & 1e-5
+        & \{1e-2, 2.5e-2, 5e-2\} & 1e-3 \\
+        
+        \midrule
+        \bf{50.0\%} & {\{5e-3, 1e-2, 2.5e-2\}} & 1e-1 
+        & \{2.5e-3, 5e-3, 1e-2\} & 1e-1 \\
+
+        \midrule
+        \bf{25.0\%} & {\{5e-3, 1e-2, 2.5e-2\}} & 1e-1 
+        & \{2.5e-3, 5e-3, 1e-2\} & 1e-1 \\
+        
+        \midrule
+        \bf{10.0\%} &  \{5e-3, 1e-2, 2.5e-2\}   & 1e-1 
+        & \{2.5e-3, 5e-3, 1e-2\} & 1e-1 \\
+        
+        \midrule
+        \bf{2.5\%} & \{2.5e-2, 5e-2, 1e-1\} & 1e-1 
+        & \{5e-3, 1e-2, 2.5e-2\} & 1e-1 \\
+        
+        \midrule
+        \bf{0.6\%} &  \{2.5e-2, 5e-2, 1e-1\}  & 1e-1 
+        & \{2.5e-2, 5e-2, 1e-1\} & 1e-1 \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{Learning rate range and the selected weight decay of training UNet model on subsets of 1D and 2D CFD datasets.} \label{hyper:cfd_unet}
+\end{table}
+
+
+\section{Complementary Results}\label{sec:app-complement}
+In this section, we first provide detailed results discussed in Section~\ref{sxn:low_data_results} in the paper, then further evaluate \ourmethod on NLP and SciML training tasks. Also in Section~\ref{sec:statistical_testing}, we provide statistical testing results to demonstrate the significance of improvement brought by \ourmethod. First, in~\ref{sec:ft_glue_appendix} and~\ref{sec:1d_2d_cfd_appendix} we show detailed results of GLUE full fine-tuning and two time-dependent PDEs discussed in Section~\ref{sxn:low_data_results}. Second, we present complementary results of \ourmethod on fine-tuning RoBERTa-base model on SuperGLUE and SQuAD datasets in~\ref{sec:superglue_appendix}. Then, we apply \ourmethod to LoRA fine-tuning, and show the results of LoRA fine-tuning of RoBERTa-base model on GLUE tasks in~\ref{sec:lora_glue_appendix}, and LLaMA-7B model on ScienceQA in~\ref{sec:llama_qa_appendix}. Afterwards, we evaluate \ourmethod on solving DarcyFlow PDEs with FNO and UNet model in~\ref{sec:darcy_appendix}.
+
+\subsection{Detailed Fine-tuning Results on GLUE Datasets}~\label{sec:ft_glue_appendix}
+In Table~\ref{tb:glue_roberta_1} and~\ref{tb:glue_roberta_2}, we show the full results of fine-tuning RoBERTa-base model on GLUE datasets, corresponding to Figure~\ref{fig:improvement_trend_nlp} and the discussions in Section~\ref{sxn:low_data_results}.
+
+\subsection{Statistical Testing on the Significance of Improvement}\label{sec:statistical_testing}
+We perform statistical testing to verify the effectiveness of our algorithm compared to baseline methods. We define the Null Hypothesis (H0) as ``There is no significant difference in performance between our algorithm and the baseline'', and the Alternative Hypothesis (H1) as ``Our algorithm performs significantly better than the baseline''. We run experiments of training RoBERTa-base on SST-2 with different subsampling ratios for 10 random seeds and perform t-tests on the results. We present the results in the table below:
+
+
+\begin{table}[!h]
+    \centering
+    \resizebox{0.5\textwidth}{!}{
+    \begin{tabular}{c|ccccc}
+        \toprule
+        \bf{Ratio} & 0.02\% & 0.1\% & 0.5\% & 1\% & 5\% \\
+        \midrule
+        \bf{P-value} & 3.85$e^{-9}$ & 0.13 & 0.003 & 0.003 & 4.06$e^{-5}$ \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{Statistical testing results on RoBERTa-base model trained with different subsampling ratios of the SST-2 dataset.} \label{tb:testing}
+\end{table}
+
+
+\begin{table}[!h]
+    \centering
+    \resizebox{0.8\textwidth}{!}{
+    \begin{tabular}{c|ccccc}
+        \toprule
+        \bf{Subsampling} & & & & & \\
+        \bf{Ratio} & 1\% & 5\% & 10\% & 20\% & 50\% \\
+        \midrule
+        FT & 45.84{\scriptsize$\pm$2.26} & 79.49{\scriptsize$\pm$0.22} & 86.88{\scriptsize$\pm$0.12} & 88.56{\scriptsize$\pm$0.14} & 90.97{\scriptsize$\pm$0.15} \\
+        \midrule
+        \rowcolor{LightBlue}TB & \textbf{48.91{\scriptsize$\pm$1.27}} & \textbf{81.18{\scriptsize$\pm$0.07}} & \textbf{88.08{\scriptsize$\pm$0.05}} & \textbf{89.49{\scriptsize$\pm$0.20}} &
+        \textbf{91.16{\scriptsize$\pm$0.03}} 
+        \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{Test accuracy (\%) on SQuAD v1.1 dataset of ROBERTa-base model trained with different subsampled training sets.} \label{tb:squad}
+\end{table}
+
+
+\begin{table*}[!thb]
+    \centering
+    \resizebox{0.8\textwidth}{!}{
+    \begin{tabular}{c|c|ccccc}
+        \toprule
+        \bf{Subsampling} &  &  &  &  &  & \\
+        \bf{Ratio} & \bf{Method} & \bf{SST-2} & \bf{MNLI} & \bf{QNLI} & \bf{QQP} & \bf{Avg.} \\
+        \midrule
+        0.02\% & FT & 58.49{\scriptsize$\pm$10.96} & 45.28{\scriptsize$\pm$0.62} & 53.69{\scriptsize$\pm$0.44} & 69.04{\scriptsize$\pm$0.19} & 56.63 \\
+        \rowcolor{LightBlue} & TB & \textbf{68.39{\scriptsize$\pm$3.21}} & \textbf{45.32{\scriptsize$\pm$1.31}} & \textbf{58.11{\scriptsize$\pm$6.29}} & \textbf{69.72{\scriptsize$\pm$0.70}} & \textbf{60.39($\uparrow$3.76)} \\
+        \midrule
+        0.05\% & FT & 83.07{\scriptsize$\pm$0.66} & 57.87{\scriptsize$\pm$1.14} & 71.31{\scriptsize$\pm$1.29} & 71.55{\scriptsize$\pm$1.25} & 70.95 \\
+        \rowcolor{LightBlue} & TB & \textbf{84.17{\scriptsize$\pm$0.25}} & \textbf{59.42{\scriptsize$\pm$1.90}} & \textbf{72.83{\scriptsize$\pm$1.65}} & \textbf{73.35{\scriptsize$\pm$1.43}} & \textbf{72.44($\uparrow$1.49)} \\
+        \midrule
+        0.1\% & FT & 84.13{\scriptsize$\pm$1.97} & 64.99{\scriptsize$\pm$2.39} & 73.57{\scriptsize$\pm$0.90} & 74.05{\scriptsize$\pm$0.94} & 74.19 \\
+        \rowcolor{LightBlue} & TB & \textbf{87.16{\scriptsize$\pm$0.81}} & \textbf{66.57{\scriptsize$\pm$2.51}} & \textbf{75.78{\scriptsize$\pm$0.47}} & \textbf{74.20{\scriptsize$\pm$0.61}} & \textbf{75.93($\uparrow$1.74)} \\
+        \midrule
+        0.5\% & FT & 90.44{\scriptsize$\pm$0.46} & 76.88{\scriptsize$\pm$0.33} & 82.68{\scriptsize$\pm$0.43} & 79.61{\scriptsize$\pm$0.24} & 82.40 \\
+        \rowcolor{LightBlue} & TB & \textbf{91.44{\scriptsize$\pm$0.42}} & \textbf{77.73{\scriptsize$\pm$0.47}} & \textbf{84.30{\scriptsize$\pm$0.46}} & \textbf{80.00{\scriptsize$\pm$0.21}} & \textbf{83.37($\uparrow$0.97)} \\
+        \midrule
+        1\% & FT & 91.06{\scriptsize$\pm$0.16} & 79.45{\scriptsize$\pm$0.22} & 84.09{\scriptsize$\pm$0.36} & 80.93{\scriptsize$\pm$0.31} & 83.88 \\
+        \rowcolor{LightBlue} & TB & \textbf{91.97{\scriptsize$\pm$0.48}} & \textbf{80.10{\scriptsize$\pm$0.25}} & \textbf{84.47{\scriptsize$\pm$0.55}} & \textbf{81.18{\scriptsize$\pm$0.22}} & \textbf{84.43($\uparrow$0.55)} \\
+        \midrule
+        5\% & FT & 92.85{\scriptsize$\pm$0.24} & 83.10{\scriptsize$\pm$0.02} & 87.94{\scriptsize$\pm$0.08} & 83.98{\scriptsize$\pm$0.04} & 86.97 \\
+        \rowcolor{LightBlue} & TB & \textbf{93.69{\scriptsize$\pm$0.16}} & \textbf{83.36{\scriptsize$\pm$0.15}} & \textbf{88.24{\scriptsize$\pm$0.08}} & \textbf{84.00{\scriptsize$\pm$0.15}} & \textbf{87.32($\uparrow$0.35)} \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{Evaluation results of RoBERTa-base model trained on larger GLUE tasks. We compare \ourmethod (TB) with Full Fine-tuning (FT) trained with Adam optimizer and linear learning rate decay. The tasks and their corresponding evaluation metrics are: SST-2 (accuracy, $\uparrow$), MNLI (accuracy, $\uparrow$), QNLI (accuracy, $\uparrow$) and QQP (combined score of F1 score and accuracy, $\uparrow$)} \label{tb:glue_roberta_1}
+\end{table*}
+
+
+\begin{table*}[!ht]
+    \centering
+    \resizebox{0.8\textwidth}{!}{
+    \begin{tabular}{c|c|ccccc}
+        \toprule
+        \bf{Subsampling} &  &  &  &  &  & \\
+        \bf{Ratio} & \bf{Method} & \bf{CoLA} & \bf{MRPC} & \bf{STSB} & \bf{RTE} & \bf{Avg.} \\
+        \midrule
+        10\% & FT & 49.01{\scriptsize$\pm$1.63} & 81.29{\scriptsize$\pm$1.61} & 84.36{\scriptsize$\pm$1.03} & 59.69{\scriptsize$\pm$0.45} & 68.59 \\
+        \rowcolor{LightBlue} & TB & \textbf{50.34{\scriptsize$\pm$0.91}} & \textbf{81.70{\scriptsize$\pm$1.61}} & \textbf{86.04{\scriptsize$\pm$0.80}} & \textbf{60.53{\scriptsize$\pm$1.78}} & \textbf{69.65($\uparrow$1.06)} \\
+        \midrule
+        20\% & FT & 49.50{\scriptsize$\pm$2.08} & 84.64{\scriptsize$\pm$0.50} & 87.45{\scriptsize$\pm$0.25} & 66.07{\scriptsize$\pm$0.88} & 71.92 \\
+        \rowcolor{LightBlue} & TB & \textbf{51.28{\scriptsize$\pm$0.73}} & \textbf{85.86{\scriptsize$\pm$0.61}} & \textbf{88.39{\scriptsize$\pm$0.55}} & \textbf{67.27{\scriptsize$\pm$0.34}} & \textbf{73.13($\uparrow$1.21)} \\
+        \midrule
+        50\% & FT & 56.78{\scriptsize$\pm$1.96} & 87.66{\scriptsize$\pm$0.42} & 90.12{\scriptsize$\pm$0.20} & 71.48{\scriptsize$\pm$1.35} & 76.51 \\
+        \rowcolor{LightBlue} & TB & \textbf{58.60{\scriptsize$\pm$0.74}} & \textbf{88.40{\scriptsize$\pm$0.42}} & \textbf{90.24{\scriptsize$\pm$0.06}} & \textbf{74.85{\scriptsize$\pm$1.78}} & \textbf{78.02($\uparrow$1.51)} \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{Evaluation results of RoBERTa-base trained on smaller GLUE tasks using full fine-tuning. We compare \ourmethod with baseline FT (Full Fine-tuning) on: CoLA (Matthews Correlation, $\uparrow$), MRPC (combined score of F1 score and accuracy, $\uparrow$), STS-B (combined score of Pearson and Spearman Rank, $\uparrow$), and RTE (Accuracy, $\uparrow$) \looseness-1} \label{tb:glue_roberta_2}
+\end{table*}
+
+
+\subsection{Full Fine-tuning on SuperGLUE and SQuAD}\label{sec:superglue_appendix}
+\noindent \textbf{SuperGLUE. }In Table~\ref{tb:superglue_roberta}, we present the results of applying \ourmethod on training RoBERTa-base model on SuperGLUE tasks. The tasks
+and their corresponding evaluation metrics are: BoolQ (Accuracy), RTE (Accuracy), CB (Accuracy and F1), WiC (Accuracy), MultiRC (F1 and Exact Match (EM)), COPA (Accuracy). We can see that \ourmethod effectively increases test performance in most cases, and archives significant overall improvement. Specifically, \ourmethod achieves 7.14\% performance gain when training on 50\% CB dataset. \ourmethod can also improve the overall mean performance by 1.65\% when trained with 50\% data.
+
+\noindent \textbf{SQuAD. }In Table~\ref{tb:squad}, we present the results of applying \ourmethod on training RoBERTa-base model on SQuAD (v1.1) dataset across five subsampling ratios: {1\%, 5\%, 10\%, 20\%, 50\%}. We train the model for 10 epochs with learning rate 2e-5 and a batch size of 24 using the AdamW optimizer with a warmup rate of 0.06 and linear learning rate decay. We follow the detailed hyperparameter settings from~\citep{liu2019roberta}. The mean and standard deviation of test accuracy across 3 random seeds on the test set are reported. We observe that \ourmethod continues to achieve better test performance than baseline FT, and significantly outperforms baseline FT in low-data regimes: when trained on 1\% data of SQuAD, \ourmethod increases the test accuracy by 3.07\%. 
+
+
+\subsection{Detailed Results on 1D and 2D CFD Datasets}\label{sec:1d_2d_cfd_appendix}
+
+%%%%sci ml
+\begin{table*}
+    \centering
+    \resizebox{0.8\textwidth}{!}{
+    \begin{tabular}{c|c|cccc}
+        \toprule
+        \bf{Subsampling} & \bf{Model} & \multicolumn{2}{c}{\bf{FNO}} & \multicolumn{2}{c}{\bf{UNet}}  \\
+        \cmidrule(l{0pt}r{0pt}){2-6}
+        \rowcolor{LightBlue} \bf{Ratio} & \bf{Dataset} & \bf{1DCFD} & \bf{2DCFD} & \bf{1DCFD} & \bf{2DCFD} \\
+        \midrule
+        & Baseline & 5.02e-02{\scriptsize$\pm$4.43e-03} & 1.23e-01{\scriptsize$\pm$7.44e-03} & 2.08e-01{\scriptsize$\pm$1.71e-02} & 2.96e-01{\scriptsize$\pm$7.05e-03} \\
+        \rowcolor{LightBlue} 100\% & TB & \textbf{4.74e-02{\scriptsize$\pm$6.57e-04}} & \textbf{1.16e-01{\scriptsize$\pm$4.29e-03}} & \textbf{1.91e-01{\scriptsize$\pm$1.59e-02}} & \textbf{2.90e-01{\scriptsize$\pm$1.94e-03}} \\
+        & Error Reduced & 5.58\% & 5.69\% & 8.17\% & 2.03\% \\
+        \midrule
+        
+        & Baseline & 6.04e-02{\scriptsize$\pm$3.17e-03}  &   1.40e-01{\scriptsize$\pm$4.68e-03}  & 2.25e-01{\scriptsize$\pm$2.24e-03} & 2.87e-01{\scriptsize$\pm$6.49e-03} \\
+        \rowcolor{LightBlue} 50.0\% & TB & \textbf{5.68e-02{\scriptsize$\pm$2.28e-03}}  & \textbf{1.37e-01{\scriptsize$\pm$3.53e-03}} & \textbf{2.23e-01{\scriptsize$\pm$1.24e-03}} & \textbf{2.85e-01{\scriptsize$\pm$5.64e-04}} \\
+        & Error Reduced & 5.96\% & 2.14\% & 0.89\% & 0.70\% \\
+        \midrule
+        
+        & Baseline & 7.81e-02{\scriptsize$\pm$3.79e-03} &  2.11e-01{\scriptsize$\pm$3.27e-03} & 2.28e-01{\scriptsize$\pm$1.79e-03} &  3.06e-01{\scriptsize$\pm$1.77e-03}\\
+        \rowcolor{LightBlue} 25.0\% & TB & \textbf{7.42e-02{\scriptsize$\pm$1.87e-03}} & \textbf{2.03e-01{\scriptsize$\pm$5.54e-03}} & \textbf{2.26e-01{\scriptsize$\pm$1.52e-03}} & \textbf{3.01e-01{\scriptsize$\pm$1.63e-03}} \\
+        & Error Reduced & 4.99\% & 3.79\% & 0.88\% & 1.97\% \\
+        \midrule
+        
+        & Baseline & 1.13e-01{\scriptsize$\pm$4.79e-03} & 2.35e-01{\scriptsize$\pm$1.61e-03} & 2.40e-01{\scriptsize$\pm$2.42e-03} & 3.09e-01{\scriptsize$\pm$1.92e-03}\\
+        \rowcolor{LightBlue} 10.0\% & TB & \textbf{1.02e-01{\scriptsize$\pm$1.88e-03}} & \textbf{2.29e-01{\scriptsize$\pm$1.41e-03}} & \textbf{2.38e-01{\scriptsize$\pm$2.00e-04}} & \textbf{3.06e-01{\scriptsize$\pm$2.96e-03}}\\
+        & Error Reduced & 9.73\% & 2.55\% & 0.83\% & 0.97\% \\
+        \midrule
+        
+        & Baseline & 2.11e-01{\scriptsize$\pm$2.79e-03}  &  3.22e-01{\scriptsize$\pm$5.37e-03} & 2.74e-01{\scriptsize$\pm$2.88e-02} & 3.89e-01{\scriptsize$\pm$3.77e-02} \\
+        \rowcolor{LightBlue} 2.5\% & TB & \textbf{2.08e-01{\scriptsize$\pm$5.25e-03}} &  \textbf{3.06e-01{\scriptsize$\pm$1.15e-02}} & \textbf{2.54e-01{\scriptsize$\pm$4.61e-03}} & \textbf{3.80e-01{\scriptsize$\pm$1.76e-02}} \\
+        & Error Reduced & 1.42\% & 4.97\% & 7.30\% & 2.31\% \\
+        \midrule
+
+        & Baseline & 2.48e-01{\scriptsize$\pm$3.35e-03} &  5.46e-01{\scriptsize$\pm$2.20e-02} & 3.46e-01{\scriptsize$\pm$4.15e-03} & 3.88e-01{\scriptsize$\pm$2.15e-02} \\
+        \rowcolor{LightBlue} 0.6\% & TB & \textbf{2.38e-01{\scriptsize$\pm$2.84e-03}} &  \textbf{4.67e-01{\scriptsize$\pm$2.85e-02}} & \textbf{3.29e-01{\scriptsize$\pm$1.87e-02}} & \textbf{3.78e-01{\scriptsize$\pm$2.78e-02}} \\
+        & Error Reduced & 4.03\% & 14.47\% & 4.91\% & 2.58\% \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{Evaluation results of FNO and UNet model trained on 1D and 2D CFD datasets. We compare our method (TB) with the baseline. The evaluation metric is nRMSE ($\downarrow$).} \label{tb:cfd_fno_unet} 
+\end{table*}
+
+In Table~\ref{tb:cfd_fno_unet}, we present the detailed results of training FNO and UNet model on 1D and 2D CFD datasets, corresponding to Figure~\ref{fig:improvement_trend_sciml} and the discussions in Section~\ref{sxn:low_data_results}.
+
+\begin{table*}[!ht]
+    \centering
+    \resizebox{0.8\textwidth}{!}{
+    \begin{tabular}{c|c|ccccccc}
+        \toprule
+        \bf{Subsampling} &  &  &  &  &  &  & \\
+        \bf{Ratio} & \bf{Method} & \bf{BoolQ} & \bf{RTE} & \bf{CB} & \bf{WiC} & \bf{MultiRC} & \bf{COPA} & \bf{Avg.} \\
+        \midrule
+        10\% & FT & 64.97{\scriptsize$\pm$2.58} & 62.57{\scriptsize$\pm$1.68} & 68.45{\scriptsize$\pm$2.23} & 62.80{\scriptsize$\pm$3.00} & 32.95{\scriptsize$\pm$0.33} & 54.67{\scriptsize$\pm$0.47} & 57.73 \\
+        \rowcolor{LightBlue} & TB & \textbf{65.95{\scriptsize$\pm$2.17}} & \textbf{62.69{\scriptsize$\pm$1.19}} & \textbf{69.64{\scriptsize$\pm$1.46}} & \textbf{63.43{\scriptsize$\pm$1.90}} & \textbf{33.22{\scriptsize$\pm$0.47}} & \textbf{58.33{\scriptsize$\pm$2.62}} & \textbf{58.88($\uparrow$1.15)} \\
+        \midrule
+        20\% & FT & 69.93{\scriptsize$\pm$2.01} & 67.87{\scriptsize$\pm$1.64} & 72.61{\scriptsize$\pm$0.84} & \textbf{67.14{\scriptsize$\pm$0.98}} & 34.92{\scriptsize$\pm$0.88} & 57.00{\scriptsize$\pm$2.16} & 61.58 \\
+        \rowcolor{LightBlue} & TB & \textbf{71.80{\scriptsize$\pm$1.92}} & \textbf{70.04{\scriptsize$\pm$1.35}} & 72.61{\scriptsize$\pm$0.84} & 66.67{\scriptsize$\pm$1.74} & \textbf{35.00{\scriptsize$\pm$0.16}} & \textbf{59.33{\scriptsize$\pm$6.13}} & \textbf{62.58($\uparrow$1.00)} \\
+        \midrule
+        50\% & FT & 76.73{\scriptsize$\pm$0.49} & 74.84{\scriptsize$\pm$0.90} & 77.38{\scriptsize$\pm$2.23} & 68.44{\scriptsize$\pm$2.50} & 35.77{\scriptsize$\pm$0.92} & 58.67{\scriptsize$\pm$1.25} & 65.29 \\
+        \rowcolor{LightBlue} & TB & \textbf{76.85{\scriptsize$\pm$0.13}} & 74.84{\scriptsize$\pm$1.62} & \textbf{84.52{\scriptsize$\pm$0.03}} & \textbf{70.32{\scriptsize$\pm$1.10}} & \textbf{36.44{\scriptsize$\pm$0.59}} & 58.67{\scriptsize$\pm$2.87} & \textbf{66.94($\uparrow$1.65)} \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{Evaluation results of RoBERTa-base model trained on SuperGLUE tasks using full fine-tuning.} \label{tb:superglue_roberta}
+\end{table*}
+
+
+
+
+
+\begin{table*}
+    \centering
+    \resizebox{0.8\textwidth}{!}{
+    \begin{tabular}{c|c|ccccc}
+        \toprule
+        \bf{Subsampling} &  &  &  &  &  & \\
+        \bf{Ratio} & \bf{Method} & \bf{SST-2} & \bf{MNLI} & \bf{QNLI} & \bf{QQP} & \bf{Avg.} \\
+        \midrule
+        0.02\% & LoRA & 66.82{\scriptsize$\pm$0.81} & 37.93{\scriptsize$\pm$0.89} & 51.58{\scriptsize$\pm$0.29} & 61.18{\scriptsize$\pm$2.72} & 54.38 \\
+        \rowcolor{LightBlue} & LoRA+TB & \textbf{70.11{\scriptsize$\pm$0.84}} & \textbf{39.39{\scriptsize$\pm$1.84}} & \textbf{51.93{\scriptsize$\pm$0.41}} & \textbf{63.77{\scriptsize$\pm$0.99}} & \textbf{56.3($\uparrow$1.92)} \\
+        \midrule
+        0.05\% & LoRA & \textbf{82.03{\scriptsize$\pm$1.33}} & 54.74{\scriptsize$\pm$0.57} & 54.91{\scriptsize$\pm$0.41} & 67.80{\scriptsize$\pm$0.62} & 64.87 \\
+        \rowcolor{LightBlue} & LoRA+TB & 81.77{\scriptsize$\pm$1.97} & \textbf{55.19{\scriptsize$\pm$0.97}} & \textbf{59.93{\scriptsize$\pm$1.07}} & \textbf{68.75{\scriptsize$\pm$0.30}} & \textbf{66.41($\uparrow$1.54)} \\
+        \midrule
+        0.1\% & LoRA & 87.42{\scriptsize$\pm$1.08} & 66.43{\scriptsize$\pm$0.41} & 69.05{\scriptsize$\pm$4.27} & 70.83{\scriptsize$\pm$0.97} & 73.43 \\
+        \rowcolor{LightBlue} & LoRA+TB & \textbf{88.34{\scriptsize$\pm$0.52}} & \textbf{66.79{\scriptsize$\pm$0.73}} & \textbf{69.72{\scriptsize$\pm$3.36}} & \textbf{71.21{\scriptsize$\pm$0.94}} & \textbf{74.02($\uparrow$0.59)} \\
+        \midrule
+        0.5\% & LoRA & 90.82{\scriptsize$\pm$0.09} & 76.77{\scriptsize$\pm$0.31} & 81.79{\scriptsize$\pm$0.82} & \textbf{78.69{\scriptsize$\pm$0.54}} & 82.02 \\
+        \rowcolor{LightBlue} & LoRA+TB & \textbf{91.09{\scriptsize$\pm$0.54}} & \textbf{77.09{\scriptsize$\pm$0.46}} & \textbf{82.02{\scriptsize$\pm$0.41}} & 78.45{\scriptsize$\pm$0.25} & \textbf{82.16($\uparrow$0.14)} \\
+        \midrule
+        1\% & LoRA & 92.69{\scriptsize$\pm$0.14} & 79.26{\scriptsize$\pm$0.29} & 84.29{\scriptsize$\pm$0.13} & 80.34{\scriptsize$\pm$0.13} & 84.14 \\
+        \rowcolor{LightBlue} & LoRA+TB & \textbf{93.04{\scriptsize$\pm$0.10}} & \textbf{79.43{\scriptsize$\pm$0.07}} & \textbf{84.34{\scriptsize$\pm$0.44}}& \textbf{80.51{\scriptsize$\pm$0.16}} & \textbf{84.33($\uparrow$0.19)} \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{Evaluation results of RoBERTa-base model trained on four larger GLUE tasks. We compare our method (TB) with  Low-Rank Adaptation training (LoRA) fine-tuning. The tasks and their corresponding evaluation metrics are: SST-2 (accuracy), MNLI (accuracy), QNLI (accuracy) and QQP (combined score of F1 score and accuracy)} \label{tb:glue_roberta_lora} 
+\end{table*}
+
+\subsection{LoRA Fine-tuning on GLUE}\label{sec:lora_glue_appendix}
+\noindent \textbf{Measuring the ESD of LoRA Adapters. }
+Some models are too large to fine-tune fully, so one often needs to use LoRA. In this case, LoRA adapters are added to selected layers in the model, and only these adapters are trained during fine-tuning, while the original weight matrix remains fixed.
+For a layer with weight matrix $\mathbf{W} \in \mathbb{R}^{d \times k}$ and LoRA adapters $\mathbf{B} \in \mathbb{R}^{d \times r}$ and $\mathbf{A} \in \mathbb{R}^{r \times k}$, we cannot simply calculate ESD of the product between adapters $\mathbf{B} \times \mathbf{A}$, since the rank of the adapters $r \le \min(d, k)$ are low-rank matrices, which would result in a poor ESD landscape. Therefore, for layers with LoRA adapters, we calculate the sum of the product of LoRA adapters and the weight matrix $\mathbf{W}' = \mathbf{W} + \mathbf{B} \times \mathbf{A}$, and then calculate the ESD of its correlation matrix $\mathbf{X} = \mathbf{W}'^\top\mathbf{W}'$.  
+
+We present the results of applying \ourmethod on LoRA Adapters in Table~\ref{tb:glue_roberta_lora}. We can see that \ourmethod consistently achieves higher test results than LoRA alone. We note that our method can at most improve the test accuracy of 3.29\% on 0.02\% SST2 dataset, indicating a significant improvement. From average improvement increases across different tasks, we can see that as we reduce the subsampling ratio, the average improvement of \ourmethod on all tasks continues to increase. This observation aligns with the discussion in Section~\ref{sec:analysis}, that \ourmethod achieves gradually increased gains in fine-tuning performance as the number of tuning data points decreases, further proving the effectiveness of \ourmethod in achieving model alignment in low-data regimes.
+
+\subsection{Question Answering}\label{sec:llama_qa_appendix}
+To draw more robust conclusions, we evaluate the empirical performance of \ourmethod on LLM fine-tuning. We choose to fine-tune LLaMA-7B model with LoRA adapters on the ScienceQA dataset~\citep{lu2022learn}. In Table~\ref{tb:scienceqa} we report the test accuracy of LoRA and \ourmethod under different subsampling ratios on ScienceQA dataset. We can see that \ourmethod continues to yield better test performance on low-data regimes.
+
+\begin{table}[!h]
+    \centering
+    \resizebox{0.45\textwidth}{!}{
+    \begin{tabular}{c|ccc}
+        \toprule
+        \bf{Subsampling} & & & \\
+        \bf{Ratio} & 1\% & 5\% & 10\% \\
+        \midrule
+        LoRA & 51.12{\scriptsize$\pm$0.87} & 65.24{\scriptsize$\pm$1.04} &  73.40{\scriptsize$\pm$0.39} \\
+        \midrule
+        \rowcolor{LightBlue}LoRA+TB & \textbf{53.09{\scriptsize$\pm$1.64}} & \textbf{65.96{\scriptsize$\pm$1.21}} & \textbf{73.70{\scriptsize$\pm$0.80}} \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{Test accuracy (\%) on ScienceQA dataset of LLaMA-7B model trained with different subsampled training set.} \label{tb:scienceqa} 
+\end{table}
+
+\subsection{Training FNO and UNet Model on DarcyFlow Dataset}\label{sec:darcy_appendix}
+In Table~\ref{tb:darcyflow_fno_unet} we show the test results of training the FNO and UNet model on the DarcyFLow dataset with a subsampling ratio ranging from 0.6\% to 100\%, evaluated by Normalized Root Mean Squared Error (nRMSE). We show that \ourmethod achieves lower nRMSE compared to the baseline on all subsampling ratios. Specifically, \ourmethod reduces the nRMSE of the UNet model trained on 2.5\% of the DarcyFlow dataset by a significant 10.89\%, and improve the nRMSE of FNO on 0.6\% by 9.71\%. 
+
+\begin{table}[!h]
+    \centering
+    \resizebox{0.45\textwidth}{!}{
+    \begin{tabular}{c|c|cc}
+        \toprule
+        \bf{Subsampling} &  &  &  \\
+        \bf{Ratio} & \bf{Method} & \bf{FNO} & \bf{UNet} \\
+        \midrule
+        & Baseline & 2.58e-03{\scriptsize$\pm$2.69e-05} & 5.27e-03{\scriptsize$\pm$3.27e-05} \\
+        \rowcolor{LightBlue} 
+        100\% & TB & \textbf{2.52e-03{\scriptsize$\pm$5.68e-05}} & \textbf{5.07e-03{\scriptsize$\pm$1.41e-05}} \\
+        & Error Reduced & 2.33\% & 3.80\% \\
+        \midrule
+        
+        & Baseline & 1.04e-02{\scriptsize$\pm$4.11e-04} & 1.43e-02{\scriptsize$\pm$1.21e-03} \\
+        \rowcolor{LightBlue} 10.0\% & TB & \textbf{1.01e-02{\scriptsize$\pm$1.30e-04}} & \textbf{1.34e-02{\scriptsize$\pm$9.50e-04}} \\
+        & Error Reduced & 2.88\% & 6.29\% \\
+        \midrule
+        
+        & Baseline & 1.76e-02{\scriptsize$\pm$5.17e-04} & 1.98e-02{\scriptsize$\pm$1.79e-03} \\
+        \rowcolor{LightBlue} 5.0\% & TB & \textbf{1.62e-02{\scriptsize$\pm$2.19e-04}} & \textbf{1.81e-02{\scriptsize$\pm$1.35e-03}} \\
+        & Error Reduced & 7.95\% & 8.59\% \\
+        \midrule
+        
+        & Baseline & 2.88e-02{\scriptsize$\pm$9.79e-04} & 2.57e-02{\scriptsize$\pm$9.89e-04} \\
+        \rowcolor{LightBlue} 2.5\% & TB  & \textbf{2.64e-02{\scriptsize$\pm$5.72e-04}} & \textbf{2.29e-02{\scriptsize$\pm$1.94e-03}} \\
+        & Error Reduced & 8.33\% & 10.89\% \\
+        \midrule
+        
+        & Baseline & 6.28e-02{\scriptsize$\pm$1.78e-03} & 4.59e-02{\scriptsize$\pm$3.10e-03} \\
+        \rowcolor{LightBlue} 0.6\% & TB & \textbf{5.67e-02{\scriptsize$\pm$1.62e-03}} & \textbf{4.45e-02{\scriptsize$\pm$1.48e-03}} \\
+        & Error Reduced & 9.71\% & 3.05\% \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{Evaluation results of FNO and UNet model trained on DarcyFlow ($\beta=100$) dataset. We compare our method (TB) with the baseline. The evaluation metric is nRMSE ($\downarrow$).
+    } \label{tb:darcyflow_fno_unet}
+\end{table}
+
+
+
+
+\section{Compute Resources}
+We conduct our experiments on Quadro RTX 6000, NVIDIA L40(40GB), and NVIDIA RTX A6000 GPU clusters. Specifically, we run every full fine-tuning of RoBERTa-base on GLUE and SuperGLUE datasets using one Quadro RTX 6000 GPU per job. For each of the LoRA fine-tuning of RoBERTa-base on GLUE tasks, we utilize a single NVIDIA RTX A6000 GPU to train the model. For LLaMA-7B LoRA fine-tuning experiments, we use 4 NVIDIA RTX A6000 GPUs for one job. For all Neural PDE experiments, we use a single NVIDIA L40(40GB) GPU for each job.
+
+\section{More Ablation Study Results}\label{appendix:ablation}
+
+
+
+
+
+\subsection{Different ESD metrics and scheduling functions in using \ourmethod in SciML.}\label{appendix:ablation_sciml}
+We compare the performance of using different ESD measuring metrics and scheduling functions of \ourmethod on SciML tasks. Table~\ref{tb:tb_func_comparison_sciml} reports the results of different \ourmethod settings in training the FNO model on solving the 1DCFD task. We can see that \ourmethod outperforms the baseline method at every subsampling ratio, and our proposed scaling function \SIGMOID achieves more stable performance than \LINEARMAP. At most subsampling ratios, using \ALPHAHILL we can achieve results that are comparable to or even better than those obtained with other metrics.
+
+
+\begin{table*}[!h]    
+    \centering
+    \resizebox{0.95\textwidth}{!}{
+    \begin{tabular}{c|cccccc}
+        \toprule
+        \bf{Ratio} & 100\% & 50.0\% & 25.0\% & 10.0\% & 2.5\% & 0.6\%\\
+        \midrule
+        Baseline & 5.02e-02{\scriptsize$\pm$4.43e-03} & 6.04e-02{\scriptsize$\pm$3.17e-03} & 
+        7.81e-02{\scriptsize$\pm$3.79e-03} &
+        1.13e-01{\scriptsize$\pm$4.79e-03} &
+        2.11e-01{\scriptsize$\pm$2.79e-03} &
+        2.48e-01{\scriptsize$\pm$3.35e-03} \\
+        \midrule
+        
+        \LINEARMAP & 4.95e-02{\scriptsize$\pm$3.49e-03} & 5.70e-02{\scriptsize$\pm$5.52e-04} & 
+        \textbf{7.26e-02{\scriptsize$\pm$1.02e-03}} &
+        1.02e-01{\scriptsize$\pm$3.00e-03} & 
+        2.05e-01{\scriptsize$\pm$4.77e-03} & 
+        2.40e-01{\scriptsize$\pm$7.47e-03} \\
+        \midrule
+        
+        \SIGMOID(\ALPHAHILL) & \textbf{4.74e-02{\scriptsize$\pm$6.57e-04}} & 
+        \textbf{5.68e-02{\scriptsize$\pm$2.28e-03}} & 
+        7.42e-02{\scriptsize$\pm$1.87e-03} &
+        \textbf{1.02e-01{\scriptsize$\pm$1.88e-03}} & 
+        2.08e-01{\scriptsize$\pm$5.25e-03} & 
+        2.38e-01{\scriptsize$\pm$2.84e-03} \\
+        \midrule
+         
+        \SIGMOID(\STABLERANK) & 4.89e-02{\scriptsize$\pm$2.03e-03} & 6.03e-02{\scriptsize$\pm$7.47e-04} & 
+        7.32e-02{\scriptsize$\pm$1.73e-03} &
+        1.06e-01{\scriptsize$\pm$4.85e-03} & 
+        2.07e-01{\scriptsize$\pm$1.36e-03} & 
+        2.45e-01{\scriptsize$\pm$6.11e-03} \\
+        \midrule
+        
+        \SIGMOID(\SPECTRALNORM) & 4.84e-02{\scriptsize$\pm$2.86e-03} & 
+        5.77e-02{\scriptsize$\pm$1.48e-03} & 
+        7.50e-02{\scriptsize$\pm$5.70e-03} &
+        1.03e-01{\scriptsize$\pm$4.66e-03} & 
+        \textbf{1.91e-01{\scriptsize$\pm$1.05e-02}} & 
+        \textbf{2.34e-01{\scriptsize$\pm$1.12e-03}} \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{Comparing different Temperature Balancing scheduling algorithm and ESD metrics on FNO model trained with 1DCFD dataset. The \ourmethod series functions can help models achieve lower test nRMSE among all subsampling ratios, and the \SIGMOID outperform the original \LINEARMAP function.} \label{tb:tb_func_comparison_sciml}
+\end{table*}
+
+
+\section{More Analysis Results}\label{appendix:analysis}
+\subsection{Diagnosing the Data Limitation Using HT Metrics}\label{appendix:diagnosis}
+Following Section~\ref{sec:diagnosis}, here we further analyzed FNO model's test performance using Alpha-related metrics as the training data size decreases. Figure~\ref{fig:trend_plot_fno_cfd} demonstrates that the change of the STD of \ALPHAHILL corresponds very closely with the variations in the model's performance. We observe that as the subsampling ratio decreases, the nRMSE on the 1D and 2D CFD PDEs solving increases, indicating a deterioration in model's performance. Simultaneously, the STD of \ALPHAHILL becomes larger, suggesting that the training across the model layers is becoming increasingly uneven. Therefore, the STD of \ALPHAHILL effectively captures the model's performance variations in response to changes in the amount of training data, which aligns closely with the results obtained in our previous experiments in Figure~\ref{fig:alpha_tb_std_trend}.
+
+
+\begin{figure*}[!ht]
+    \centering
+    \begin{subfigure}{0.45\linewidth}
+        \includegraphics[width=\textwidth]{figures/predicting_trends/1DCFD-2DCFD-FNO-nRMSE.pdf}
+        \caption{nRMSE $(\downarrow)$}
+        \label{fig:nrmse_trend_fno_cfd}
+    \end{subfigure}
+    \hfill
+    \centering
+    \begin{subfigure}{0.45\linewidth}
+        \includegraphics[width=\textwidth]{figures/predicting_trends/1DCFD-2DCFD-FNO-Alpha.pdf}
+        \caption{STD of layer-wise \ALPHAHILL}
+        \label{fig:alpha_std_trend_fno_cfd}
+    \end{subfigure}
+    \caption{Predicting model performance under different training data using the variance of layer-wise \ALPHAHILL. ~\ref{fig:nrmse_trend_fno_cfd} shows the trend of test performance of FNO model on 1D and 2D CFD datasets. ~\ref{fig:alpha_std_trend_fno_cfd} shows the trend of standard deviation of \ALPHAHILL across different FNO layers in different training data.}
+    \label{fig:trend_plot_fno_cfd}
+\end{figure*}
+
+
+\subsection{More Analysis Study Results in the STD of \ALPHAHILL}\label{appendix:analysis_alpha_std}
+In Figure~\ref{fig:alpha_tb_std_trend} and~\ref{fig:alpha_std_fno_cfds}, we compare the STD of the \ALPHAHILL between the baseline and \ourmethod on fine-tuned LLM and trained FNO models at different subsampling ratios. When the subsampling ratio is relatively large, the STD of \ALPHAHILL of models is smaller, and the impact of the \ourmethod method on this metric is also minimal. However, when the subsampling ratio is relatively small, the opposite is true: the \ourmethod method makes the distribution of \ALPHAHILL across each layer of the model more uniform.
+
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{figures/analysis/qnli_alpha_std_tb_trend_plot_notitle.pdf}
+    \caption{Analyzing the distribution of \ALPHAHILL of baseline FT and \ourmethod on RoBERTa-base model trained on QNLI across different subsampling ratios. We observe that \ourmethod continues to show lower STD of \ALPHAHILL, suggesting a more evenly distributed \ALPHAHILL. 
+    } 
+    \label{fig:alpha_tb_std_trend}
+
+\end{figure}
+
+\begin{figure*}[!h]
+    \centering
+    \begin{subfigure}{0.45\linewidth}
+        \includegraphics[width=\textwidth]{figures/analysis/1DCFD-FNO-TBBS-Alpha.pdf}
+        \caption{STD of layer-wise \ALPHAHILL in training FNO on 1DCFD}
+        \label{fig:alpha_std_fno_1dcfd}
+    \end{subfigure}
+    \hfill
+    \centering
+    \begin{subfigure}{0.45\linewidth}
+        \includegraphics[width=\textwidth]{figures/analysis/2DCFD-FNO-TBBS-Alpha.pdf}
+        \caption{STD of layer-wise \ALPHAHILL in training FNO on 2DCFD}
+        \label{fig:alpha_std_fno_2dcfd}
+    \end{subfigure}
+    \caption{Comparing the STD of layer-wise \ALPHAHILL measured in using baseline method and \ourmethod training FNO model on 1D and 2D CFD datasets. The results demonstrate that \ourmethod can reduce the STD, and this effect is more significant when the subsampling ratio is smaller, indicating that our approach helps ensure more uniform training across each layer of the model.}
+    \label{fig:alpha_std_fno_cfds}
+\end{figure*}

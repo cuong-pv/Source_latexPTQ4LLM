@@ -1,0 +1,33 @@
+\begin{table*}[htb]
+    \setlength{\tabcolsep}{3pt}
+    % \small
+    \centering
+    \caption{\textbf{Ablation on weight quantizers}. We report WikiText-2 perplexity (lower is better).}
+    \label{tbl:E_ablation_weight_quantizers}
+    \renewcommand{\arraystretch}{1}
+    % 
+    % \resizebox{\columnwidth}{!}{%
+    \begin{tabular}{lcccc}
+        \toprule
+        \multicolumn{1}{c}{\textbf{Weight quantizers}} & \textbf{LLaMA 2-7B} & \textbf{LLaMA 3.2-3B-it} & \textbf{LLaMA 3-8B} & \textbf{Qwen2.5-7B-it} \\
+        \midrule
+        % 
+        none (FP16) & 5.47 & 10.48 & 5.75 & 6.85 \\
+        \midrule
+        \q{q\_proj} & 5.567 & 10.434 & 5.795 & 6.914 \\
+        \q{k\_proj} & 5.546 & 10.167 & 5.806 & 6.976 \\
+        \q{v\_proj} & 5.545 & 10.485 & 5.865 & 6.984 \\
+        \q{o\_proj} & 5.504 & 10.628 & 5.859 & 6.952 \\
+        \q{up\_proj} & 5.520 & 10.691 & 5.925 & 7.047 \\
+        \q{down\_proj} & 5.626 & 11.118 & 6.176 & 7.119 \\
+        \q{gate\_proj} & 5.513 & 10.795 & 5.885 & 7.034 \\
+        \midrule
+        all & 6.176 & 11.942 & 6.987 & 7.981 \\
+        %
+        \bottomrule
+        % 
+    \end{tabular}
+    % }  % end resizebox
+    \vspace{-.1cm}
+\end{table*}
+% 

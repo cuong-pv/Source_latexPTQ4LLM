@@ -1,0 +1,641 @@
+\section{Detailed Experiment Results}\label{Appendix:Detailed Task Results}
+
+Tables \ref{tab:Llama2-total}, \ref{tab:Llama3-total}, and \ref{tab:qwen2-total} present the full comparison results of ROSAQ, GPTQ\cite{gptq}, SpinQuant\cite{spinquant}, AWQ\cite{awq}, and Mixed, in terms of PPL on WikiText2, zero-shot accuracies on Common Sense Reasoning and MMLU\cite{mmlu} tasks, under INT4/INT3 quantization, using LLaMA2-7b, LLaMA3-8b, and Qwen2-7b, respectively. Zero-shot commonsense reasoning tasks include PIQA\cite{piqa}, WinoGrande\cite{winogrande}, HellaSwag\cite{hellaswag}, ARC-easy and ARC-challenge \cite{arc}, CommonsenseQA\cite{cqa}, OpenbookQA\cite{obqa}. 
+
+
+
+\begin{table*}[]
+\centering
+\resizebox{\textwidth}{!}{
+\begin{tabular}{c|cc|c|cccccccc|ccccc}
+\hline
+\multirow{2}{*}{Model} &
+  \multicolumn{2}{c|}{\multirow{2}{*}{Method}} &
+  \multirow{2}{*}{PPL $\downarrow$} &
+  \multicolumn{8}{c|}{Common Sense Reasoning 0-shot $\uparrow$} &
+  \multicolumn{5}{c}{MMLU 0-shot $\uparrow$} \\ \cline{5-17} 
+ &
+  \multicolumn{2}{c|}{} &
+   &
+  PIQA &
+  WinoGrande &
+  HellaSwag &
+  ARC\_e &
+  ARC\_c &
+  CSQA &
+  OBQA &
+  Avg. &
+  Humanities &
+  Social Science &
+  STEM &
+  Other &
+  Avg. \\ \hline \hline
+\multirow{9}{*}{\begin{tabular}[c]{@{}c@{}}Llama2\\ -7B\end{tabular}} &
+  \multicolumn{1}{c|}{FP16} &
+  - &
+  5.47 &
+  79.11 &
+  69.3 &
+  76 &
+  74.58 &
+  46.42 &
+  32.84 &
+  44.2 &
+  60.35 &
+  38.83 &
+  46.12 &
+  34.48 &
+  47.02 &
+  41.26 \\ \cline{2-17} 
+ &
+  \multicolumn{1}{c|}{\multirow{5}{*}{\begin{tabular}[c]{@{}c@{}}INT4\\ g128\end{tabular}}} &
+  GPTQ &
+  *5.69 &
+  78.62 &
+  68.82 &
+  75.33 &
+  72.56 &
+  44.20 &
+  28.83 &
+  44 &
+  58.91 &
+  36.96 &
+  42.57 &
+  31.72 &
+  44.67 &
+  38.72 \\
+ &
+  \multicolumn{1}{c|}{} &
+  SpinQuant &
+  5.52 &
+  77.15 &
+  67.96 &
+  74.39 &
+  70.75 &
+  42.75 &
+  24.73 &
+  42.2 &
+  57.13 &
+  31.20 &
+  34.97 &
+  28.10 &
+  37.46 &
+  32.72 \\
+ &
+  \multicolumn{1}{c|}{} &
+  AWQ &
+  5.60 &
+  79.05 &
+  68.67 &
+  75.31 &
+  73.70 &
+  44.28 &
+  27.76 &
+  44.2 &
+  59 &
+  36.20 &
+  46.70 &
+  35.81 &
+  46.31 &
+  40.64 \\
+&
+  \multicolumn{1}{c|}{} &
+  Mixed &
+  5.68 &
+  79.22 &
+  69.53 &
+  75.36 &
+  74.16 &
+  44.71 &
+  31.78 &
+  42.6 &
+  59.62 &
+  37.79 &
+  43.74 &
+  33.62 &
+  45.67 &
+  39.90 \\
+ &
+  \multicolumn{1}{c|}{} &
+  Ours &
+  5.57 &
+  78.62 &
+  69.38 &
+  75.32 &
+  73.19 &
+  44.80 &
+  31.12 &
+  42.6 &
+  59.29 &
+  39.09 &
+  46.47 &
+  34.51 &
+  46.25 &
+  41.26 \\ \cline{2-17} 
+ &
+  \multicolumn{1}{c|}{\multirow{5}{*}{\begin{tabular}[c]{@{}c@{}}INT3\\ g128\end{tabular}}} &
+  GPTQ &
+  *6.43 &
+  76.66 &
+  66.93 &
+  70.62 &
+  63.97 &
+  39.07 &
+  22.36 &
+  41.2 &
+  54.40 &
+  28.25 &
+  30.03 &
+  27.40 &
+  30.29 &
+  28.90 \\
+ &
+  \multicolumn{1}{c|}{} &
+  SpinQuant &
+  6.25 &
+  75.90 &
+  66.38 &
+  70.09 &
+  65.24 &
+  39.51 &
+  21.46 &
+  38.8 &
+  53.91 &
+  26.06 &
+  27.66 &
+  25.37 &
+  30.54 &
+  27.25 \\
+ &
+  \multicolumn{1}{c|}{} &
+  AWQ &
+  6.24 &
+  77.37 &
+  68.19 &
+  73.32 &
+  69.53 &
+  44.2 &
+  26.37 &
+  40 &
+  57 &
+  31.16 &
+  32.27 &
+  30.26 &
+  37.17 &
+  32.53 \\
+ &
+ \multicolumn{1}{c|}{} &
+  Mixed &
+  6.30 &
+  77.48 &
+  68.11 &
+  73.20 &
+  71.63 &
+  42.49 &
+  26.78 &
+  41 &
+  57.24 &
+  34.43 &
+  39.42 &
+  33.42 &
+  40.52 &
+  36.65 \\
+ &
+  \multicolumn{1}{c|}{} &
+  Ours &
+  6.08 &
+  78.24 &
+  66.46 &
+  73.26 &
+  70.58 &
+  42.92 &
+  28.26 &
+  39.8 &
+  57.07 &
+  34.52 &
+  40.43 &
+  32.76 &
+  42.45 &
+  37.17 \\ \hline
+\end{tabular}%
+}
+\caption{
+Comparison results between ROSAQ and other quantization methods on \textbf{LLaMA2-7B}, when group-wise quantization is applied using INT4/INT3 with a group size of 128 (i.e., INT4/3 g128). PPL indicates the perplexity score on WikiText2, the performances reported at Common Sense Reasoning and MMLU indicate the zero-shot accuracies across tasks. * results were quoted from AWQ \cite{awq}.
+%Llama2-7B Performance on Perpleixy, Common Sense Reasoning tasks and MMLU.
+}
+\label{tab:Llama2-total}
+\end{table*}
+
+
+
+\begin{table*}[]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{c|cc|c|cccccccc|ccccc}
+\hline
+\multirow{2}{*}{Model} &
+  \multicolumn{2}{c|}{\multirow{2}{*}{Method}} &
+  \multirow{2}{*}{PPL ($\downarrow$)} &
+  \multicolumn{8}{c|}{Common Sense Reasoning 0-shot ($\uparrow$)} &
+  \multicolumn{5}{c}{MMLU 0-shot ($\uparrow$)} \\ \cline{5-17} 
+ &
+  \multicolumn{2}{c|}{} &
+   &
+  PIQA &
+  WinoGrande &
+  HellaSwag &
+  ARC\_e &
+  ARC\_c &
+  CSQA &
+  OBQA &
+  Avg. &
+  Humanities &
+  Social Science &
+  STEM &
+  Other &
+  Avg. \\ \hline\hline
+\multirow{9}{*}{\begin{tabular}[c]{@{}c@{}}Llama3\\ -8B\end{tabular}} &
+  \multicolumn{1}{c|}{FP16} &
+  - &
+  6.14 &
+  80.85 &
+  72.61 &
+  79.16 &
+  77.69 &
+  53.33 &
+  69.53 &
+  45 &
+  68.31 &
+  54.84 &
+  72.96 &
+  53.50 &
+  71.07 &
+  62.10 \\ \cline{2-17} 
+ &
+  \multicolumn{1}{c|}{\multirow{5}{*}{\begin{tabular}[c]{@{}c@{}}INT4\\ g128\end{tabular}}} &
+  GPTQ &
+  *6.5 &
+  80.03 &
+  73.88 &
+  77.64 &
+  76.81 &
+  51.45 &
+  65.03 &
+  44.4 &
+  67.03 &
+  53.73 &
+  70.39 &
+  50.17 &
+  68.55 &
+  59.86 \\
+ &
+  \multicolumn{1}{c|}{} &
+  SpinQuant &
+  6.71 &
+  79.22 &
+  72.61 &
+  78.42 &
+  73.7 &
+  50.26 &
+  66.01 &
+  43.2 &
+  66.2 &
+  52.20 &
+  69 &
+  50.52 &
+  68.04 &
+  59 \\
+ &
+  \multicolumn{1}{c|}{} &
+  AWQ &
+  6.53 &
+  80.52 &
+  70.88 &
+  77.73 &
+  78.11 &
+  49.32 &
+  80.99 &
+  43.6 &
+  68.74 &
+  53.20 &
+  71.47 &
+  52.24 &
+  68.73 &
+  60.48 \\
+ &
+ \multicolumn{1}{c|}{} &
+  Mixed &
+  6.63 &
+  79.81 &
+  72.45 &
+  78.19 &
+  77.61 &
+  52.22 &
+  66.09 &
+  44.6 &
+  67.28 &
+  53.43 &
+  70.30 &
+  50.59 &
+  68.39 &
+  59.80 \\
+ &
+  \multicolumn{1}{c|}{} &
+  Ours &
+  6.50 &
+  81.01 &
+  70.72 &
+  78.21 &
+  75.84 &
+  51.54 &
+  79.36 &
+  45.4 &
+  68.87 &
+  54.24 &
+  71.30 &
+  52.27 &
+  69.75 &
+  60.97 \\ \cline{2-17} 
+ &
+  \multicolumn{1}{c|}{\multirow{5}{*}{\begin{tabular}[c]{@{}c@{}}INT3\\ g128\end{tabular}}} &
+  GPTQ &
+  *8.2 &
+  73.18 &
+  67.56 &
+  70.95 &
+  60.48 &
+  39 &
+  34.15 &
+  37.2 &
+  54.65 &
+  41.11 &
+  49.95 &
+  35.65 &
+  48.60 &
+  43.48 \\
+ &
+  \multicolumn{1}{c|}{} &
+  SpinQuant &
+  7.98 &
+  78.18 &
+  68.98 &
+  74.67 &
+  73.95 &
+  47.78 &
+  50.78 &
+  40.4 &
+  62.11 &
+  43.91 &
+  49.24 &
+  38.03 &
+  51.69 &
+  45.48 \\
+ &
+  \multicolumn{1}{c|}{} &
+  AWQ &
+  8.24 &
+  78.13 &
+  72.14 &
+  73.97 &
+  73.4 &
+  46.16 &
+  59.87 &
+  42.8 &
+  63.78 &
+  46.48 &
+  59.70 &
+  39.52 &
+  57.32 &
+  50.21 \\
+ &
+ \multicolumn{1}{c|}{} &
+  Mixed &
+  10.67 &
+  74.32 &
+  68.75 &
+  71.52 &
+  64.27 &
+  41.21 &
+  47.50 &
+  38.8 &
+  58.05 &
+  42.64 &
+  55.83 &
+  40.34 &
+  58.42 &
+  48.50 \\
+ &
+  \multicolumn{1}{c|}{} &
+  Ours &
+  8.11 &
+  77.64 &
+  68.59 &
+  74.1 &
+  69.82 &
+  45.65 &
+  58.64 &
+  42 &
+  62.35 &
+  47.55 &
+  60.42 &
+  45.83 &
+  58.55 &
+  52.41 \\ \hline
+\end{tabular}%
+}
+\caption{
+Comparison results between ROSAQ and other quantization methods on \textbf{LLaMA3-8B}, when group-wise quantization is applied using INT4/INT3 with a group size of 128 (i.e., INT4/3 g128). PPL indicates the perplexity score on WikiText2, the performances reported at Common Sense Reasoning and MMLU indicate the zero-shot accuracies across tasks. * results were quoted from AWQ \cite{awq}.
+%Llama3-8B Performance on Perpleixy, Common Sense Reasoning tasks and MMLU.
+}
+\label{tab:Llama3-total}
+\end{table*}
+
+
+
+\begin{table*}[]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{c|cc|c|cccccccc|ccccc}
+\hline
+\multirow{2}{*}{Model} &
+  \multicolumn{2}{c|}{\multirow{2}{*}{Method}} &
+  \multirow{2}{*}{PPL ($\downarrow$)} & % Fixed math mode for \downarrow
+  \multicolumn{8}{c|}{Common Sense Reasoning 0-shot ($\uparrow$)} & % Fixed math mode for \uparrow
+  \multicolumn{5}{c}{MMLU 0-shot ($\uparrow$)} \\ \cline{5-17} % Fixed math mode for \uparrow
+ &
+  \multicolumn{2}{c|}{} &
+   &
+  PIQA &
+  WinoGrande &
+  HellaSwag &
+  ARC\_e & % Escaped underscore
+  ARC\_c & % Escaped underscore
+  CSQA &
+  OBQA &
+  Avg. &
+  Humanities &
+  Social Science &
+  STEM &
+  Other &
+  Avg.  \\ \hline\hline
+\multirow{7}{*}{\begin{tabular}[c]{@{}c@{}}Qwen2\\ -7B\end{tabular}} &
+  \multicolumn{1}{c|}{FP16} &
+  - &
+  7.14 &
+  81.12 &
+  72.30 &
+  78.80 &
+  74.62 &
+  49.74 &
+  81.65 &
+  44.2 &
+  68.92 &
+  60.72 &
+  80.92 &
+  64.95 &
+  75.73 &
+  69.42 \\ \cline{2-17} 
+ &
+  \multicolumn{1}{c|}{\multirow{4}{*}{\begin{tabular}[c]{@{}c@{}}INT4\\ g128\end{tabular}}} &
+  GPTQ &
+  7.3 &
+  80.41 &
+  70.64 &
+  77.84 &
+  75.76 &
+  51.62 &
+  79.28 &
+  45.8 &
+  68.76 &
+  58.55 &
+  79.46 &
+  61.16 &
+  74.12 &
+  67.26 \\
+ &
+  \multicolumn{1}{c|}{} &
+  AWQ &
+  7.33 &
+  80.52 &
+  70.88 &
+  77.73 &
+  78.11 &
+  49.32 &
+  80.99 &
+  43.6 &
+  68.74 &
+  60.77 &
+  80.08 &
+  63.53 &
+  75.09 &
+  68.79 \\
+ &
+ \multicolumn{1}{c|}{} &
+  Mixed &
+  7.39 &
+  80.47 &
+  70.48 &
+  78.12 &
+  74.07 &
+  50.60 &
+  80.92 &
+  43.4 &
+  68.29 &
+  58.55 &
+  80.18 &
+  62.54 &
+  74.93 &
+  67.81 \\
+ &
+  \multicolumn{1}{c|}{} &
+  Ours &
+  7.29 &
+  81.01 &
+  70.72 &
+  78.21 &
+  75.84 &
+  51.54 &
+  79.36 &
+  45.4 &
+  68.87 &
+  60.85 &
+  79.95 &
+  63.5 &
+  75.28 &
+  68.82 \\ \cline{2-17} 
+ &
+  \multicolumn{1}{c|}{\multirow{4}{*}{\begin{tabular}[c]{@{}c@{}}INT3\\ g128\end{tabular}}} &
+  GPTQ &
+  8.04 &
+  77.69 &
+  67.48 &
+  74.44 &
+  71.55 &
+  46.5 &
+  70.93 &
+  43.2 &
+  64.54 &
+  54.35 &
+  72.77 &
+  54.17 &
+  67.36 &
+  61.22 \\
+ &
+  \multicolumn{1}{c|}{} &
+  AWQ &
+  8.16 &
+  79.71 &
+  68.82 &
+  74.69 &
+  74.96 &
+  50.34 &
+  77.97 &
+  43.2 &
+  67.1 &
+  55.49 &
+  75.92 &
+  56.11 &
+  71.13 &
+  63.57 \\
+ &
+ \multicolumn{1}{c|}{} &
+  Mixed &
+  22.25 &
+  70.40 &
+  58.96 &
+  54.77 &
+  61.36 &
+  42.24 &
+  74.94 &
+  41.8 &
+  57.78 &
+  55.47 &
+  75.37 &
+  57.98 &
+  70.10 &
+  63.63 \\
+ &
+  \multicolumn{1}{c|}{} &
+  Ours &
+  7.97 &
+  79.71 &
+  69.85 &
+  76.58 &
+  69.15 &
+  46.42 &
+  78.13 &
+  43.6 &
+  66.21 &
+  56.37 &
+  77.87 &
+  61.08 &
+  72.22 &
+  65.65 \\ \hline
+\end{tabular}%
+}
+\caption{
+Comparison results between ROSAQ and other quantization methods on \textbf{Qwen2-7B}, when group-wise quantization is applied using INT4/INT3 with a group size of 128 (i.e., INT4/3 g128). PPL indicates the perplexity score on WikiText2, the performances reported at Common Sense Reasoning and MMLU indicate the zero-shot accuracies across tasks. * results were quoted from AWQ \cite{awq}.
+%Qwen2-7B Performance on Perpleixy, Common Sense Reasoning tasks and MMLU.
+}
+\label{tab:qwen2-total}
+\end{table*}

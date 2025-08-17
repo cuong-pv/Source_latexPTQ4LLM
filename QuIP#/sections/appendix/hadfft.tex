@@ -1,0 +1,297 @@
+\section{Concentration Inequalities for the Randomized Hadamard Transform and Fast Fourier Transform}
+
+
+\subsection{Incoherence Processing with the Randomized Hadamard Transform}
+
+\begin{lemma}
+For any non-negative real number $n$,
+\[
+    \frac{1}{B\left( n, 1/2 \right)} 
+    \int_{-1}^{+1} (1 - x^2)^{n-1} \cdot \exp(tx) \; dx
+    \le
+    \exp\left( \frac{t^2}{4n+2} \right).
+\]
+\label{lemmaIntegral}
+\end{lemma}
+\begin{proof}
+We start with the following ``standard'' integral. For non-negative integer $m$ and real $n > 0$,
+\begin{align*}
+    \int_{-1}^{+1} x^{2m} (1 - x^2)^{n-1} \; dx
+    =
+    B\left( m + \frac{1}{2}, n \right)
+    =
+    \frac{
+        \Gamma\left( m + \frac{1}{2} \right)
+        \Gamma\left( n \right)
+    }{
+        \Gamma\left( m + n + \frac{1}{2} \right)
+    }.
+\end{align*}
+This means that
+\begin{align*}
+    \frac{1}{B\left( \frac{1}{2}, n \right)} \int_{-1}^{+1} x^{2m} (1 - x^2)^{n-1} \; dx
+    &=
+    \frac{
+        B\left( m + \frac{1}{2}, n \right)
+    }{
+        B\left( \frac{1}{2}, n \right)
+    }
+    \\&=
+    \frac{
+        \Gamma\left( m + \frac{1}{2} \right)
+        \Gamma\left( n \right)
+    }{
+        \Gamma\left( m + n + \frac{1}{2} \right)
+    }
+    \cdot
+    \frac{
+        \Gamma\left( n + \frac{1}{2} \right)
+    }{
+        \Gamma\left( \frac{1}{2} \right)
+        \Gamma\left( n \right)
+    }
+    \\&=
+    \frac{
+        \Gamma\left( m + \frac{1}{2} \right)
+        \Gamma\left( n + \frac{1}{2} \right)
+    }{
+        \sqrt{\pi}
+        \cdot 
+        \Gamma\left( m + n + \frac{1}{2} \right)
+    }.
+\end{align*}
+Applying the Legendre duplication formula, for integer $m$,
+\[
+    \Gamma\left(m + \frac{1}{2} \right) = \frac{(2m)! \sqrt{\pi}}{4^m m!},
+\]
+then
+\begin{align*}
+    \frac{1}{B\left( \frac{1}{2}, n \right)} \int_{-1}^{+1} x^{2m} (1 - x^2)^{n-1} \; dx
+    &=
+    \frac{(2m)! \sqrt{\pi}}{4^m m!}
+    \cdot
+    \frac{(2n)! \sqrt{\pi}}{4^n n!}
+    \cdot
+    \frac{1}{\sqrt{\pi}}
+    \cdot
+    \frac{4^{m+n} (m+n)!}{(2m+2n)! \sqrt{\pi}}
+    \\&=
+    \frac{(2m)!(2n)!(m+n)!}{m!n!(2m+2n)!}.
+\end{align*}
+In particular, this means that
+\begin{align*}
+    \frac{1}{B\left( \frac{1}{2}, n \right)} 
+    \int_{-1}^{+1} \exp(tx) (1 - x^2)^{n-1} \; dx
+    &=
+    \sum_{m=0}^{\infty}
+    \frac{t^{2m}}{(2m)!}
+    \cdot
+    \frac{1}{B\left( \frac{1}{2}, n \right)} 
+    \int_{-1}^{+1} x^{2m} (1 - x^2)^{n-1} \; dx
+    \\&=
+    \sum_{m=0}^{\infty}
+    \frac{t^{2m}}{(2m)!}
+    \cdot
+    \frac{(2m)!(2n)!(m+n)!}{m!n!(2m+2n)!}
+    \\&=
+    \sum_{m=0}^{\infty}
+    \frac{t^{2m}}{m!}
+    \cdot
+    \frac{(2n)!(m+n)!}{n!(2m+2n)!}
+    \\&=
+    \sum_{m=0}^{\infty}
+    \frac{t^{2m}}{m!}
+    \cdot
+    \prod_{k=1}^m
+    \frac{k+n}{(2k+2n)(2k+2n-1)}
+    \\&=
+    \sum_{m=0}^{\infty}
+    \frac{t^{2m}}{m!}
+    \cdot
+    \frac{1}{2^m}
+    \prod_{k=1}^m
+    \frac{1}{2k+2n-1}
+    \\&\le
+    \sum_{m=0}^{\infty}
+    \frac{t^{2m}}{m!}
+    \cdot
+    \frac{1}{2^m}
+    \left( \frac{1}{2n+1} \right)^m
+    \\&=
+    \sum_{m=0}^{\infty}
+    \frac{1}{m!}
+    \left( \frac{t^2}{4n+2} \right)^m
+    \\&=
+    \exp\left( \frac{t^2}{4n+2} \right).
+\end{align*}
+% https://math.stackexchange.com/questions/2700734/lower-bounds-for-2n-choose-n for inequality
+This proves the lemma
+\[
+    \frac{1}{B\left( n, 1/2 \right)} 
+    \int_{-1}^{+1} (1 - x^2)^{n-1} \cdot \exp(tx) \; dx
+    \le
+    \exp\left( \frac{t^2}{4n+2} \right).
+\]
+\end{proof}
+
+\begin{lemma}
+Call $U \in \R^{nd \times nd}$ an $(n,d)$-block orthohadamard matrix if it has the following properties: (1) $U$ is a orthogonal matrix, and (2) each aligned $d \times d$ block of $U$ is $1/\sqrt{n}$ times an orthogonal matrix.
+This generalizes the notion of Hadamard matrices.
+Let $S \in \R^{nd \times nd}$ be a random block diagonal matrix, where each $d \times d$ block of the diagonal is sampled independently and uniformly from the set of (possibly special) orthogonal matrices.
+Then we call multiplication by $US$ a \emph{randomized orthohadamard transform}, and observe that it has the following nice property.
+Let $x \in \mathbb{R}^{nd}$ be any fixed vector, and let $b \in \mathbb{R}^{nd}$ be a fixed vector that is \emph{sparse} in the sense that it is supported only on a single $d$-sized aligned block (i.e. all but one of the $n$ blocks are zero). Then
+\[
+    \mathbf{P}\left( \Abs{b^T U S x} \ge a \right)
+    \le
+    2 \exp\left( -\frac{a^2 n d}{2 \norm{b}^2 \norm{x}^2} \right).
+\]
+\label{lemmaOrthoHadamard}
+\end{lemma}
+\begin{proof}
+If we let the $i$th block of $x$ be $x_i \in \R^d$ and let the $i$th block of $S^T U^T b^T$ be $v_i$, then the $v_i$ will be independent and uniformly distributed on the sphere in $d$ dimensional space of radius $\norm{b} / \sqrt{n}$, and so $v_i^T x_i = \norm{b} \norm{x_i} n^{-1/2} z_i$, where the $z_i$ are all independent and distributed according to an entry of a random point on the unit sphere in $d$ dimensional space. Observe that this means that
+\[
+    \mathbf{P}(z_i) \propto (1 - z_i^2)^{\frac{d-1}{2} - 1}.
+\]
+So,
+\begin{align*}
+    \Exv{ \exp\left( t b^T U S x \right) }
+    &=
+    \Exv{ \exp\left( t \sum_{i=1}^n \norm{b} \norm{x_i} n^{-1/2} z_i \right) }
+    \\&=
+    \prod_{i=1}^n \Exv{ \exp\left( t \norm{b} \norm{x_i} n^{-1/2} z_i \right) }
+    \\&\le
+    \prod_{i=1}^n \Exv{ \exp\left( \frac{1}{4\cdot \frac{d-1}{2} + 2} \right) \left( t \norm{b} \norm{x_i} n^{-1/2} \right)^2 }
+    \\&=
+    \prod_{i=1}^n \Exv{ \exp\left( \frac{t^2 \norm{b}^2 \norm{x_i}^2}{2nd} \right) }
+    \\&=
+    \Exv{ \exp\left( \frac{t^2 \norm{b}^2 \norm{x}^2}{2nd} \right) },
+\end{align*}
+where the the last line follows from Lemma~\ref{lemmaIntegral}.
+It follows from the standard application of Markov's inequality that for any $a > 0$,
+\[
+    \mathbf{P}\left( \Abs{b^T U S x} \ge a \right)
+    \le
+    2 \exp\left( -\frac{a^2 n d}{2 \norm{b}^2 \norm{x}^2} \right).
+\]
+This is what we wanted to show.
+\end{proof}
+
+\begin{lemma}
+\label{lemma:H_hadfftconcent}
+Let $H \in \mathbb{R}^{n \times n}$ be an orthogonal scaled Hadamard matrix or $F \in \mathbb{R}^{n \times n}$ be an orthogonal FFT matrix (the FFT understood as operating on a real vector space). Let $S \in \mathbb{R}^{n \times n}$ be a random diagonal matrix with diagonal elements supported on $\R^n$, and let $P \in \mathbb{R}^{n \times n}$ be a random 2-block-diagonal matrix with $2 \times 2$ diagonal blocks supported on $\operatorname{SO}(2)$ (we can also think of this as acting like a diagonal complex matrix with each diagonal element a random complex number of absolute value $1$).
+Let $U \in \mathbb{R}^{n \times n}$ be any fixed orthogonal matrix.
+Then, for any $\epsilon > 0$,
+\[
+    \Prob{ \max_{i,j} \Abs{e_i^T H S U e_j} \ge \sqrt{
+        \frac{2}{nd} \log\left( \frac{2 n^2}{\epsilon} \right)
+    }} \le \epsilon
+\]
+and
+\[
+    \Prob{ \max_{i,j} \Abs{e_i^T F P U e_j} \ge \sqrt{
+        \frac{2}{nd} \log\left( \frac{2 n^2}{\epsilon} \right)
+    }} \le \epsilon.
+\]
+That is, with probability at least $1 - \epsilon$, multiplying by either $HS$ or $FP$ makes the resulting orthogonal matrix $\mu$-incoherent, where
+\[
+    \mu_H = \sqrt{
+        2 \log\left( \frac{2 n^2}{\epsilon} \right)
+    }.
+\]
+\end{lemma}
+\begin{proof}
+Setting $b = e_i$ and $x = U e_j$ in Lemma~\ref{lemmaOrthoHadamard},
+\[
+    \mathbf{P}\left( \Abs{e_i^T H S U e_j} \ge a \right)
+    \le
+    2 \exp\left( -\frac{a^2 n d}{2} \right).
+\]
+By the union bound,
+\[
+    \mathbf{P}\left( \max_{i,j} \Abs{e_i^T H S U e_j} \ge a \right)
+    \le
+    2n^2 \exp\left( -\frac{a^2 n d}{2} \right).
+\]
+Setting
+\[
+    a^2 = \frac{2}{nd} \log\left( \frac{2 n^2}{\epsilon} \right)
+\]
+proves the lemma. The FFT case is identical.
+\end{proof}
+
+
+\begin{lemma}
+\label{lemma:W_hadfftconcent}
+Let $H_L \in \mathbb{R}^{m \times m}$ be an orthogonal scaled Hadamard matrix or $F \in \mathbb{R}^{m \times m}$ be an orthogonal FFT matrix (the FFT understood as operating on a real vector space). Let $S_L \in \mathbb{R}^{m \times m}$ be a random diagonal matrix with diagonal elements supported on $\R^m$, and let $P \in \mathbb{R}^{m \times m}$ be a random 2-block-diagonal matrix with $2 \times 2$ diagonal blocks supported on $\operatorname{SO}(2)$. Let $H_R \in \mathbb{R}^{n \times n}$, $F_R$, $S_R$, and $P_R$ be defined analogously over $n$-dimensional space.
+Let $W \in \mathbb{R}^{m \times n}$ be any fixed matrix.
+Then, for any $\epsilon > 0$,
+\[
+    \mathbf{P}\left( \max_{i,j} \Abs{e_i^T H_L S_L W S_R^T H_R^T e_j} \ge \norm{W}_F \sqrt{ \frac{4}{mn} } \log\left( \frac{4mn}{\epsilon} \right) \right)
+    \le
+    \epsilon.
+\]
+and
+\[
+    \mathbf{P}\left( \max_{i,j} \Abs{e_i^T F_L P_L W P_R^T F_R^T e_j} \ge \norm{W}_F \sqrt{ \frac{4}{mn} } \log\left( \frac{4mn}{\epsilon} \right) \right)
+    \le
+    \epsilon.
+\]
+That is, with probability at least $1 - \epsilon$, multiplying on both sides by a randomized Hadamard transform or a randomized FFT yields a weight matrix that is $\mu_W$-incoherent, where
+\[
+    \mu_W = 2 \log\left( \frac{4 m n}{\epsilon} \right).
+\]
+\end{lemma}
+\begin{proof}
+From Lemma~\ref{lemmaOrthoHadamard},
+\[
+    \mathbf{P}\left( \Abs{b^T U S x} \ge \norm{b} \norm{x} \sqrt{ \frac{2}{n} \log\left( \frac{4mn}{\epsilon} \right) } \right)
+    \le
+    \frac{\epsilon}{2mn}.
+\]
+By applying this once on each side to the rows and columns respectively, and union bounding over the $mn$ entries, we get
+\[
+    \mathbf{P}\left( \Abs{e_i^T H_L S_L W S_R^T H_R^T e_j} \ge \norm{W}_F \sqrt{ \frac{4}{mn} } \log\left( \frac{4mn}{\epsilon} \right) \right)
+    \le
+    \epsilon.
+\]
+The proof in the FFT case is identical.
+% \[
+% \frac{a^2 n d}{2 }
+% =
+% \norm{b} \norm{x} \sqrt{ \frac{2}{nd} \log\left( \frac{4mn}{\epsilon} \right) }.
+% \]
+\end{proof}
+
+\lemmahadincoh*
+\begin{proof}
+The incoherence of $H$ follows from the application of Lemma~\ref{lemma:H_hadfftconcent}.
+% Recall the transformation $\tilde H \gets V H V^T$
+The incoherence of $W$ follows from the application of Lemma~\ref{lemma:W_hadfftconcent}.
+\end{proof}
+
+\subsection{Incoherence Processing with the Randomized Fast Fourier Transform (RFFT)}
+\label{sec:fft}
+\begin{algorithm}[t]
+\caption{Incoherence Processing with RFFT (IP-RFFT)}
+\begin{algorithmic}
+\INPUT $W \in \mathbb{R}^{m \times n}, H \in \mathbb{R}^{n \times n}$
+\STATE Sample phase vectors 
+\\ \hspace{2.5em} $\theta_V \sim \mathcal{U}[0, 2\pi]^{n/2}$, $\theta_U \sim \mathcal{U}[0, 2\pi]^{m/2}$
+\\ \hspace{2.5em} $S_V = \cos(\theta_V) + i \sin(\theta_V)$,  $S_U = \cos(\theta_U) + i \sin(\theta_U)$
+\STATE $\hat W \gets \texttt{FFT}(diag(S_U)\texttt{FFT}(diag(S_V) W^T)^T)$ where 
+\\ \hspace{2.5em} $\texttt{FFT}$ is the Fast Fourier transform (Sec. \ref{sec:fft})
+\STATE $\hat H \gets \texttt{FFT}(diag(S_V) \texttt{FFT}(diag(S_V) H)^T)$
+\OUTPUT $\hat W, \hat H, S_U, S_V$%, p_n, p_m$
+\end{algorithmic}
+\label{alg:RFFT}
+\end{algorithm}
+
+
+ Here we described the Randomized Fast Fourier Transform (RFFT), $x \to V S x$ where $V \in \mathbb{C}^{n/2 \times n/2}$ is the discrete Fourier transform matrix, $S \in \mathbb{C}^{n/2}$ is a random complex phase vector, and $x \in \mathbb{R}^n$. 
+ The discrete Fourier transform can be computed in $O(n \log n)$ time via the fast Fourier transform.
+ Here it is understood that the FFT operates over the reals, in that a vector $x \in \mathbb{R}^n$ is mapped to a complex representation $\mathbb{C}^{n/2}$, the RFFT is performed, and the resulting vector mapped back to $\mathbb{R}^n$.
+ Here the mapping simply represents reshaping real-valued $x$ into dimension $(n/2,2)$, and interpreting the corresponding 2-tuples as a complex number.
+
+Incoherence processing via the RFFT achieves similar theoretical guarantees as the RHT, see Lemmas~\ref{lemma:H_hadfftconcent} and~\ref{lemma:W_hadfftconcent}.
+Ultimately the choice of the orthogonal transformation is up to the user.
+A Fourier transform works almost as well as a Hamard transform in practice (Table~\ref{tab:ablate_incoherence}), so if a fast Hadamard implementation is not available, the FFT is a good option.

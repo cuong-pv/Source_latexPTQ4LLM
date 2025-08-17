@@ -1,0 +1,75 @@
+
+\section{Motivation}
+
+\subsection{Preliminaries on LLM Quantization}
+\label{sec:preliminaries}
+% We begin with the necessary preliminaries on the quantization of Large Language Models (LLMs). 
+The inference of LLM typically has two stages: 1) the prefill stage, which creates a key-value cache (KV Cache) layer by layer from the input sequence; and 2) the decoding stage, where the model autoregressively generates tokens based on previous KV cache.
+% The inference of LLMs usually contains two stages. The first stage is the prefill stage, which generates the key-value cache (KV cache) layer-wise based on the input sequence. Then during the decoding stage, the model generates tokens autoregressively based on the history KV cache.
+Quantization is a common practice to reduce the model size and inference latency. It converts the full-precision weights $\m W\in \mathbb{R}^{m\times n}$ or activations $\m X\in \mathbb{R}^{k\times n}$ of linear layers (i.e., $\m Y = \m X \m W^{\top}$), and optionally the KV cache to low-bit representations. 
+For instance, $b$-bit weight quantization can be represented as follows:
+\begin{equation}
+	\hat{\m W} = \mathcal{Q}_b(\m W) =  s\cdot \Pi_{\Omega(b)}(\m W / s),
+\end{equation}
+where $s$ is the quantization step size, $\Pi(\cdot)$ is the projection function and $\Omega(b)=\{0, 1, ..., 2^{b}-1\}$ is the set of $b$-bit integer points. 
+For simplicity of notation, we denote $\mathcal{Q}(\cdot)$ as the general quantization function in the rest of this paper. 
+% Quantizing weights enables memory time savings from weight loading from high-bandwidth memory (HBM) into the compute cores, and quantizing activations further reduces the computation, benefiting both the prefill and decoding stages of LLM inference.
+% Additionally, it is also common to quantize the Key-Value (KV) cache to reduce the transfer cost to SRAM during LLM decoding~\citep{hooper2024kvquant,liu2024tuning,duanmu2024skvq}. 
+
+
+
+As recent works suggest~\citep{xiao2023smoothquant,shao2023omniquant,xi2023training}, LLMs exhibit persistent outliers in activations, posing significant challenges for quantization. 
+% It is 
+% crucial to suppress these outliers, and we review some representative pre-quantization transformations.
+Various works are proposed to suppress outliers to improve the quantized LLMs. Two commonly used methods are per-channel scaling~\citep{xiao2023smoothquant,lin2023awq,wei2023outlier} and Hadamard transformation or its variants~\citep{xi2023training,ashkboos2024quarot,lin2024qserve}.
+%The quantized representations thus bring model size reduction and inference acceleration. 
+
+\input{figures/channel_magnitude/channel_magnitude}
+\input{figures/mse_surface/llama-3-8b/mse_surface}
+
+
+\paragraph{Per-channel Scaling.}
+The input activations $\m X$ of LLMs are often rich in outliers. To mitigate their impact on quantization, a popular way is to apply channel-wise scaling over weights and activations~\citep{xiao2023smoothquant}, i.e., 
+$\m Y = (\m X \textrm{diag}(\ms c)^{-1})\cdot(\textrm{diag}(\ms c) \m W^\top )$, where $\ms c\in \mathbb{R}^{n}$ is the channel-wise scaling factor. 
+The scaling vector smooths the activations by jointly considering the magnitudes of input activations and weights, i.e. $\ms c_j = \max(|\m X_j|^\alpha)/\max(|\m W_j|^{1-\alpha})$. The scaled weights $\textrm{diag}(\ms c) \m W^{\top} $ can be merged to eliminate the runtime computation. 
+% ~\citet{wei2023outlier, shao2023omniquant} develop two variants of the per-channel scaling. 
+Additionally, \citet{wei2023outlier} introduces channel-wise shifting, i.e., $(\m X - \ms z) \textrm{diag}(\ms c)^{-1}$, to further mitigate the impact of outliers, and \citet{shao2023omniquant} treats both $\textrm{diag}(\ms c)$ and $\ms z$ as learnable parameters. 
+
+\vspace{-1ex}
+\paragraph{Hadamard Transformation.}
+Recent works find Hadamard matrices $\m H\in \{+1, -1\}^{n\times n}$ are particularly helpful in smoothing out outliers in activations~\citep{xi2023training,ashkboos2024quarot,lin2024qserve}.
+In contrast to per-channel scaling which only adjusts the diagonal elements in the view of matrix multiplication, Hadamard transformation rotates the channels of both activations and weights, re-distributing the outliers among all channels to effectively eliminate them.
+% rotates the tensor among the input-channel dimension, and thereby eliminate the outliers distributed on specific channels, which are more capable of mitigating outlier channels via matrix multiplication.
+Thanks to the orthogonality of Hadamard matrices (i.e., $\m H^\top\m H = \m I$), the following equivalency holds: $\m Y = \m X \m W^{\top} = (\m X \m H) (\m H^{\top} \m W^{\top})$. The transformed weight $\m W\m H$ can be similarly pre-processed offline to reduce additional runtime overhead. 
+
+\subsection{The Flatness for Quantization}
+\label{sec:challenge}
+% We examine existing pre-quantization transformations with a focus on their potential for flatness, a critical factor for effective quantization. 
+% Intuitively, by removing outliers, these transformations are expected to produce flat weights and activations that are conducive to quantization. 
+% Additionally, the quantization error propagated through the network is also expected to be low and flat. 
+% However, our empirical results indicate that current methods are limited in achieving the desired flatness. 
+% This is in contrast to the proposed \name, as will be elaborated in Section~\ref{sec:method}.
+
+\paragraph{The Flatness of Weights and Activations.}
+Flat tensors are intuitively easier to quantize after removing outliers, a.k.a tensors with low  kurtosis~\citep{chmiel2020robust,li2024evaluating}. Figure~\ref{fig:channel_magnitude} displays the distributions of both the original and transformed weights and activations, sorted by the channel magnitudes in descending order. The flat weights and activations with horizontal envelopes are usually preferred by quantization. Compared with the original distributions, 
+pre-quantization transformations can yield flatter activations~(e.g., Figure~\ref{fig:channel_magnitude-b},~\ref{fig:channel_magnitude-d}) but still with their limitations. Per-channel scaling flattens activations at the cost of steeper weight envelops~(e.g., Figure~\ref{fig:channel_magnitude-a},~\ref{fig:channel_magnitude-c}). While Hadamard transformation produces  better flatness for both activations and weights than per-channel scaling, it still sometimes generates unsatisfactory distributions (e.g., Figure~\ref{fig:channel_magnitude-a}, ~\ref{fig:channel_magnitude-b}). In contrast, \name, as will be elaborated in Section~\ref{sec:method}, 
+consistently flattens both weights and activations.
+
+% produced a stepped curve~(e.g., Figure~\ref{fig:channel_magnitude-a}-\ref{fig:channel_magnitude-b}-\ref{fig:channel_magnitude-c}) or not narrow in range, fails to produce satisfactory flatness~\ref{fig:channel_magnitude-d}. 
+
+\vspace{-2ex}
+\paragraph{The Flatness of Quantization Error Landscape.} 
+The quantization error inevitably propagates, and it is insightful to show how pre-quantization transformations mitigate this issue. 
+We plot the two-dimensional landscape of mean squared error~(MSE) in Figure~\ref{fig:mse_surface}. 
+First, it is observed that massive quantization errors occur at initial tokens, a.k.a. pivot tokens~\citep{liu2024intactkv}, which contain massive outliers~\citep{sun2024massive}. Both per-channel scaling and Hadamard transformation are powerless to such errors (i.e., Figure~\ref{fig:mse_surface-a}-\ref{fig:mse_surface-b}). 
+Instead, \name\ shows much lower error at these pivot tokens from Figure~\ref{fig:mse_surface-c}.
+Second, the quantization error increases layer-wisely, but is less evident along the input sequence. According to Figure~\ref{fig:mse_surface-d}, \name\ is the best in controlling the error propagation, followed by Hadamard transformation and lastly the per-channel scaling. 
+
+
+% \paragraph{Limitations of Existing Pre-quantization Transformations.} 
+% Both per-channel scaling and Hadamard transformation have their intrinsic limitations in producing the flatness, as summarized below: \textbf{1)} Per-channel scaling is incapable of \textit{re-distributing outliers to other regular channels}; it can only balance outliers between the weights and activations within the same channel; \textbf{2)} Hadamard transformation, conversely, disregards the \textit{individual characteristics of each linear layer}, applying the same transformation across all layers. Although it re-allocates outliers among all channels, it typically results in sub-optimal flatness, as visualized in Figure~\ref{fig:channel_magnitude}-\ref{fig:mse_surface}. \syx{Additionally, only the angle is changed while the norm is preserved due to orthogonality, limiting its ability to balance the flatness of weights and activations. }
+
+
+
+
+

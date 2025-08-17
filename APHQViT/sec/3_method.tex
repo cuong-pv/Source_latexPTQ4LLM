@@ -1,0 +1,189 @@
+
+\section{The Proposed Approach} 
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=1\linewidth]{figs/overview_v3.pdf}
+    \caption{Framework overview of APHQ-ViT. In the block-wise quantization process, we first reconstruct the MLP layer, followed by quantization reconstruction, both of which are optimized by the proposed Average Perturbation Hessian (APH) loss. The MLP Reconstruction (MR) method replaces the GELU activation function with ReLU and reduces the post-GELU activation range. The detailed implementation of the APH loss is visualized at the bottom. }
+    \label{fig:overview}
+\end{figure*}
+
+\noindent As shown in \cref{fig:overview}, the proposed APHQ-ViT approach follows the block-wise quantization pipeline. In each block, we first perform MLP Reconstruction, followed by quantization reconstruction based on QDrop. The average perturbation Hessian loss is applied in both reconstructions to explore the distinct output importance. The overall pipeline of APHQ-ViT is summarized in Algorithm \ref{alg:overview}. The average perturbation Hessian loss and MLP Reconstruction are described in \cref{sec:aph} and \cref{sec:mlp_recon}, respectively.
+
+\begin{algorithm}[t]
+\caption{APHQ-ViT for Block-wise Quantization.}
+\label{alg:overview}
+\begin{algorithmic}[1]
+    \Statex \textbf{Input:} The full-precision model \(\mathcal{M}\), the full-precision block \(\mathcal{B}\) to be quantized, the calibration data \(\mathcal{D}_{calib}\), and the loss function \(\mathcal{L}\).
+    \Statex \noindent \textcolor[RGB]{82,147,141}{ \# Calculate the Average Perturbation Hessian: }
+    \State Compute the raw output \(\bm{O}\) of \(\mathcal{B}\) based on \(\mathcal{D}_{calib}\).
+    \State Calculate the perturbed outputs \(\bm{O}^+\) and \(\bm{O}^-\).
+    \State Compute \(f(\bm{O})\)/\(f(\bm{O}^+)\)/\(f(\bm{O}^-)\) by forward passing \(\bm{O}\)/\(\bm{O}^+\)/\(\bm{O}^-\) through the remaining blocks of \(\mathcal{M}\).
+    \State Calculate \(\mathcal{L}(f(\bm{O}), f(\bm{O}^+))\) and \(\mathcal{L}(f(\bm{O}), f(\bm{O}^-))\) and obtain \(\bar{\bm{J}}^{(\bm{O}^+)}\) and \(\bar{\bm{J}}^{(\bm{O}^-)}\) by backward propagation.
+    \State Calculate the average perturbation Hessian matrix \(\bar{\bm{H}}\) based on Eq.~\eqref{eq:aph}.
+    \Statex \noindent \textcolor[RGB]{82,147,141}{ \# MLP Reconstruction: }
+    % \State Generate the raw input \(\bm{X}_{\mathrm{MLP}}\) of the MLP in \(\mathcal{B}\).
+    \State Replace the GELU activation of MLP by ReLU.
+    \For{$i = 0$, $\cdots$, \(\mathrm{max\_iter}\)} 
+        \State Calculate \(\bm{O}_{\mathrm{Direct}}\) and \(\bm{O}_{\mathrm{Clamp}}\) by Eqs. \eqref{eq:o_direct} and \eqref{eq:mlprecon}.
+        \State Calculate \(\mathcal{L}_{\mathrm{Distill}}\) by Eq.~\eqref{eq:l_distill}.
+        \State Perform backward propagation and update MLP.
+    \EndFor
+    \Statex \noindent \textcolor[RGB]{82,147,141}{ \# Quantization Reconstruction: }
+    % \State Generate the raw input \(\bm{X}_{\mathrm{raw}}\) and the quantized input \(\bm{X}_{\mathrm{quant}}\) of \(\mathcal{B}\) with \(\mathcal{D}_{calib}\).
+    \For{$i = 0$, $\cdots$, \(\mathrm{max\_iter}\)}
+        \State Calculate the quantized output \(\widehat{O}\) by QDrop \cite{qdrop}.
+        \State Calculate \(\mathcal{L}_{\mathrm{APH}}\) based on Eq.~\eqref{eq:l_aph}.
+        \State \parbox[t]{\dimexpr\linewidth-\algorithmicindent}{Perform backward propagation and update the AdaRound \cite{adaround} weights in \(\mathcal{B}\).}
+    \EndFor
+    \Statex \textbf{Output:} The quantized block \(\widehat{\mathcal{B}}\).
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Preliminaries: Hessian in BRECQ} \label{sec:hessian_pre}
+
+% Various approaches have been proposed as the measurement metric, while the Hessian Guided metric proposed by BRECQ \cite{BRECQ} is one of the most prevalent ones \cite{PTQ4ViT, APQViT}. 
+%A number of measurement metrics have been introduced, among which the Hessian guided metric proposed by BRECQ \cite{BRECQ} stands out as one of the most prevalent and widely adopted \cite{PTQ4ViT, APQViT}. It assumes that the quantization is similar to a slight perturbation $\bm{\epsilon}$ to the parameters, \emph{i.e.}, $\widehat{\bm{W}}=\bm{W}+\bm{\epsilon}$. The quantization quality is measured by the estimated quantization loss with the Taylor expansion:
+The Hessian guided metric proposed by BRECQ \cite{BRECQ} stands out as one of the most prevalent metrics for evaluating the quantization quality of CNNs. It assumes that the de-quantized weight $\widehat{\bm{W}}$ can be represented as the original weight $\bm{W}$ perturbed by $\bm{\epsilon}$, \emph{i.e.}, $\widehat{\bm{W}}=\bm{W}+\bm{\epsilon}$. The quality of quantization is measured by estimating the quantization loss through a Taylor expansion:
+\begin{equation}\label{eq:taylor_1}
+    \mathbb{E}[\mathcal{L}(\widehat{\bm{W}})] - \mathbb{E}[\mathcal{L}(\bm{W})] \approx \bm{\epsilon}^\top \bar{\bm{J}}^{(\bm{W})} + \frac{1}{2}\bm{\epsilon}^\top\bar{\bm{H}}^{(\bm{W})}\bm{\epsilon},
+\end{equation}
+where \(\bar{\bm{J}}^{(\bm{W})}\) and \(\bar{\bm{H}}^{(\bm{W})}\) are the Jacobian and Hessian matrices w.r.t the weight \(\bm{W}\), respectively.
+
+Supposing the convergence of a pre-trained model to be quantized, existing works often drop the first-order term \(\bm{\epsilon}^\top \bar{\bm{J}}^{(W)}\) and approximate the Hessian matrix with squared gradient, resulting in the quantization loss:
+\begin{equation}\label{eq:talor_appro_2}
+    \mathbb{E}[\mathcal{L}(\widehat{\bm{W}})] - \mathbb{E}[\mathcal{L}(\bm{W})]
+    \approx \sum_i\left((\widehat{\bm{O}}_i - \bm{O}_i) \cdot \frac{\partial \mathcal{L}}{\partial \bm{O}_i}\right)^2,
+\end{equation}
+where \(\bm{O}\) is the output, and \(\widehat{\bm{O}}\) is the de-quantized one of \(\bm{O}\).
+
+The above Hessian guided quantization loss adopts two approximations as in BRECQ: 1) the Hessian matrix is approximated by the Fisher Information Matrix (FIM)~\cite{fisher1922mathematical}; 2) the diagonal elements of FIM are approximated by the squared gradients w.r.t. the output. These approximations achieve high accuracy, when the task loss is the Cross-Entropy (CE) loss, and the model's predicted distribution aligns closely with the true data distribution. However, in practice, models are often unable to fit the true data distribution well, leading to inevitable approximation errors. Additionally, these approximations fail to generalize to tasks such as segmentation and object detection. As a consequence, when applied to ViTs, the loss in Eq.~\eqref{eq:talor_appro_2} is inferior to the MSE Loss in many ViT architectures as shown in Table~\ref{tab:ab_hessian}. 
+
+\subsection{Average Perturbation Hessian Loss} \label{sec:aph}
+
+To address the limitations of the Hessian guided loss in Eq.~\eqref{eq:talor_appro_2}, we develop a perturbation based estimation method that only relies on two fundamental assumptions as below: 
+
+A.1) When performing Taylor series expansions for the loss, the third and higher-order derivatives can be omitted without significantly sacrificing the accuracy \cite{adaround,kfac,hawq}.
+
+A.2) The influence of individual elements on the final output is assumed to be independent, allowing the use of the diagonal Hessian as a practical substitute for the computationally intensive full Hessian \cite{hawq,lecun}. 
+
+It is worth noting that A.1) and A.2) are widely used in various model compression methods, including BRECQ, which further rely on additional, stronger assumptions to achieve their results. 
+
+We first extend the loss function to ensure compatibility across diverse tasks. Instead of the conventional CE loss, we regard quantization as a knowledge distillation process on a small unlabeled calibration dataset. This allows us to directly employ distillation loss to address different tasks. Specifically, for classification, we adopt the KL divergence between the output logits as the distillation loss. For two-stage object detection and instance segmentation, we combine the KL divergence from the classification head and the smooth L1 distance \cite{fastrcnn} from the regression head as the distillation loss.  Compared to the CE Loss, these distillation losses share the following common characteristics: \(\mathcal{L}(\hat{\bm{O}},\bm{O}) \ge 0\), and \(\mathcal{L}(\hat{\bm{O}},\bm{O}) = 0\) if and only if \(\bm{O} = \hat{\bm{O}}\). According to the extreme value theorem \cite{stewart2015calculus}, if \(\mathcal{L}\) is differentiable at $\hat{\bm{O}} = \bm{O}$, then we have:
+\begin{equation} \label{eq:jacobian}
+   \bar{\bm{J}}^{(\bm{O})} = \left. \frac{\partial \mathcal{L}(\hat{\bm{O}}, \bm{O})}{\partial \hat{\bm{O}}} \right|_{\hat{\bm{O}}=\bm{O}} = 0.
+\end{equation}
+
+Based on Eq.~\eqref{eq:jacobian}, we treat the errors introduced by quantization or MLP Reconstruction as small perturbations denoted by \(\bm{\epsilon}\), and perform a Taylor expansion as below:
+\begin{align}
+\begin{split}
+    \mathcal{L}(\bm{O}+&\bm{\epsilon}) - \mathcal{L}(\bm{O}) = \bm{\epsilon}^\top \bar{\bm{J}}^{(\bm{O})} + \frac{1}{2}\bm{\epsilon}^\top\bar{\bm{H}}^{(\bm{O})}\bm{\epsilon} + O(\|\bm{\epsilon}\|^3) \\
+    &= \frac{1}{2}\bm{\epsilon}^\top\bar{\bm{H}}^{(\bm{O})}\bm{\epsilon} + O(\|\bm{\epsilon}\|^3) \approx \frac{1}{2}\bm{\epsilon}^\top\bar{\bm{H}}^{(\bm{O})}\bm{\epsilon}, \\
+\end{split}
+\end{align}
+where \(\mathcal{L}(\bm{O}+\bm{\epsilon}), \mathcal{L}(\bm{O})\) are the abbreviations of \(\mathcal{L}(\bm{O}+\bm{\epsilon},\bm{O})\) and \(\mathcal{L}(\bm{O},\bm{O})\), respectively, \(\bar{\bm{H}}^{(\bm{O})}\) is the Hessian matrix of \(\mathcal{L}\) w.r.t \(\bm{O}\), and \(O(\|\bm{\epsilon}\|^3)\) represents the sum of the third and higher-order derivatives. As depicted in \cref{eq:jacobian}, \(\mathcal{L}(\bm{O})\) and \(\bar{\bm{J}}^{(\bm{O})}\) are zeros, and \(O(\|\bm{\epsilon}\|^3)\) is omitted according to A.1).
+
+Based on A.2), we follow BRECQ by utilizing the block-diagonal Hessian and disregarding the inter-block dependencies. By definition, the diagonal elements of the Hessian matrix are the second partial derivatives of the loss function:
+\begin{equation}\label{eq:def_hessian}
+    \bar{\bm{H}}^{(\bm{O})}_{i,i} = \frac{\partial^2 \mathcal{L}}{\partial \bm{O}^2_{i}} = \frac{\partial}{\bm{O}_{i}} \left(\frac{\partial \mathcal{L}}{\bm{O}_{i}}\right).
+\end{equation}
+For the $i-$th diagonal element, we perturb \(\bm{O}\) by \(\Delta\bm{O}=10^{-6}\): \(\bm{O}^+ = \bm{O} + \Delta\bm{O}\cdot \mathbf{1}\) and \(\bm{O}^- = \bm{O} - \Delta\bm{O}\cdot \mathbf{1}\), where \(\mathbf{1}\) equals 1 for all elements. Based on the mean value theorem \cite{stewart2015calculus}, there exists an \(\bm{O}'\) between \(\bm{O}^-\) and \(\bm{O}^+\) such that
+\begin{equation} \label{eq:hessian}
+    \bar{\bm{H}}^{(\bm{O}')}_{i,i} = \frac{\bar{\bm{J}}_i^{(\bm{O}^+)} - \bar{\bm{J}}_i^{(\bm{O}^-)}}{2\cdot \Delta\bm{O}_i},
+\end{equation}
+where \(\bar{\bm{J}}^{(\bm{O}^+)}\) and \(\bar{\bm{J}}^{(\bm{O}^-)}\) are the Jacobian matrices at \(\bm{O}^+\) and \(\bm{O}^-\), which are computed through backward-propagation. As the perturbation \(\Delta\bm{O}\) is small enough, we approximate \(\bar{\bm{H}}^{(\bm{O})}_{i,i}\) by \(\bar{\bm{H}}^{(\bm{O}')}_{i,i}\). The perturbation Hessian loss is thus formulated as below:
+\begin{equation} \label{eq:hessian_instance}
+    \mathcal{L}_{\mathrm{PH}}=\sum_i \left(\widehat{\bm{O}}_i - \bm{O}_i\right)^2\cdot \bar{\bm{H}}^{(\bm{O})}_{i,i}.
+\end{equation}
+
+It is worth noting that using distinct Hessians for different samples may lead to an unstable training process. To address this issue, we compute the average Hessian across all samples and utilize the mean value to formulate the final reconstruction loss as below:
+\begin{equation}\label{eq:aph}
+    \bar{\bm{H}}_{i,i}=\frac{1}{N}\sum_{n=1}^{N} \bar{\bm{H}}^{(\bm{O}^{(n)})}_{i,i},
+\end{equation}
+\begin{equation}\label{eq:l_aph} 
+    \mathcal{L}_{\mathrm{APH}} = \sum_i \left(\widehat{\bm{O}}_i - \bm{O}_i\right)^2\cdot \bar{\bm{H}}_{i,i}, 
+\end{equation}
+where \(\bm{O}^{(n)}\) is the output of the $n-$th sample, and \(N\) is the sample size. 
+
+Ideally, \(\mathcal{L}_{\mathrm{APH}}\) and \(\mathcal{L}_{\mathrm{PH}}\) have the following properties.
+
+\begin{theory}
+The expectation of the APH loss is consistent with that of the PH loss, \ie, \(\mathbb{E}\left[\mathcal{L}_{\mathrm{APH}}\right] = \mathbb{E}\left[\mathcal{L}_{\mathrm{PH}}\right] \), under certain independence assumptions.
+\end{theory}
+
+\begin{theory}
+    When utilizing mini-batch gradient descent, the variance of the gradient of the quantization parameter \(\theta\) w.r.t. the APH loss is smaller than that of the PH loss under certain independence assumptions:
+    \begin{equation}
+        \mathrm{Var}\left[\frac{\partial \mathcal{L}_{\mathrm{APH}}}{\partial \theta}\right] \leq \mathrm{Var}\left[\frac{\partial \mathcal{L}_{\mathrm{PH}}}{\partial \theta}\right].
+    \end{equation}
+\end{theory}
+
+We refer to Sec. \ref{sec:proof_1} and  Sec. \ref{sec:proof_2} of the \emph{supplementary material} for detailed proof. Theorems 3.1 and 3.2 imply that the gradient of the APH loss is an unbiased estimation on that of the PH loss, while effectively reducing its variance, under certain independence assumptions. As claimed in \cite{svrg,scsg}, lower gradient variance results in faster convergence and improved training stability. Therefore, our proposed APH loss is expected to outperform the PH loss.
+
+Compared to the Hessian in BRECQ, our method only requires one additional forward and backward pass, while maintaining the same training complexity. As a result, the extra computational overhead is negligible. The key advantages of our method lie in two-fold: 1) APH is deduced directly from the definition, thus eliminating errors introduced by the Fisher Information Matrix; 2) APH is theoretically generalizable to other tasks besides classification, such as object detection and segmentation.
+
+
+\subsection{MLP Reconstruction} \label{sec:mlp_recon}
+
+As depicted in Sec.~\ref{sec:intro}, quantizing post-GELU activations in ViTs incurs two significant challenges: 1)~the post-GELU activation distribution is highly imbalanced, \ie, concentrating within the narrow interval (-0.17, 0], which leads to approximation errors during quantization \cite{PTQ4ViT}. 2)~the activation range of post-GELU activations varies substantially.
+
+In this section, we propose an MLP Reconstruction method to address the above two issues simultaneously. To deal with the imbalanced distribution, we replace all GELU activation functions in MLP with ReLU. Subsequently, we perform the feature knowledge distillation \cite{kd}, and reconstruct MLP individually. Specifically, for each MLP, we obtain its original input and output using the unlabeled data. By following \cref{sec:aph}, we compute the average perturbation Hessian to determine the output importance. Thereafter, we replace the MLP activation function with ReLU and utilize the Hessian importance to calculate the weighted \(L_2\) distance between the output with ReLU and the original one with GELU, formulated as below:
+\begin{equation}\label{eq:o_direct}
+    \mathcal{L}_{\mathrm{Direct}} = \left(\bm{O}_{\mathrm{GELU}} - \bm{O}_{\mathrm{Direct}}\right)^2 \odot \bar{\bm{H}},
+\end{equation}
+where \( \bm{O}_{\mathrm{Direct}} = \mathrm{FC2}(\mathrm{ReLU}(\mathrm{FC1}(\bm{X})))\) is the output of reconstructed MLP with ReLU for input \(\bm{X}\), \(\bm{O}_{\mathrm{GELU}}\) is the output of the original MLP with GELU, and \(\bar{\bm{H}}\) is the average perturbation Hessian.
+
+The reason ReLU can be used as a replacement for GELU lies in the fact that, in deeper Transformers, ReLU may suffer from the dying ReLU problem \cite{dyingrelu}, which is why GELU is typically used during training. However, as described in \cite{reluexpress}, neural networks with ReLU activations also theoretically possess universal approximation capabilities. In this paper, the MLP module are reconstructed individually for each layer, which is of shallow depth, thus avoiding the dying ReLU problem. This enables the network to achieve expressive capability comparable to that by using GELU.
+
+\begin{table*}[t]
+\setlength\tabcolsep{4.5pt}
+\centering
+\caption{Comparison of the top-1 accuracy (\%) on the ImageNet dataset with different quantization bit-widths. Here `Opt.' means whether or not using an optimize-based PTQ method, `PSQ' refers to `Post-Softmax Quantizer', and `PGQ' refers to `Post-GELU Quantizer'. `*' indicates that the results are reproduced by using the official code. `TUQ', `MPQ', `GUQ', `SULQ', and `TanQ' are the abbreviations of `Twin-Uniform Quantizer' in PTQ4ViT, `Matthew-effect Preserving Quantizer' in APQ-ViT, `Groupwise Uniform Quantizer' in IGQ-ViT, `Shift-Uniform-Log2 Quantizer' in I\&S-ViT, and `Tangent Quantizer' in DopQ-ViT, respectively.}
+\begin{tabular}{cccccccccccc}
+   \toprule
+   {\textbf{Method}} & \textbf{Opt.} & \textbf{PSQ} & \textbf{PGQ} & \textbf{W/A} & \textbf{ViT-S} & \textbf{ViT-B} & \textbf{DeiT-T} & \textbf{DeiT-S} & \textbf{DeiT-B} & \textbf{Swin-S} & \textbf{Swin-B}\\
+
+   \midrule
+   Full-Prec. & - & - & - & 32/32 & 81.39 & 84.54 & 72.21 & 79.85 & 81.80 & 83.23 & 85.27\\
+   \midrule
+   PTQ4ViT \cite{PTQ4ViT} & $\times$ & TUQ & TUQ & 3/3 & 0.10 & 0.10 & 3.50 & 0.10 & 31.06 & 28.69 & 20.13 \\
+   RepQ-ViT \cite{RepQViT} & $\times$ & $\log \sqrt{2}$ & Uniform & 3/3 & 0.10 & 0.10 & 0.10 & 0.10 & 0.10 & 0.10 & 0.10 \\
+   AdaLog \cite{adalog} & $\times$ & AdaLog & AdaLog & 3/3 & 13.88 & 37.91 & 31.56 & 24.47 & 57.47 & 64.41 & 69.75 \\
+   I\&S-ViT \cite{isvit} & \checkmark & SULQ & Uniform & 3/3 & 45.16 & 63.77 & 41.52 & 55.78 & 73.30 & 74.20 & 69.30 \\
+   DopQ-ViT \cite{dopq} & \checkmark & TanQ & Uniform & 3/3 & 54.72 & 65.76 & 44.71 & 59.26 & 74.91 & 74.77 & 69.63 \\
+   QDrop* \cite{qdrop} & \checkmark & Uniform & Uniform & 3/3 & 38.31 & 73.79 & 46.69 & 52.55 & 74.32 & 74.11 & 75.28 \\
+\rowcolor{lightgray!45} \textbf{APHQ-ViT(Ours)} & \checkmark & Uniform & Uniform & 3/3 & \textbf{63.17} & \textbf{76.31} & \textbf{55.42} & \textbf{68.76} & \textbf{76.31} & \textbf{76.10} & \textbf{78.14} \\
+   \midrule
+   PTQ4ViT \cite{PTQ4ViT} & $\times$ & TUQ & TUQ & 4/4 & 42.57 & 30.69 & 36.96 & 34.08 & 64.39 & 76.09 & 74.02  \\
+   APQ-ViT \cite{APQViT} & $\times$ & MPQ & Uniform & 4/4 & 47.95 & 41.41 & 47.94 & 43.55 & 67.48 & 77.15 & 76.48 \\
+   RepQ-ViT \cite{RepQViT} & $\times$ & $\log \sqrt{2}$ & Uniform & 4/4 & 65.05 & 68.48 & 57.43 & 69.03 & 75.61 & 79.45 & 78.32 \\
+   ERQ \cite{erq} & $\times$ & $\log \sqrt{2}$ & Uniform & 4/4 & 68.91 & 76.63 & 60.29 & 72.56 & 78.23 & 80.74 & 82.44 \\
+   IGQ-ViT \cite{igqvit} & $\times$ & GUQ & GUQ & 4/4 & 73.61 & 79.32 & 62.45 & 74.66 & 79.23 & 80.98 & 83.14 \\
+   AdaLog \cite{adalog} & $\times$ & AdaLog & AdaLog & 4/4 & 72.75 & 79.68 & 63.52 & 72.06 & 78.03 & 80.77 & 82.47 \\ 
+   I\&S-ViT \cite{isvit} & \checkmark & SULQ & Uniform & 4/4 & 74.87 & 80.07 & 65.21 & 75.81 & 79.97 & 81.17 & 82.60 \\
+   DopQ-ViT \cite{dopq} & \checkmark & TanQ & Uniform & 4/4 & 75.69 & 80.95 & 65.54 & 75.84 & 80.13 & 81.71 & 83.34 \\
+   QDrop* \cite{qdrop} & \checkmark & Uniform & Uniform & 4/4 & 67.62 & 82.02 & 64.95 & 74.73 & 79.64 & 81.03 & 82.79 \\
+   OASQ \cite{oasq} & \checkmark & Unifrom & Uniform & 4/4 & 72.88 & 76.59 & 66.31 & 76.00 & 78.83 & 81.02 & 82.46 \\
+\rowcolor{lightgray!45} \textbf{APHQ-ViT(Ours)} & \checkmark & Uniform & Uniform & 4/4 & \textbf{76.07} & \textbf{82.41} & \textbf{66.66} & \textbf{76.40} & \textbf{80.21} & \textbf{81.81}& \textbf{83.42} \\
+   \bottomrule
+\end{tabular}
+\label{tab:classification}
+\end{table*}
+
+To address the activation range issue, we design an alternative clamp loss to constrain the range effectively. Specifically, we compute the \(p\)-th percentile of all positive values and restrict the activations within this \(p\)-th percentile. The clipped output is formulated as:
+\begin{align}
+\begin{split} \label{eq:mlprecon}
+    \bm{A}_{\mathrm{FC2}} &= \mathrm{ReLU}(\mathrm{FC1}(\bm{X})), \\
+    \bm{O}_{\mathrm{clamp}} &= \mathrm{FC2}(\mathrm{clamp}(\bm{A}_{\mathrm{FC2}},\ \mathrm{Quantile}_{p}(\bm{A}_{\mathrm{FC2}}))). \\
+\end{split}
+\end{align}
+Accordingly, the clipped reconstruction loss is written as:
+\begin{equation}
+    \mathcal{L}_{\mathrm{Clamp}} = \left(\bm{O}_{\mathrm{GELU}} - \bm{O}_{\mathrm{clamp}}\right)^2 \odot \bm{H}.
+\end{equation}
+The MLP Reconstruction loss is finally formulated as:
+\begin{equation} \label{eq:l_distill}
+    \mathcal{L}_{\mathrm{Distill}} = \mathcal{L}_{\mathrm{Direct}} + \alpha \cdot \mathcal{L}_{\mathrm{Clamp}},
+\end{equation}
+where \(\alpha\) is a trade-off hyperparameter fixed as \(\alpha=2\). It is important to note that \(\mathcal{L}_{\mathrm{Direct}}\) cannot be omitted. By solely using \(\mathcal{L}_{\mathrm{Clamp}}\) leads to vanishing gradients for hard-clipped activations. In regions where activations are hard-clipped, the gradients tend to be zero, hindering the effective update of the MLP parameters. By incorporating \(\mathcal{L}_{\mathrm{Direct}}\), which leverages unclamped activations, the gradient vanishing issue is mitigated, thus facilitating effective learning.
+ 

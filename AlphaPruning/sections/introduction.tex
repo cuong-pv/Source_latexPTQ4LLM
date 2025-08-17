@@ -1,0 +1,71 @@
+
+\section{Introduction}\label{sec:intro}
+
+Recent work on pruning large language models (LLMs)~\cite{jaiswal2023emergence, frantar2023massive, sun2023simple} has shown the ability to reduce the number of parameters significantly, without compromising performance, resulting in notable savings in memory footprint, computing time, and energy consumption.
+Unlike pre-LLM pruning methods~\cite{sanh2020movement, kurtic2022optimal}, existing LLM pruning approaches typically allocate the ``sparsity budget'' (i.e., the number of pruned parameters or pruning ratios) uniformly across layers, making it difficult to increase sparsity to very high levels.
+Relatively little effort has been put into developing theoretically-principled ways to compute layerwise pruning ratios.
+For example, the Outlier Weighed Layerwise sparsity (OWL) method~\cite{yin2023outlier} uses a nonuniform layerwise sparsity based on the distribution of outlier activations.
+However, OWL relies on heuristics related to the presence of outliers~\cite{kovaleva2021bert,puccetti2022outliers,dettmers2022llm}.
+This can lead to suboptimal performance in the absence of outliers, and this can make it difficult to achieve very aggressive levels of sparsity. 
+For example,~\citet{yin2023outlier} shows that pruning LLMs to 80\% sparsity often significantly degrades the prediction performance of LLMs.
+
+
+\begin{figure}[!th]
+    \centering
+    \includegraphics[width=\linewidth,keepaspectratio]{figs/teaser_figure/systerm.pdf} 
+    \caption{\textbf{The pipeline diagram of \ourmethod}. Our post-training layer-wise pruning method involves the following steps: (\romannumeral1) Performing ESD analysis on all weight matrices of a base LLM and (\romannumeral2) employing PL fitting to derive the layer-wise metric values (that measures the HT exponent). Then, (\romannumeral3) using the layer-wise metric values, we assign layer-wise pruning ratios to each layer through a linear assignment function.}  \label{fig:teaser} 
+\end{figure}
+
+In developing a principled approach to allocate sparsity budgets across layers, we draw inspiration from Heavy-Tailed Self-Regularization (HT-SR) Theory~\cite{martin2020predicting_NatComm,MM21a_simpsons_TR,martin2018implicit_JMLRversion,martin2019traditional,martin2017rethinking,martin2020heavy,yang2023test,zhou2023temperature}. 
+HT-SR theory analyzes the weight matrices of models to derive quantities (related to the shape of the weight matrix eigenspectrum), which help characterize model capacity and quality.
+Applications of HT-SR to model selection~\cite{martin2019traditional, martin2020heavy, MM21a_simpsons_TR,martin2020predicting_NatComm,yang2023test} 
+and layer-wise adaptive training~\cite{zhou2023temperature} demonstrate the effectiveness of the theory in estimating model and layer quality.
+Furthermore, in the context of pruning memory/computation-efficient LLMs, using this kind of low-cost weight analysis is advantageous because it requires no data or gradient backpropagation. 
+
+Our study consists of two main parts.
+In the first part, we evaluate the effectiveness of various weight matrix-based metrics for allocating layer-wise sparsity. 
+Our primary finding indicates that \emph{shape metrics} generally outperform \emph{scale metrics} in determining layer importance for pruning. 
+Shape metrics capture the shape properties of the empirical spectral densities (ESDs) of layer weight matrices, whereas scale metrics, like matrix norms, reflect the size or scale of ESDs. 
+This offers a novel perspective since shape metrics are less frequently used in the literature than scale metrics, which have been used to create regularizers~\cite{yoshida2017spectral} and inform pruning~\cite{han2015learning}.
+
+In the second part of the paper, we introduce a theoretically principled layer-wise sparsity allocation method, \ourmethod, based on metrics that quantify a unique heavy-tailed (HTed) shape of ESDs.
+According to HT-SR theory, well-trained models display strong correlations among the weight matrix elements, leading to HT structures in layer weight matrices' ESDs~\cite{martin2019traditional, martin2020heavy, MM21a_simpsons_TR}. 
+Moreover, layers with more pronounced HT properties are typically better trained than others. 
+We quantify the HT properties by fitting a power law (PL) distribution~\cite{alstott2014powerlaw, clauset2009power} to ESD and using the PL exponent as the HT metric \ALPHAHILL.\footnote{Following \citet{zhou2023temperature}, we use a biased estimator, called \ALPHAHILL, to replace the commonly used MLE estimator of the PL exponent~\cite{alstott2014powerlaw, clauset2009power,martin2018implicit_JMLRversion} for allocating layer-wise sparsity ratios. This estimator proves to have a smaller variance and thus is easier to integrate with training models that require repeated estimation of the HT exponent.}
+The principle of \ourmethod is to allocate less sparsity to more well-trained (more HTed) layers, as indicated by lower \ALPHAHILL values, thereby preserving their quality during pruning.
+Figure~\ref{fig:teaser} illustrates the pipeline of \ourmethod.
+
+We conducted a comprehensive empirical evaluation to assess the generalizability of \ourmethod in LLM pruning. This evaluation involved comparisons with various baseline methods, integration with existing techniques, and testing across different architectures. We also conducted sanity checks to ensure that \ourmethod indeed reduces the variation of \ALPHAHILL values across layers.
+Our key contributions are summarized below.
+\begin{itemize}
+[noitemsep,topsep=0pt,leftmargin=*,after=,before=]
+    \item 
+    This paper is the first to study principled layer-wise sparsity allocation from the HT-SR perspective. 
+    We systematically evaluate multiple weight matrix-based metrics to compute sparsity based on their effectiveness in estimating layer quality, discovering an interesting finding: shape metrics outperform scale metrics in allocating sparsity, despite the latter being more commonly used.
+
+    \item 
+    We introduce a novel sparsity allocation method, \ourmethod, inspired by HT-SR theory, which demonstrates superior performance in LLM pruning. 
+    This method assigns sparsities based on the heavy-tailed shape of ESDs in layer weight matrices, a previously unexplored concept. 
+    Our empirical evaluations span a range of LLM architectures, including the LLaMA V1-3 families~\cite{touvron2023llama, touvron2023llama2}, OPT families~\cite{zhang2023opt}, Vicuna-7B~\cite{zheng2024judging}, and Mistral-7B~\cite{jiang2023mistral}. 
+    The results show that \ourmethod outperforms OWL~\cite{yin2023outlier}, the current SOTA non-uniform sparsity allocation method for LLMs, reducing perplexity by 304.31 and achieving an average accuracy gain of 4.6\% over 7 zero-shot tasks at 80\% sparsity, while providing a 3.06$\times$ end-to-end speedup on CPUs for LLaMA-7B on the DeepSparse~\cite{deepsparse} inference engine. 
+    \ourmethod also outperforms six layer-wise allocation methods, including global thresholding~\cite{frankle2018lottery}, ER~\cite{mocanu2018scalable}, ER-Plus~\cite{liu2022unreasonable}, LAMP~\cite{lee2020layer}, rank selection~\cite{kuzmin2019taxonomy, el2022data}, and layer-wise error thresholding~\cite{ye2020good, zhuang2018discrimination}.
+    
+    \item
+    \ourmethod provides layer-wise budget allocation (e.g., sparsity), demonstrating remarkable generalizability and can be integrated with multiple LLM compression techniques to enhance performance.
+    This includes unstructured pruning (Wanda~\cite{sun2023simple}, SparseGPT~\cite{frantar2023sparsegpt}), with or without fine-tuning~\cite{hu2021lora}, semi-structured (DominoSearch~\cite{sun2021dominosearch}), structured pruning (LLMPruner~\cite{ma2023llm}, OSSCAR~\cite{meng2024osscar}), mixed-precision quantization~\cite{tang2022mixed}. Additionally, we have extended this method to large Computer Vision (CV) architectures, such as Vision Transformers (ViT)~\cite{dosovitskiy2020image}, and ConvNext~\cite{liu2022convnet}. In this case, OWL significantly underperforms \ourmethod due to the lack of outlier features. This indicates HT metrics are more general than outlier metrics.
+
+    \item 
+    \ourmethod is theoretically driven, and its improvements can be interpreted by HT-SR metrics. 
+    We demonstrate that model performance correlates with model-wise and layer-wise changes in \ALPHAHILL before and after pruning. 
+    Furthermore, compared to baseline pruning methods, \ourmethod not only improves model performance but also achieves a lower mean of layer-wise \ALPHAHILL. 
+    HT-SR theory suggests that \ourmethod preserves the quality of model layers ``on average'', minimizing the damage caused by pruning.
+
+\end{itemize}
+
+\ifisTR
+\input{sections/related_work}
+\else
+We provide an overview of related work in Appendix~\ref{sec:related_work}.
+\fi
+
+

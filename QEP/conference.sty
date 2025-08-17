@@ -1,0 +1,29 @@
+\usepackage{graphicx}
+\usepackage{color}
+\usepackage{bm}
+\usepackage{amsthm}
+\usepackage{mathtools} 
+\mathtoolsset{showonlyrefs}
+\usepackage{booktabs, multirow}
+\usepackage{stackengine}
+\def\delequal{\mathrel{\ensurestackMath{\stackon[1pt]{=}{\scriptstyle\Delta}}}}
+\newcommand{\B}[1]{{\bm #1}} 
+\newcommand{\mac}[1]{{\mathcal #1}}
+\newcommand{\mab}[1]{{\mathbb #1}}
+\definecolor{customred}{RGB}{255,0,29}
+\definecolor{customgreen}{RGB}{46,125,57}
+\definecolor{customyellow}{RGB}{255,126,42}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{claim}[theorem]{Claim}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\usepackage{pifont}
+\definecolor{mygreen}{rgb}{0,0.6,0}    % RGB(0,153,0)
+\definecolor{myred}{rgb}{0.8,0.004,0}  % RGB(204,1,0)
+\newcommand{\cmark}{\textcolor{myred}{\ding{51}}} % チェックマーク
+\newcommand{\xmark}{\textcolor{mygreen}{\ding{55}}} % バツマーク

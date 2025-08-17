@@ -1,0 +1,87 @@
+\begin{table}[!t]
+%\vskip 0.15in
+\begin{center}
+\begin{small}
+%\begin{sc}
+\begin{tabular}{llc}
+\toprule
+Model & (Method1, Method2) & $\corr (\EDs_1, \EDs_2)$ \\
+\midrule
+Qwen2.5-7B 
+& ( AWQ4 , NF4   ) & 0.52 \\
+& ( AWQ4 , GPTQ4 ) & 0.66 \\
+%& ( AWQ4 , AWQ3  ) & 0.68 \\
+& ( AWQ4 , NF3   ) & 0.61 \\
+& ( AWQ4 , GPTQ3 ) & 0.65 \\
+& ( AWQ3 , NF3   ) & 0.78 \\
+& ( AWQ3 , GPTQ3 ) & 0.84 \\
+& ( NF4  , GPTQ4 ) & 0.57 \\
+& ( NF4  , AWQ3  ) & 0.57 \\
+%& ( NF4  , NF3   ) & 0.50 \\
+& ( NF4  , GPTQ3 ) & 0.55 \\
+& ( NF3  , GPTQ3 ) & 0.75 \\
+& ( GPTQ4, AWQ3  ) & 0.75 \\
+& ( GPTQ4, NF3   ) & 0.70 \\
+%& ( GPTQ4, GPTQ3 ) & 0.78 \\
+
+\midrule
+Llama3-8B 
+& ( AWQ4 , NF4   ) & 0.95 \\
+& ( AWQ4 , GPTQ4 ) & 0.96 \\
+%& ( AWQ4 , AWQ3  ) & 0.88 \\
+& ( AWQ4 , NF3   ) & 0.88 \\
+& ( AWQ4 , EQAT3 ) & 0.92 \\
+& ( AWQ3 , NF3   ) & 0.98 \\
+& ( AWQ3 , EQAT3 ) & 0.97 \\
+& ( NF4  , GPTQ4 ) & 0.95 \\
+& ( NF4  , AWQ3  ) & 0.87 \\
+%& ( NF4  , NF3   ) & 0.86 \\
+& ( NF4  , EQAT3 ) & 0.90 \\
+& ( NF3  , EQAT3 ) & 0.96 \\
+& ( GPTQ4, AWQ3  ) & 0.90 \\
+& ( GPTQ4, NF3   ) & 0.90 \\
+& ( GPTQ4, EQAT3 ) & 0.93 \\
+\midrule
+Mistral-12B 
+& ( AWQ4 , NF4   ) & 0.78 \\
+& ( AWQ4 , GPTQ4 ) & 0.86 \\
+%& ( AWQ4 , AWQ3  ) & 0.85 \\
+& ( AWQ4 , NF3   ) & 0.80 \\
+& ( AWQ4 , GPTQ3 ) & 0.83 \\
+& ( AWQ3 , NF3   ) & 0.90 \\
+& ( AWQ3 , GPTQ3 ) & 0.95 \\
+& ( NF4  , GPTQ4 ) & 0.82 \\
+& ( NF4  , AWQ3  ) & 0.81 \\
+%& ( NF4  , NF3   ) & 0.78 \\
+& ( NF4  , GPTQ3 ) & 0.78 \\
+& ( NF3  , GPTQ3 ) & 0.89 \\
+& ( GPTQ4, AWQ3  ) & 0.90 \\
+& ( GPTQ4, NF3   ) & 0.85 \\
+%& ( GPTQ4, GPTQ3 ) & 0.90 \\
+\midrule
+Llama3-70B 
+& ( AWQ4 , NF4   ) & 0.80 \\
+& ( AWQ4 , GPTQ4 ) & 0.96 \\
+& ( AWQ4 , GPTQ3 ) & 0.86 \\
+%& ( AWQ4 , AWQ3  ) & 0.91 \\
+& ( AWQ4 , EQAT3 ) & 0.81 \\
+& ( AWQ3 , EQAT3 ) & 0.85 \\
+& ( NF4  , GPTQ4 ) & 0.81 \\
+& ( NF4  , GPTQ3 ) & 0.80 \\
+& ( NF4  , AWQ3  ) & 0.81 \\
+& ( NF4  , EQAT3 ) & 0.75 \\
+& ( GPTQ4, AWQ3  ) & 0.94 \\
+& ( GPTQ4, EQAT3 ) & 0.83 \\
+%& ( GPTQ4, GPTQ3 ) & 0.89 \\
+& ( GPTQ3 , AWQ3 ) & 0.96 \\
+& ( GPTQ3, EQAT3 ) & 0.83 \\
+
+\bottomrule
+\end{tabular}
+%\end{sc}
+\end{small}
+\end{center}
+\caption{The quantization errors of different methods are strongly correlated on the FineWeb. The numbers in the method names denote 3 or 4-bit precision.}
+\label{table:all_fineweb_corr}
+%\vskip -0.1in
+\end{table}

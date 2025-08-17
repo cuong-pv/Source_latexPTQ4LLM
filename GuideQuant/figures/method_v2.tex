@@ -1,0 +1,243 @@
+
+
+
+
+
+\begin{figure*}
+    \centering
+    \resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    2d-arr/.style={matrix of nodes, row sep=-\pgflinewidth, column sep=-\pgflinewidth, 
+    nodes in empty cells,
+    nodes={draw,
+      minimum size=15pt,
+      anchor=center,
+      align=center,
+      inner sep=0pt
+    },}
+  ]
+
+  
+  \matrix (sal1) [2d-arr, ampersand replacement=\&] {
+  |[fill=red!40, opacity=0.9]| \& |[fill=red!40, opacity=0.9]| \& |[fill=red!20, opacity=0.9]| \& |[fill=red!20, opacity=0.9]| \& |[fill=red!40, opacity=0.9]| \& |[fill=red!40, opacity=0.9]| \\
+  |[fill=red!20, opacity=0.9]| \& |[fill=red!40, opacity=0.9]| \& |[fill=red!20, opacity=0.9]| \& |[fill=red!60, opacity=0.9]| \& |[fill=red!40, opacity=0.9]| \& |[fill=red!20, opacity=0.9]| \\
+  |[fill=red!40, opacity=0.9]| \& |[fill=red!20, opacity=0.9]| \& |[fill=red!40, opacity=0.9]| \& |[fill=red!40, opacity=0.9]| \& |[fill=red!40, opacity=0.9]| \& |[fill=red!20, opacity=0.9]| \\
+  |[fill=red!20, opacity=0.9]| \& |[fill=red!20, opacity=0.9]| \& |[fill=red!60, opacity=0.9]| \& |[fill=red!40, opacity=0.9]| \& |[fill=red!60, opacity=0.9]| \& |[fill=red!60, opacity=0.9]| \\
+  |[fill=red!20, opacity=0.9]| \& |[fill=red!40, opacity=0.9]| \& |[fill=red!40, opacity=0.9]| \& |[fill=red!20, opacity=0.9]| \& |[fill=red!40, opacity=0.9]| \& |[fill=red!40, opacity=0.9]| \\
+  };
+    \node[above=-0.5em of sal1] (ssal1) {{$\frac{\partial \ell}{\partial (\mathbf{X} \mathbf{W})} \in \mathbb{R}^{n \times d_\mathrm{out}}$}};  
+
+  \draw[dashed, black] ($(sal1-5-1.south west) + (-4.0em, -1.0em)$) -- ($(sal1-5-1.south west)+ (46.0em, -1.0em)$);
+   
+     \node[below=1.0em of sal1,xshift=-3.5em] (str) {{$\forall j \in \{1, \ldots, d_\mathrm{out}\}: $}};
+   
+    \node[right=2.0em of str,xshift=0em] (strh) {{$\bH_j = \bX^\top \mathrm{Diag}(\frac{\partial \ell}{\partial \bz_j})^2 \bX$}};
+   
+   \matrix (Hlw1) [2d-arr, ampersand replacement=\&, below=5.0em of sal1-5-1.south east, xshift=-4.0em] {
+  |[fill=blue!40, opacity=0.9]| \\
+  |[fill=blue!10, opacity=0.9]|         \\
+  |[fill=blue!10, opacity=0.9]|         \\
+  };
+  
+ \node[left=0.5em of Hlw1,xshift=1.0em, yshift=0.0em] {$\left(\vphantom{\rule{2em}{2.3em}}\right.$};
+ \node[left=0.5em of Hlw1,xshift=8.2em, yshift=0.0em] {$\left.\vphantom{\rule{2em}{2.3em}}\right)^{\!\!\!\top}$};
+
+  
+  
+  \node[above=-0.5em of Hlw1] (sHlw1) {{$\widehat{\mathbf{W}}_{:, j}$}};  
+
+   \node[right=-0.2em of Hlw1] {\Large{$-$}};
+
+  
+     \matrix (Hlw2) [2d-arr, ampersand replacement=\&, right=1.5em of Hlw1] {
+  |[fill=blue!20, opacity=0.9]| \\
+  |[fill=blue!20, opacity=0.9]| \\
+  |[fill=blue!20, opacity=0.9]| \\
+  };
+  
+     \node[above=-0.5em of Hlw2] (sHlw2) {{${\mathbf{W}}_{:, j}$}};
+   
+  \matrix (H1) [2d-arr, ampersand replacement=\&, right=1.5em of Hlw2] {
+  |[fill=red!30!, opacity=0.9]| \& |[fill=red!30!, opacity=0.9]| \& |[fill=red!30!, opacity=0.9]| \\
+  |[fill=red!30!, opacity=0.9]| \& |[fill=red!30!, opacity=0.9]| \& |[fill=red!30!, opacity=0.9]| \\
+  |[fill=red!30!, opacity=0.9]| \& |[fill=red!30!, opacity=0.9]| \& |[fill=red!30!, opacity=0.9]| \\
+  };
+    
+      \node[above=-0.5em of H1] (sH1) {{${\mathbf{H}}_{j}$}};
+      
+      
+   \matrix (Hrw1) [2d-arr, ampersand replacement=\&, right=1.0em of H1] {
+  |[fill=blue!40, opacity=0.9]| \\
+  |[fill=blue!10, opacity=0.9]|         \\
+  |[fill=blue!10, opacity=0.9]|         \\
+  };
+  
+  
+ \node[left=0.5em of Hrw1,xshift=1.0em, yshift=0.0em] {$\left(\vphantom{\rule{2em}{2.3em}}\right.$};
+ \node[left=0.5em of Hrw1,xshift=7.8em, yshift=0.0em] {$\left.\vphantom{\rule{2em}{2.3em}}\right)$};
+  
+   \node[right=-0.2em of Hrw1] {\Large{$-$}};
+  
+  
+      \node[above=-0.5em of Hrw1] (sHrw1) {{$\widehat{\mathbf{W}}_{:, j}$}};
+  
+     \matrix (Hrw2) [2d-arr, ampersand replacement=\&, right=1.5em of Hrw1] {
+  |[fill=blue!20, opacity=0.9]| \\
+  |[fill=blue!20, opacity=0.9]| \\
+  |[fill=blue!20, opacity=0.9]| \\
+  };
+
+    \node[above=-0.5em of Hrw2] (sHrw2) {{${\mathbf{W}}_{:, j}$}};
+
+  \draw[dashed, black] ($(Hrw1-1-1.north west) + (8.0em, 4.0em)$) -- ($(Hrw1-1-1.north west)+ (8.0em, -5.0em)$);
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+     \node[right=14.5em of str] (str2) {{$\forall k \in \{1, \ldots, g \}: \quad (g \ll d_\mathrm{out})$}};
+
+     \node[right=3.0em of str2,xshift=0em] (strh2) {{$\overbar{\bH}_k = \frac{1}{| J_k |} \sum_{j \in J_k} \bH_j $}};
+
+   \matrix (Hglw1) [2d-arr, ampersand replacement=\&, right=4.0em of Hrw2] {
+  |[fill=blue!40, opacity=0.9]| \&  |[fill=blue!40, opacity=0.9]| \\
+  |[fill=blue!10, opacity=0.9]|          \&  |[fill=blue!40, opacity=0.9]| \\
+  |[fill=blue!10, opacity=0.9]|          \&  |[fill=blue!40, opacity=0.9]| \\
+  };
+  
+   \node[right=-0.2em of Hglw1] {\Large{$-$}};
+
+ \node[left=0.5em of Hglw1,xshift=1.0em, yshift=0.0em] {$\left(\vphantom{\rule{2em}{2.3em}}\right.$};
+ \node[left=0.5em of Hglw1,xshift=11.2em, yshift=0.0em] {$\left.\vphantom{\rule{2em}{2.3em}}\right)^{\!\!\!\top}$};
+
+  
+  \node[above=-0.5em of Hglw1] (sHglw1) {{$\widehat{\mathbf{W}}_{:, J_k}$}};
+  
+     \matrix (Hglw2) [2d-arr, ampersand replacement=\&, right=1.5em of Hglw1] {
+ |[fill=blue!20, opacity=0.9]| \&  |[fill=blue!20, opacity=0.9]| \\
+ |[fill=blue!20, opacity=0.9]| \&  |[fill=blue!20, opacity=0.9]| \\
+ |[fill=blue!20, opacity=0.9]| \&  |[fill=blue!20, opacity=0.9]| \\
+  };
+  
+     \node[above=-0.5em of Hglw2] (sHglw2) {{${\mathbf{W}}_{:, J_k}$}};
+   
+  \matrix (Hg1) [2d-arr, ampersand replacement=\&, right=1.5em of Hglw2] {
+  |[fill=green!20!, opacity=0.9]| \& |[fill=green!20!, opacity=0.9]| \& |[fill=green!20!, opacity=0.9]| \\
+  |[fill=green!20!, opacity=0.9]| \& |[fill=green!20!, opacity=0.9]| \& |[fill=green!20!, opacity=0.9]| \\
+  |[fill=green!20!, opacity=0.9]| \& |[fill=green!20!, opacity=0.9]| \& |[fill=green!20!, opacity=0.9]| \\
+  };
+    
+      \node[above=-0.5em of Hg1] (sHg1) {{${\overbar{\mathbf{H}}}_{k}$}};
+
+   \matrix (Hgrw1) [2d-arr, ampersand replacement=\&, right=1.0em of Hg1] {
+  |[fill=blue!40, opacity=0.9]| \&  |[fill=blue!40, opacity=0.9]| \\
+  |[fill=blue!10, opacity=0.9]|          \&  |[fill=blue!40, opacity=0.9]| \\
+  |[fill=blue!10, opacity=0.9]|          \&  |[fill=blue!40, opacity=0.9]| \\
+  };
+  
+
+ \node[left=0.5em of Hgrw1,xshift=1.0em, yshift=0.0em] {$\left(\vphantom{\rule{2em}{2.3em}}\right.$};
+ \node[left=0.5em of Hgrw1,xshift=10.7em, yshift=0.0em] {$\left.\vphantom{\rule{2em}{2.3em}}\right)$};
+
+  
+   \node[right=-0.2em of Hgrw1] {\Large{$-$}};
+
+  
+    \node[above=-0.5em of Hgrw1] (sHgrw1) {{$\widehat{\mathbf{W}}_{:, J_k}$}};
+  
+     \matrix (Hgrw2) [2d-arr, ampersand replacement=\&, right=1.5em of Hgrw1] {
+ |[fill=blue!20, opacity=0.9]| \&  |[fill=blue!20, opacity=0.9]| \\
+ |[fill=blue!20, opacity=0.9]| \&  |[fill=blue!20, opacity=0.9]| \\
+ |[fill=blue!20, opacity=0.9]| \&  |[fill=blue!20, opacity=0.9]| \\
+  };
+  
+    \node[above=-0.5em of Hgrw2] (sHgrw2) {{${\mathbf{W}}_{:, J_k}$}};
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+
+  \node[right=0.0em of sal1] (str) {\Large{$\odot$}};
+%   \node[right=0.9em of sal2] (str2) {\Large{$\ast$}};
+
+
+  \matrix (X) [2d-arr, ampersand replacement=\&, right=1.0em of str, nodes={draw, fill=gray!20, opacity=0.9}] {
+    \&  \&   \\
+    \&  \&   \\
+    \&  \&   \\
+    \&  \&   \\
+    \&  \&   \\
+  };
+  
+      \node[above=-0.5em of X] (sX) {{${\mathbf{X}} \in \mathbb{R}^{n \times d_\mathrm{in}}$}};  
+
+
+
+%   \node[right=0.2em of X] (eq) {\Large{$\ast$}};
+
+  
+  \matrix (lw1) [2d-arr, ampersand replacement=\&, right=1.0em of X] {
+  |[fill=blue!40, opacity=0.9]| \&  |[fill=blue!40, opacity=0.9]| \&  |[fill=blue!40, opacity=0.9]| \&  |[fill=blue!40, opacity=0.9]| \& |[fill=blue!40, opacity=0.9]| \& |[fill=blue!10, opacity=0.9]| \\
+  |[fill=blue!10, opacity=0.9]|          \&  |[fill=blue!40, opacity=0.9]| \&  |[fill=blue!40, opacity=0.9]| \&  |[fill=blue!10, opacity=0.9]|          \& |[fill=blue!40, opacity=0.9]| \& |[fill=blue!10, opacity=0.9]| \\
+  |[fill=blue!10, opacity=0.9]|          \&  |[fill=blue!40, opacity=0.9]| \&  |[fill=blue!10, opacity=0.9]|          \&  |[fill=blue!10, opacity=0.9]|          \& |[fill=blue!40, opacity=0.9]| \& |[fill=blue!40, opacity=0.9]| \\
+  };
+  
+
+  
+
+ \node[right=0.0em of lw1] (eq) {\Large{$-$}};
+%  \node[right=0.0em of lw2] (eq2) {\Large{$-$}};
+  
+  
+  
+ \node[left=0.5em of lw1,xshift=1.0em, yshift=0.0em] {$\left(\vphantom{\rule{2em}{2.7em}}\right.$};
+ \node[left=0.5em of lw1,xshift=23.0em, yshift=0.0em] {$\left.\vphantom{\rule{2em}{2.7em}}\right)$};
+
+ \node[left=0.5em of lw1,xshift=-5.5em, yshift=0.0em] {$\left(\vphantom{\rule{2em}{3.5em}}\right.$};
+ \node[left=0.5em of lw1,xshift=24.0em, yshift=0.0em] {$\left.\vphantom{\rule{2em}{3.5em}}\right)$};
+
+ \node[left=0.5em of lw1,xshift=-18.0em, yshift=0.0em] {$\left\lVert\vphantom{\rule{2em}{4em}}\right.$};
+ \node[left=0.5em of lw1,xshift=25.5em, yshift=0.0em] {$\left.\vphantom{\rule{2em}{4em}}\right\rVert_F^2$};
+
+  
+
+
+  \matrix (rw1) [2d-arr, ampersand replacement=\&, right=1.8em of lw1] {
+  |[fill=blue!20, opacity=0.9]| \&  |[fill=blue!20, opacity=0.9]| \&  |[fill=blue!20, opacity=0.9]| \&  |[fill=blue!20, opacity=0.9]| \& |[fill=blue!20, opacity=0.9]| \& |[fill=blue!20, opacity=0.9]| \\
+  |[fill=blue!20, opacity=0.9]| \&  |[fill=blue!20, opacity=0.9]| \&  |[fill=blue!20, opacity=0.9]| \&  |[fill=blue!20, opacity=0.9]| \& |[fill=blue!20, opacity=0.9]| \& |[fill=blue!20, opacity=0.9]| \\
+  |[fill=blue!20, opacity=0.9]| \&  |[fill=blue!20, opacity=0.9]| \&  |[fill=blue!20, opacity=0.9]| \&  |[fill=blue!20, opacity=0.9]| \& |[fill=blue!20, opacity=0.9]| \& |[fill=blue!20, opacity=0.9]| \\
+  };
+
+
+
+  \node[above=-0.3em of rw1] {$\mathbf{W} \in \mathbb{R}^{d_\mathrm{in} \times d_\mathrm{out}}$};
+
+
+
+  \node[above=-0.3em of lw1] {$\widehat{\mathbf{W}} \in \mathbb{R}^{d_\mathrm{in} \times d_\mathrm{out}}$};
+  
+  
+  
+    \draw [decorate,decoration={brace,amplitude=5pt,mirror,raise=4ex}] 
+  ($(rw1-2-1.south west) + (0.2em, 0em)$) -- ($(rw1-2-3.south west) + (-0.2em, 0em)$) node[midway,yshift=-3em]{$J_1$};
+  
+  \node[below=1.0em of rw1-3-4.south west]{$\ldots$};
+  
+  \draw [decorate,decoration={brace,amplitude=5pt,mirror,raise=4ex}] 
+  ($(rw1-2-5.south west) + (0.2em, 0em)$) -- ($(rw1-2-6.south east) + (-0.2em, 0em)$) node[midway,yshift=-3em]{$J_g$};
+  
+  
+  
+    \draw [decorate,decoration={brace,amplitude=5pt,mirror,raise=4ex}] 
+  ($(lw1-2-1.south west) + (0.2em, 0em)$) -- ($(lw1-2-3.south west) + (-0.2em, 0em)$) node[midway,yshift=-3em]{$J_1$};
+  
+  \node[below=1.0em of lw1-3-4.south west]{$\ldots$};
+  
+  \draw [decorate,decoration={brace,amplitude=5pt,mirror,raise=4ex}] 
+  ($(lw1-2-5.south west) + (0.2em, 0em)$) -- ($(lw1-2-6.south east) + (-0.2em, 0em)$) node[midway,yshift=-3em]{$J_g$};
+  
+  
+\end{tikzpicture}
+}
+
+    \caption{%Illustration of the GuidedQuant method quantizing a single linear layer. 
+    Top: The proposed GuidedQuant's layer-wise quantization objective \eqref{eq:ours}. Bottom-left: Its equivalent quadratic form \eqref{eq:ours-quad}. Bottom-right: The approximated objective \eqref{eq:ours2} proposed in \cref{sec:challenge}. We denote the input, weight, and quantized weight matrices as $\bX \in \mathbb{R}^{n \times d_\mathrm{in}}$, $\mathbf{W}\in\mathbb{R}^{d_\mathrm{in} \times d_\mathrm{out}}$, and  $\hat{\mathbf{W}}\in\mathbb{R}^{d_\mathrm{in} \times d_\mathrm{out}}$, respectively. The groups $J_1, \ldots, J_g$ form a partition of the set $\{1, \ldots, d_\mathrm{out}\}$, and $\bz_j \in \mathbb{R}^{d_\mathrm{out}}$ denotes the $j$-th column of $\bZ = \bX\bW$.}
+    \label{fig:qual2}
+\end{figure*}
